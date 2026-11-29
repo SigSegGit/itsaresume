@@ -233,6 +233,10 @@ finished step (1.1 to 6.14) are in `HANDOVER-ARCHIVE.md`.
 
 ## 10. Waiting for the owner
 
-Nothing in the repository waits for the owner.
+- **Before the next deploy (2026-11-29 audit)**: an admin address now has
+  to be confirmed, or its account loses the admin page; the owner confirms
+  his with the resend link. The premium container now runs read-only with
+  every capability dropped, and Caddy is pinned to 2.10.0: after the deploy,
+  check that the containers start (`docker compose ps` on the VM).
 
 In `~/.itsaresume/HANDOVER-prive.md` (private).
