@@ -5,6 +5,7 @@
 import { coverage } from './matrix.js';
 import { buildPrompt } from './prompt.js';
 import { listRequirements } from './listing.js';
+import { tableCell } from './text.js';
 
 const CHARS_PER_TOKEN = 4;
 
@@ -58,11 +59,9 @@ export async function rankListed({ offers, profile, top, llm, cache }) {
   return rankOffers(listedOffers, profile, { top });
 }
 
-const cell = (value) => String(value).replace(/\s*[\r\n]+\s*/g, ' ').replaceAll('|', '\|');
-
 export function rankMarkdown(rows, { what = 'offre' } = {}) {
   const out = [`| rang | ${what} | couvertes | part | tokens (estim.) | retenue |`, '|---|---|---|---|---|---|'];
-  rows.forEach((row, index) => out.push(`| ${index + 1} | ${cell(row.name)} | ${row.covered}/${row.total} | ${Math.round(row.share * 100)} % | ${row.tokens} | ${row.chosen ? 'oui' : 'non'} |`));
+  rows.forEach((row, index) => out.push(`| ${index + 1} | ${tableCell(row.name)} | ${row.covered}/${row.total} | ${Math.round(row.share * 100)} % | ${row.tokens} | ${row.chosen ? 'oui' : 'non'} |`));
   const chosen = rows.filter((row) => row.chosen);
   out.push('', `${chosen.length} offre(s) retenue(s), environ ${chosen.reduce((sum, row) => sum + row.tokens, 0)} tokens d'entrée pour l'analyse.`);
   return `${out.join('\n')}\n`;

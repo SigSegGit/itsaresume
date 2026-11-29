@@ -473,11 +473,12 @@
       ]
     },
     "Injection: a report cell escapes its pipes": {
-      "file": "src/report.js",
-      "live": "const cell = (text) => line(text).replace(/\\|/g, '\\\\|');",
-      "dead": "const cell = (text) => line(text);",
+      "file": "src/text.js",
+      "live": "replaceAll('|', '\\\\|');",
+      "dead": ";",
       "expect": [
-        "the report cannot be broken by what the model wrote"
+        "the report cannot be broken by what the model wrote",
+        "rankMarkdown: a name with a pipe or a line break stays in its cell"
       ]
     },
     "Injection: the report puts the model's text on one line": {
@@ -1960,7 +1961,7 @@
     },
     "Import (4.2): a bullet is a sentence of the file": {
       "file": "src/import.js",
-      "live": "    const sentences = highlights.length ? highlights : clean(job.summary) ? [clean(job.summary)] : [`${position} \u2014 ${org}`];",
+      "live": "    const sentences = highlights.length ? highlights : oneLine(job.summary) ? [oneLine(job.summary)] : [`${position} \u2014 ${org}`];",
       "dead": "    const sentences = [`${position} \u2014 ${org}`];",
       "expect": [
         "4.2: every bullet is a sentence of the file: a highlight, else the summary, else position and company"
@@ -2448,9 +2449,9 @@
       ]
     },
     "Feedback summary: one line per comment": {
-      "file": "src/feedback.js",
-      "live": "String(text ?? '').replace(/\\s+/g, ' ').trim();",
-      "dead": "String(text ?? '');",
+      "file": "src/text.js",
+      "live": "export const oneLine = (text) => String(text ?? '').replace(/\\s+/g, ' ').trim();",
+      "dead": "export const oneLine = (text) => String(text ?? '');",
       "expect": [
         "itsacv invite --feedback: the opinions per invitation, mean rating, newest comments first"
       ]

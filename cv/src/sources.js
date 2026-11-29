@@ -12,7 +12,7 @@ import PizZip from 'pizzip';
 import { fromJsonResume, linkedInToJsonResume } from './import.js';
 import { validateProfile } from './profile.js';
 import { extractJson } from './llm.js';
-import { mentions } from './text.js';
+import { mentions, oneLine } from './text.js';
 import { pdfText } from './run.js';
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
@@ -118,8 +118,7 @@ export async function readOffer(spec, options) {
   return source.text;
 }
 
-const clean = (value) => String(value ?? '').replace(/\s+/g, ' ').trim();
-const keyOf = (job) => `${clean(job.name ?? job.company).toLowerCase()}|${clean(job.position).toLowerCase()}`;
+const keyOf = (job) => `${oneLine(job.name ?? job.company).toLowerCase()}|${oneLine(job.position).toLowerCase()}`;
 const unique = (items) => [...new Set(items)];
 
 /** Several resumes into one: the first value given wins; a position once, its highlights together. */
@@ -143,7 +142,7 @@ export function mergeResumes(resumes) {
 export const TEXT_SYSTEM = `You read texts about one person (an old CV, a profile, a web page) and answer ONE JSON object in the JSON Resume shape: {"basics":{"name","label","email","phone","summary"},"work":[{"name","position","startDate","endDate","highlights":[]}],"skills":[{"name","keywords":[]}],"education":[{"institution","studyType","area"}],"certificates":[{"name"}],"languages":[{"language","fluency"}]}.
 Copy every highlight and summary WORD FOR WORD from the texts; never rephrase, never add. Dates as YYYY or YYYY-MM. A skill only if the texts name it. Anything you cannot find: leave it out.`;
 
-const flat = (text) => clean(text).toLowerCase();
+const flat = (text) => oneLine(text).toLowerCase();
 
 /** 4.9: free texts -> JSON Resume through the model; code drops every sentence or skill the texts do not hold. */
 export async function profileFromTexts(texts, { llm }) {

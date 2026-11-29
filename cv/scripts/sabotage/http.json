@@ -1155,9 +1155,9 @@
       ]
     },
     "Compare: a cell cannot break its row": {
-      "file": "src/compare.js",
-      "live": "String(value).replace(/\\s*[\\r\\n]+\\s*/g, ' ').replaceAll('|', '\\\\|'));",
-      "dead": "String(value));",
+      "file": "src/text.js",
+      "live": "String(text ?? '').replace(/\\s*[\\r\\n]+\\s*/g, ' ')",
+      "dead": "String(text ?? '')",
       "expect": [
         "the comparison in markdown: a table per model, a cell cannot break its row"
       ]

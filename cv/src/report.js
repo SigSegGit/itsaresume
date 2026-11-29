@@ -4,14 +4,12 @@
 // a heading or a column of its own, so every piece is flattened to one line,
 // and table cells escape their pipes.
 
-import { mentions } from './text.js';
+import { mentions, tableCell } from './text.js';
 import { CORE_MISSED_CAP } from './score.js';
 import { unanchored } from './tailor.js';
 
 /** The model's text on one line. */
 const line = (text) => String(text ?? '').replace(/\s*[\r\n]+\s*/g, ' ');
-/** The model's text in a table cell. */
-const cell = (text) => line(text).replace(/\|/g, '\\|');
 
 /** "1 page, content down to 97% of it", from a fractional page count. */
 function describeLayout(layout) {
@@ -93,7 +91,7 @@ export function report(analysis, profile, { backend, attempts, repairs = [], lay
       .filter(Boolean)
       .map((skill) => `${skill.name} (${skill.level === 'lab' ? 'lab only' : skill.level})`)
       .join(', ');
-    lines.push(`| ${cell(requirement.name)} | ${cell(requirement.importance)} | ${cell(requirement.match)} | ${cell(evidence || '—')} | ${cell(requirement.note)} |`);
+    lines.push(`| ${tableCell(requirement.name)} | ${tableCell(requirement.importance)} | ${tableCell(requirement.match)} | ${tableCell(evidence || '—')} | ${tableCell(requirement.note)} |`);
   }
   const gaps = scored.filter((requirement) => requirement.match === 'no');
   // A never-claimed example of a met enumeration is not a gap of the score,
