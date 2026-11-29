@@ -112,8 +112,12 @@ impl fmt::Display for RouteError {
             Self::NoVision => write!(f, "no configured backend reads images"),
             Self::NotAllowed { audience } => write!(
                 f,
-                "no configured backend may serve a {} request (customer_billing)",
-                audience.as_str()
+                "no configured backend may serve a {} request ({})",
+                audience.as_str(),
+                match audience {
+                    Audience::Owner => "never a per-token API",
+                    Audience::Customer => "customer_billing",
+                }
             ),
             Self::OverBudget { what } => {
                 write!(f, "today's ceiling on customers' {what} is reached")
@@ -465,11 +469,14 @@ impl Router {
         let started = Instant::now();
         // 2026-11-24: a customer's request sees only the billings allowed to
         // customers, a named backend included: naming one is no way around.
+        // Decision 1: the owner's own requests never reach a per-token API,
+        // not even as a fallback.
         let allowed: Vec<&dyn Backend> = backends
             .iter()
             .copied()
-            .filter(|backend| {
-                audience == Audience::Owner || self.customer_billing.contains(&backend.billing())
+            .filter(|backend| match audience {
+                Audience::Owner => backend.billing() != Billing::Api,
+                Audience::Customer => self.customer_billing.contains(&backend.billing()),
             })
             .collect();
         let customer = audience == Audience::Customer && !allowed.is_empty();

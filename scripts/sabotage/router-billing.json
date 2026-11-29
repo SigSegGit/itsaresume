@@ -1147,6 +1147,14 @@
       "expect": [
         "the_http_api_takes_an_image_and_a_phone_screenshot_fits"
       ]
+    },
+    "Decision 1 (8.61): the owner's own requests never reach a per-token API": {
+      "file": "crates/itsaresume-router/src/router.rs",
+      "live": "Audience::Owner => backend.billing() != Billing::Api,",
+      "dead": "Audience::Owner => true,",
+      "expect": [
+        "an_owner_request_never_reaches_a_per_token_api"
+      ]
     }
   }
 }

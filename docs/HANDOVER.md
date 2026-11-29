@@ -2,8 +2,8 @@
 
 <!-- ITSARESUME-STATE
 NEXT: done
-TITLE: 8.60 done, CI gates before the push and sabotage in shards; no router step open
-WRITTEN-AT: 2026-11-23
+TITLE: 8.61 done, the owner's requests never reach a per-token API; no router step open
+WRITTEN-AT: 2026-11-29
 BASE: edc32d8
 -->
 
@@ -142,6 +142,15 @@ in `HANDOVER-ARCHIVE.md`; the last finished step stays here so the pointer's
 `NEXT: done` can be checked. A new step is `- [ ] **8.61**`, written so a
 session with no history can run it: files, the red test, the defence.
 
+- [x] **8.61** **The owner's requests never reach a per-token API**
+  (2026-11-29 audit, decision 1). `Router::journaled` filtered billings for
+  customers only: a configuration listing `anthropic-api` after Claude sent
+  the owner's request there once Claude was over quota. Now an owner's
+  request skips `Billing::Api`, named or as a fallback, and is refused
+  `NotAllowed` ("never a per-token API") when nothing else is left. Test
+  `an_owner_request_never_reaches_a_per_token_api` (`tests/audience.rs`),
+  defence in `router-billing.json`.
+
 - [x] **8.60** **CI: fewer red rounds, shorter rounds** (2026-11-23, the
   owner: "fix recurrent issues like CI frequent failures"). Measured on the
   last 200 runs: 14 failures, every one a gate nothing ran before the push
@@ -157,16 +166,9 @@ session with no history can run it: files, the red test, the defence.
 
 ## 9. Deliberately open
 
-- **An owner's request can fall back to `anthropic-api`** (seen in the
-  2026-11-29 doc audit): `Router::journaled` filters backends by billing
-  for a customer only, so a configuration that lists an `anthropic-api`
-  backend after Claude sends the owner's request there when Claude is over
-  quota, billed per token, against decision 1. Today's VM and laptop
-  configurations decide whether it bites. A fix (owner's requests skip
-  `Billing::Api`, red test in `tests/audience.rs`, a defence in
-  `router-billing.json`) is a router step to number 8.61. Also open: the
-  request fields `audience` and `image` and `/status`'s `customer_budget`
-  came without a contract minor bump (`server::CONTRACT` is still 1.1).
+- **Contract version**: the request fields `audience` and `image` and
+  `/status`'s `customer_budget` came without a contract minor bump
+  (`server::CONTRACT` is still 1.1).
 
 - **Gemini output shapes**: success and the empty-response error observed
   (CLI 0.11, key login), and a 503 "high demand" (2026-10-14, now a

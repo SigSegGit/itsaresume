@@ -267,9 +267,16 @@ fn an_owner_request_never_reaches_a_per_token_api() {
         .result;
     assert!(fallback.is_err(), "{fallback:?}");
     let named = router
-        .complete_as(&Request::new("a CV"), Some("anthropic-api"), Audience::Owner)
+        .complete_as(
+            &Request::new("a CV"),
+            Some("anthropic-api"),
+            Audience::Owner,
+        )
         .expect("known")
         .result;
-    assert!(matches!(named, Err(RouteError::NotAllowed { .. })), "{named:?}");
+    assert!(
+        matches!(named, Err(RouteError::NotAllowed { .. })),
+        "{named:?}"
+    );
     assert_eq!(api_calls.load(Ordering::SeqCst), 0, "the API was billed");
 }
