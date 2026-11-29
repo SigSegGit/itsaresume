@@ -67,6 +67,14 @@
         "api_keys_and_vertex_switches_are_scrubbed"
       ]
     },
+    "Gemini: another provider's key is scrubbed": {
+      "file": "crates/itsaresume-router/src/gemini_cli.rs",
+      "live": "    \"GROQ_API_KEY\",\n",
+      "dead": "",
+      "expect": [
+        "other_providers_keys_are_scrubbed"
+      ]
+    },
     "Gemini quota falls back": {
       "file": "crates/itsaresume-router/src/gemini_cli.rs",
       "live": "            BackendError::QuotaExceeded(format!(\"gemini: {detail}\"))",

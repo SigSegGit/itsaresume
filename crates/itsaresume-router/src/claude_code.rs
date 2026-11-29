@@ -290,8 +290,8 @@ fn looks_like_connection_failure(message: &str) -> bool {
 }
 
 /// Environment variables that switch the `claude` CLI to per-token billing or
-/// to a metered provider. They are removed from the child's environment.
-/// `CLAUDE_CODE_OAUTH_TOKEN` (the subscription token) is deliberately absent.
+/// to a metered provider, and the router's other providers' keys. They are
+/// removed from the child's environment. `CLAUDE_CODE_OAUTH_TOKEN` (the subscription token) is deliberately absent.
 pub const METERED_ENV: &[&str] = &[
     "ANTHROPIC_API_KEY",
     "ANTHROPIC_AUTH_TOKEN",
@@ -303,6 +303,11 @@ pub const METERED_ENV: &[&str] = &[
     "AWS_BEARER_TOKEN_BEDROCK",
     // Another configuration directory brings its own settings file.
     "CLAUDE_CONFIG_DIR",
+    // The router's other providers' keys: the CLI has no use for them.
+    "OPENAI_API_KEY",
+    "GROQ_API_KEY",
+    "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
 ];
 
 /// Used when a request has no system prompt, so that Claude Code's own

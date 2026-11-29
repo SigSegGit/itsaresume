@@ -106,6 +106,7 @@ cannot be stated in one sentence does not belong here — or in the code.
 | `the_system_prompt_file_is_readable_by_its_owner_only` | `tests/claude_process.rs` | Unix only: the file is 0600 | System prompt file: owner only |
 | `the_child_never_thinks` | `tests/claude_process.rs` | 8.52: `MAX_THINKING_TOKENS=0` reaches the child whatever the caller set | Claude never thinks |
 | `metered_credentials_never_reach_the_child` | `tests/claude_process.rs` | None of `METERED_ENV` reaches the child (checked by the child itself); `CLAUDE_CODE_OAUTH_TOKEN` and `PATH` do | Claude process: metered env removed |
+| `other_providers_keys_never_reach_the_claude_child` | `tests/claude_process.rs` | The OpenAI, Groq, Gemini and Google keys of the router's other backends never reach the claude child | Claude process: other providers' keys scrubbed |
 | `the_metered_list_names_the_known_metered_switches` | `tests/claude_process.rs` | `METERED_ENV` names the API-key, auth-token, Bedrock and Vertex switches and not the subscription token | CLAUDE_CONFIG_DIR is scrubbed |
 | `the_child_runs_in_the_dedicated_working_directory` | `tests/claude_process.rs` | The child's working directory is the dedicated one, created if missing | Claude process: dedicated workdir |
 | `the_cli_writes_its_answer_into_a_file_not_a_pipe` | `tests/claude_process.rs` (Linux) | The CLI's stdout is a private file, never a pipe (the real CLI loses what it wrote past 128 KiB into a pipe on exit) | Claude: the answer goes to a file, not a pipe |
@@ -214,6 +215,7 @@ cannot be stated in one sentence does not belong here — or in the code.
 | `extract_json_takes_the_outermost_object` | `tests/gemini_cli.rs` | The first whole JSON object or array in the text | — |
 | `only_a_google_account_login_is_accepted` | `tests/gemini_cli.rs` | Only `selectedType = oauth-personal` passes the guard; key, Vertex, none refused | Gemini accepts only a Google account login |
 | `api_keys_and_vertex_switches_are_scrubbed` | `tests/gemini_cli.rs` | API-key, Vertex and gateway variables are metered, case-insensitive | Gemini API key is a metered variable |
+| `other_providers_keys_are_scrubbed` | `tests/gemini_cli.rs` | The OpenAI, Anthropic and Groq keys of the router's other backends are scrubbed too, case-insensitive | Gemini: another provider's key is scrubbed |
 | `a_schema_request_carries_the_schema_and_the_json_only_rule` | `tests/gemini_cli.rs` | The shared JSON rule and the schema follow the prompt | — |
 | `a_missing_program_is_unreachable` | `tests/gemini_cli.rs` | A missing `gemini` is `Unreachable` (falls back) | — |
 | `an_api_key_login_never_starts_the_cli` | `tests/gemini_cli.rs` | An API-key login is refused before the CLI starts | Gemini accepts only a Google account login; Gemini checks the login before starting the CLI |

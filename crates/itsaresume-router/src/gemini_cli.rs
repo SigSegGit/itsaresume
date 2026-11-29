@@ -33,6 +33,7 @@ pub const METERED_ENV: &[&str] = &[
     "GEMINI_CLI_SYSTEM_SETTINGS_PATH",
     "OPENAI_API_KEY",
     "ANTHROPIC_API_KEY",
+    "GROQ_API_KEY",
 ];
 
 /// The only login accepted: a Google account (free tier or subscription).

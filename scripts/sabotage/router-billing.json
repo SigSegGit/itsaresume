@@ -423,6 +423,14 @@
         "the_metered_list_names_the_known_metered_switches"
       ]
     },
+    "Claude process: other providers' keys scrubbed": {
+      "file": "crates/itsaresume-router/src/claude_code.rs",
+      "live": "    \"OPENAI_API_KEY\",\n    \"GROQ_API_KEY\",\n    \"GEMINI_API_KEY\",\n    \"GOOGLE_API_KEY\",\n",
+      "dead": "",
+      "expect": [
+        "other_providers_keys_never_reach_the_claude_child"
+      ]
+    },
     "Billing latch: a latched backend does not start claude": {
       "file": "crates/itsaresume-router/src/claude_code.rs",
       "live": "        if let Some(error) = self.latched() {\n            return Err(error);\n        }\n",
