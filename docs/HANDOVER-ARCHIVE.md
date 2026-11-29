@@ -553,7 +553,7 @@ what was redacted). Findings, each one a trap for a naive parser:
   (2026-10-14, owner: "5 min on a GAFAM server is waste"). Measured on CLI
   2.1.290: with `--json-schema` the model writes the answer twice (the
   `StructuredOutput` tool, then text; 2 turns), up to ~4x the output tokens.
-  Same offer (CAGIP Ansible/DBA), same machine class: big call 64-73 s /
+  Same offer (Ansible/DBA), same machine class: big call 64-73 s /
   5,200-5,800 tokens -> 10-12 s / 1,375-1,576; the whole CV 2 min -> 24 s.
   Quality, 3 runs each: same requirements matched except SQL (nice), `yes`
   3/3 before, `adjacent` 3/3 after (the profile has PostgreSQL, no SQL
@@ -582,11 +582,11 @@ what was redacted). Findings, each one a trap for a naive parser:
   and 3.5-flash-lite; 429 for 3.7-flash, 3.8-flash, flash-latest; 404 for
   2.5. The VM's `router.toml` now says `gemini-3.6-flash` (backup
   `router.toml.bak-20261029`); `router.example.toml` follows. One job
-  through the page, `model: gemini`, the Safran SRE offer: done in 151 s,
+  through the page, `model: gemini`, the AI SRE offer: done in 151 s,
   backend gemini, 78/100, 0.95 page, docx + PDF written.
 - [x] **8.55** **The checks spent the Gemini free tier** (2026-10-29).
   After 8.50's complete CV on `gemini-3.6-flash`, the same evening's bench
-  (`compare.mjs` in the VM's generator container, Safran offer) got 429
+  (`compare.mjs` in the VM's generator container, AI SRE offer) got 429
   from Gemini again: the VM journal shows 70-90 gemini lines a day, almost
   all 15-min checks (8.49), more than a free-tier key allows. Fix:
   `[check_every_backend_secs]` (by backend name, refused if no such
@@ -626,7 +626,7 @@ what was redacted). Findings, each one a trap for a naive parser:
   laptop, router with `gemini.local.toml`'s backend added to
   `sonnet-qwen.local.toml` (port 18789), Bionic on, then from `cv/`
   `node scripts/compare.mjs --url http://127.0.0.1:18789 --profile
-  ~/.itsaresume/profile.json --offer <the Safran offer> --backends
+  ~/.itsaresume/profile.json --offer <the AI SRE offer> --backends
   claude-code,gemini,lm-studio --save <out>/bench.json`; record time,
   attempts and the rows where they differ, in §9. No code unless a row
   shows a bug (then a red test first). **Tried 2026-10-29 on the VM**

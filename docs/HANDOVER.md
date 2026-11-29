@@ -164,7 +164,7 @@ session with no history can run it: files, the red test, the defence.
   process has no process test, only the list.
 - **8.51 cost a little reasoning**: the twice-written answer was partly the
   model thinking before answering. Without it, SQL from "PostgreSQL expert"
-  went `yes` -> `adjacent` on the CAGIP offer (3/3). If more such drops show
+  went `yes` -> `adjacent` on the Ansible DBA offer (3/3). If more such drops show
   up on other offers, the fix belongs in the analysis prompt or in code
   (an expert sub-skill implies its family), not in returning to
   `--json-schema`.
