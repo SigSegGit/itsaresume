@@ -6,7 +6,7 @@
 
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { mentions } from './text.js';
+import { mentions, oneLine } from './text.js';
 import { validateProfile } from './profile.js';
 
 const LEVEL_WORDS = [
@@ -18,17 +18,16 @@ const LEVEL_WORDS = [
 const DASH = '—';
 
 const both = (text) => ({ fr: text, en: text });
-const clean = (value) => String(value ?? '').replace(/\s+/g, ' ').trim();
-export const slug = (text) => clean(text).normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'x';
+export const slug = (text) => oneLine(text).normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'x';
 
 /** "2021-03-01" or "2021-03" -> "03/2021"; "2021" stays; anything else: none. */
 function date(value) {
-  const found = /^(\d{4})(?:-(\d{2}))?/.exec(clean(value));
+  const found = /^(\d{4})(?:-(\d{2}))?/.exec(oneLine(value));
   if (!found) return undefined;
   return found[2] ? `${found[2]}/${found[1]}` : found[1];
 }
 const sortKey = (value) => {
-  const found = /^(\d{4})(?:-(\d{2}))?/.exec(clean(value));
+  const found = /^(\d{4})(?:-(\d{2}))?/.exec(oneLine(value));
   return found ? Number(found[1]) * 12 + Number(found[2] ?? 1) : 0;
 };
 
@@ -43,7 +42,7 @@ function idFor(text, taken) {
 
 export function fromJsonResume(resume) {
   const basics = resume?.basics ?? {};
-  const work = (resume?.work ?? []).filter((job) => clean(job.name ?? job.company) || clean(job.position));
+  const work = (resume?.work ?? []).filter((job) => oneLine(job.name ?? job.company) || oneLine(job.position));
   if (!work.length) throw new Error('the resume has no work: a profile needs one experience at least');
   const toConfirm = [];
 
@@ -54,12 +53,12 @@ export function fromJsonResume(resume) {
   const skillGroups = [];
   const skills = [];
   for (const entry of resume.skills ?? []) {
-    const name = clean(entry.name);
+    const name = oneLine(entry.name);
     if (!name) continue;
     const group = idFor(`g-${name}`, groupIds);
     skillGroups.push({ id: group, title: both(name) });
-    const stated = LEVEL_WORDS.find(([pattern]) => pattern.test(clean(entry.level)))?.[1];
-    const names = (entry.keywords ?? []).map(clean).filter(Boolean);
+    const stated = LEVEL_WORDS.find(([pattern]) => pattern.test(oneLine(entry.level)))?.[1];
+    const names = (entry.keywords ?? []).map(oneLine).filter(Boolean);
     for (const skillName of names.length ? names : [name]) {
       if (skillIds.has(slug(skillName))) continue;
       skills.push({ id: idFor(skillName, skillIds), name: skillName, group, level: stated ?? 'working', aliases: [] });
@@ -71,11 +70,11 @@ export function fromJsonResume(resume) {
   const experienceIds = new Set();
   const bulletIds = new Set();
   const experiences = [...work].sort((a, b) => sortKey(b.startDate) - sortKey(a.startDate)).map((job) => {
-    const org = clean(job.name ?? job.company) || DASH;
-    const position = clean(job.position) || DASH;
+    const org = oneLine(job.name ?? job.company) || DASH;
+    const position = oneLine(job.position) || DASH;
     const id = idFor(org === DASH ? position : org, experienceIds);
-    const highlights = (job.highlights ?? []).map(clean).filter(Boolean);
-    const sentences = highlights.length ? highlights : clean(job.summary) ? [clean(job.summary)] : [`${position} — ${org}`];
+    const highlights = (job.highlights ?? []).map(oneLine).filter(Boolean);
+    const sentences = highlights.length ? highlights : oneLine(job.summary) ? [oneLine(job.summary)] : [`${position} — ${org}`];
     const bullets = sentences.map((text) => ({
       id: idFor(`${id}-b`, bulletIds),
       ...both(text),
@@ -88,23 +87,23 @@ export function fromJsonResume(resume) {
   });
 
   const contact = (field) => {
-    const value = clean(basics[field]);
+    const value = oneLine(basics[field]);
     if (value) return value;
     toConfirm.push(`identity: no ${field} in the resume`);
     return DASH;
   };
-  const place = [clean(basics.location?.city), clean(basics.location?.region), clean(basics.location?.countryCode)].filter(Boolean).join(', ');
+  const place = [oneLine(basics.location?.city), oneLine(basics.location?.region), oneLine(basics.location?.countryCode)].filter(Boolean).join(', ');
   return {
     version: 1,
-    identity: { name: clean(basics.name) || DASH, email: contact('email'), phone: contact('phone'), location: both(place || DASH) },
+    identity: { name: oneLine(basics.name) || DASH, email: contact('email'), phone: contact('phone'), location: both(place || DASH) },
     glance: [],
-    profile_facts: clean(basics.summary) ? [{ id: 'summary', kind: 'hook', ...both(clean(basics.summary)) }] : [],
+    profile_facts: oneLine(basics.summary) ? [{ id: 'summary', kind: 'hook', ...both(oneLine(basics.summary)) }] : [],
     skill_groups: skillGroups,
     skills,
     experiences,
-    education: (resume.education ?? []).map((school, index) => ({ id: `school-${index + 1}`, title: both([school.studyType, school.area, school.institution].map(clean).filter(Boolean).join(' — ') || DASH), details: [] })),
-    certifications: (resume.certificates ?? []).map((certificate) => clean(certificate.name)).filter(Boolean).map(both),
-    languages: (resume.languages ?? []).map((language) => [language.language, language.fluency].map(clean).filter(Boolean).join(' — ')).filter(Boolean).map(both),
+    education: (resume.education ?? []).map((school, index) => ({ id: `school-${index + 1}`, title: both([school.studyType, school.area, school.institution].map(oneLine).filter(Boolean).join(' — ') || DASH), details: [] })),
+    certifications: (resume.certificates ?? []).map((certificate) => oneLine(certificate.name)).filter(Boolean).map(both),
+    languages: (resume.languages ?? []).map((language) => [language.language, language.fluency].map(oneLine).filter(Boolean).join(' — ')).filter(Boolean).map(both),
     to_confirm: toConfirm,
   };
 }
@@ -137,7 +136,7 @@ export function parseCsv(text) {
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 /** LinkedIn's "Mar 2021" or "2021" -> JSON Resume's "2021-03" or "2021". */
 function linkedInDate(value) {
-  const found = /^(?:([A-Za-z]{3})[a-z]*\s+)?(\d{4})$/.exec(clean(value));
+  const found = /^(?:([A-Za-z]{3})[a-z]*\s+)?(\d{4})$/.exec(oneLine(value));
   if (!found) return undefined;
   const month = found[1] ? MONTHS.indexOf(found[1].toLowerCase()) + 1 : 0;
   return month ? `${found[2]}-${String(month).padStart(2, '0')}` : found[2];
@@ -157,17 +156,17 @@ export function linkedInToJsonResume(read) {
   const email = (emails.find((row) => /^yes$/i.test(row.Primary)) ?? emails[0])?.['Email Address'];
   const phone = table('PhoneNumbers.csv')[0]?.Number;
   return {
-    basics: { name: [me['First Name'], me['Last Name']].map(clean).filter(Boolean).join(' '), label: me.Headline, email, phone, summary: me.Summary, location: { city: me['Geo Location'] } },
+    basics: { name: [me['First Name'], me['Last Name']].map(oneLine).filter(Boolean).join(' '), label: me.Headline, email, phone, summary: me.Summary, location: { city: me['Geo Location'] } },
     work: table('Positions.csv').map((row) => ({
       name: row['Company Name'],
       position: row.Title,
       startDate: linkedInDate(row['Started On']),
       endDate: linkedInDate(row['Finished On']),
-      highlights: String(row.Description ?? '').split(/\r?\n/).map((line) => clean(line.replace(/^[-•*·]\s*/, ''))).filter(Boolean),
+      highlights: String(row.Description ?? '').split(/\r?\n/).map((line) => oneLine(line.replace(/^[-•*·]\s*/, ''))).filter(Boolean),
     })),
     skills: [{ name: 'Skills', keywords: table('Skills.csv').map((row) => row.Name) }],
     education: table('Education.csv').map((row) => ({ institution: row['School Name'], studyType: row['Degree Name'], area: row.Notes })),
-    certificates: table('Certifications.csv').map((row) => ({ name: [row.Name, row.Authority].map(clean).filter(Boolean).join(' — ') })),
+    certificates: table('Certifications.csv').map((row) => ({ name: [row.Name, row.Authority].map(oneLine).filter(Boolean).join(' — ') })),
     languages: table('Languages.csv').map((row) => ({ language: row.Name, fluency: row.Proficiency })),
   };
 }

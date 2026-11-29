@@ -21,3 +21,18 @@ test('a text offer is read as UTF-8; other kinds are refused', async () => {
   await assert.rejects(() => offerFromFile('offre.exe', Buffer.from('x')), /pdf, docx, txt or md/);
   assert.deepEqual(OFFER_FILES, ['.pdf', '.docx', '.txt', '.md']);
 });
+
+// A docx is a zip: a small upload must not unpack into gigabytes (a zip bomb
+// on the public page's offer-text). Past the cap it is refused.
+test('a docx that unpacks past the cap is refused', async () => {
+  const zip = new PizZip();
+  zip.file('word/document.xml', `<w:p><w:r><w:t>${'a'.repeat(9 * 1024 * 1024)}</w:t></w:r></w:p>`);
+  const bomb = zip.generate({ type: 'nodebuffer', compression: 'DEFLATE' });
+  assert.ok(bomb.length < 200 * 1024, 'the upload itself is small');
+  await assert.rejects(() => offerFromFile('Offre.docx', bomb), /too large/);
+  // A header that lies about the size is inflated no further than the cap.
+  const central = bomb.indexOf(Buffer.from('PK\x01\x02', 'latin1'));
+  bomb.writeUInt32LE(100, 22);
+  bomb.writeUInt32LE(100, central + 24);
+  await assert.rejects(() => offerFromFile('Offre.docx', bomb), /too large/);
+});

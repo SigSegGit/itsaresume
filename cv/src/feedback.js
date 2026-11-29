@@ -4,6 +4,7 @@
 
 import { appendFileSync, chmodSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { oneLine, plural } from './text.js';
 
 export const FEEDBACK_FILE = 'feedback.jsonl';
 export const COMMENT_MAX = 2000;
@@ -16,8 +17,6 @@ export function appendFeedback(out, entry) {
   chmodSync(file, 0o600);
 }
 
-const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
-const oneLine = (text) => String(text ?? '').replace(/\s+/g, ' ').trim();
 
 /**
  * `itsacv invite --feedback`: per invitation, the opinions' count and mean,

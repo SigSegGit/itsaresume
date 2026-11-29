@@ -35,6 +35,11 @@ test('rankMarkdown: one line per offer, the chosen marked, their estimate summed
   assert.match(text, /1 offre\(s\) retenue\(s\), environ 1000 tokens d'entrée pour l'analyse/);
 });
 
+test('rankMarkdown: a name with a pipe or a line break stays in its cell', () => {
+  const text = rankMarkdown([{ name: 'SRE | Paris\nCDI', covered: 1, total: 2, share: 0.5, tokens: 10, chosen: true }]);
+  assert.match(text, /\| 1 \| SRE \\\| Paris CDI \| 1\/2 \|/);
+});
+
 test('estimateTokens: the analysis prompt, four characters a token', () => {
   const estimate = estimateTokens(synthetic(), 'an offer', OFFERS[0].listed);
   assert.ok(estimate > 100 && estimate < 20000, String(estimate));

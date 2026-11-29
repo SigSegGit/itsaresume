@@ -6,8 +6,13 @@ Separate from the local generator: its own server, pages, add-on and tests
 
 ## What it does
 
-- **Accounts**: e-mail + password (scrypt), a session cookie for the site, a
-  bearer token for the add-on. One JSON file (`--data`), one process.
+- **Accounts**: e-mail + password (scrypt), a session cookie for the site
+  (HttpOnly, SameSite=Strict, Secure behind the HTTPS proxy), a bearer token
+  for the add-on; only the tokens' SHA-256 is stored. One SQLite file
+  (`--data`, `premium.db`), one process; the data folder is the service
+  user's alone (umask 077). A credit or a chat message is spent by the
+  database itself (`credits >= 1`), so parallel requests never spend one twice.
+  Mailed links name `--public-host` when it is set, never the request's Host.
 - **Credits by packs**, cheaper per CV as the pack grows (`pricing.js`). The
   demo's payment is **simulated**: the order is recorded `simulated: true`.
 - **Free preview** (3 a day per account): the fit score, the requirements met
@@ -118,8 +123,9 @@ snapshots (the newest opened and checked), the accounts (searchable; never a
 hash, salt or profile), credit changes (a reason required, never below
 zero, each one in `admin_log`). Admins are the addresses in
 `PREMIUM_ADMINS` (comma-separated, in `$DATA/.env` on the VM, never in the
-repository); with none, nobody is one. Their API answers 401 without a
-session, 403 to anyone else.
+repository), once confirmed (anyone could register a listed address
+first); with none, nobody is one. Their API answers 401 without a session,
+403 to anyone else.
 
 ## Attempts limited (6.9)
 

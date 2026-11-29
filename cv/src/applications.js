@@ -5,6 +5,7 @@
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { oneLine } from './text.js';
 
 export const STATUSES = ['todo', 'sent', 'interview', 'offer', 'rejected'];
 export const NOTE_MAX = 500;
@@ -16,7 +17,6 @@ const FILE = 'application.json';
 const DAY = 24 * 3600 * 1000;
 
 const day = (now) => new Date(now).toISOString().slice(0, 10);
-const oneLine = (text) => String(text ?? '').replace(/\s+/g, ' ').trim();
 const read = (file, fallback) => {
   try {
     return JSON.parse(readFileSync(file, 'utf8'));

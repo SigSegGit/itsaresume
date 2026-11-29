@@ -5,19 +5,19 @@
 //   - Host must be this server (a DNS-rebinding page sends its own name);
 //   - a POST must come from this origin, carry the page's CSRF token in a
 //     header (a form or a cross-origin page cannot set one), be JSON, and
-//     stay under MAX_BODY;
+//     stay under MAX_BODY (MAX_IMAGE_BODY when it carries files);
 //   - every response forbids framing, sniffing and any script not ours (CSP);
 //   - files are served from a fixed list, never from a path in the URL.
 // The page itself only ever sets textContent (test/web.test.js checks it).
 
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, createReadStream, rmSync, writeFileSync } from 'node:fs';
-import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanName } from './guard.js';
 import { LINKEDIN_FILES } from './import.js';
-import { ID } from './profiles.js';
+import { DEFAULT_PROFILE, ID } from './profiles.js';
 import { resolveStyle } from './style.js';
 import { COMMENT_MAX, PRICES } from './feedback.js';
 import { applicationsCsv, followUp, STATUSES, summary, weekly } from './applications.js';
@@ -28,11 +28,20 @@ import { MODELS } from './qa.js';
 import { compareRuns, compareMarkdown, publicComparison } from './compare.js';
 import { addTokens } from './llm.js';
 import { invitationOf } from './invites.js';
-import { DEFAULT_PROFILE } from './profiles.js';
+import { decoded, HEADERS, HttpError, MAX_BODY, readBody, sameToken, send } from './http.js';
+import { PUBLIC_FILES, publicStatus, view } from './view.js';
 
-export const MAX_BODY = 256 * 1024;
-/** 2026-11-24: an image offer (a phone screenshot, base64) on the owner's page. */
+export { HEADERS, MAX_BODY };
+
+/**
+ * A request carrying files, base64: an image offer (a phone screenshot) on
+ * the owner's page, or a run's own profile files (the owner's, or a
+ * visitor's in service mode).
+ */
 export const MAX_IMAGE_BODY = 8 * 1024 * 1024;
+/** One profile file of a run (a designed CV, a LinkedIn export zip), raw bytes. */
+export const MAX_SOURCE_BYTES = 3 * 1024 * 1024;
+const MAX_SOURCE_BASE64 = 4 * Math.ceil(MAX_SOURCE_BYTES / 3);
 export const MAX_OFFERS = 6;
 export const MAX_TEXT = 60_000;
 // 5.2b: offers ranked at once (no analysis, one cached listing each).
@@ -71,111 +80,6 @@ const DOWNLOADS = {
   'cv.pdf': 'application/pdf',
   'report.md': 'text/markdown; charset=utf-8',
 };
-export const HEADERS = {
-  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-  'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'no-referrer',
-  'X-Frame-Options': 'DENY',
-  'Cross-Origin-Opener-Policy': 'same-origin',
-  'Cross-Origin-Resource-Policy': 'same-origin',
-  'Cache-Control': 'no-store',
-};
-
-class HttpError extends Error {
-  constructor(status, message, { close = false } = {}) {
-    super(message);
-    this.status = status;
-    // Close the connection once answered: the body was not read to its end.
-    this.close = close;
-  }
-}
-
-/** Past this much, an oversized body is not even drained: the socket is cut. */
-const DRAIN_LIMIT = 4 * MAX_BODY;
-
-function send(response, status, body, type = 'application/json; charset=utf-8', extra = {}) {
-  response.writeHead(status, { ...HEADERS, 'Content-Type': type, ...extra });
-  response.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
-}
-
-/**
- * The body, at most MAX_BODY bytes. Over it the answer is a 413 the client
- * receives (audit 2026-09-27: the socket used to be cut first). Up to
- * DRAIN_LIMIT a body, declared or streamed, is drained, discarded, then
- * answered: answering before the client has sent its body made the close
- * reset the connection under the response (1 run in 30, 2026-10-01). Only a
- * length declared past DRAIN_LIMIT is refused unread, and there a reset is
- * accepted.
- */
-function readBody(request, limit = MAX_BODY) {
-  const drain = Math.max(DRAIN_LIMIT, 4 * limit);
-  return new Promise((resolve, reject) => {
-    const tooLarge = () => new HttpError(413, `the request is larger than ${limit} bytes`, { close: true });
-    if (Number(request.headers['content-length']) > drain) {
-      reject(tooLarge());
-      return;
-    }
-    let size = 0;
-    const chunks = [];
-    request.on('data', (chunk) => {
-      size += chunk.length;
-      if (size <= limit) chunks.push(chunk);
-      else if (size > drain) request.destroy();
-    });
-    request.on('end', () => (size > limit ? reject(tooLarge()) : resolve(Buffer.concat(chunks).toString('utf8'))));
-    request.on('error', reject);
-  });
-}
-
-const sameToken = (given, token) =>
-  typeof given === 'string' && given.length === token.length && timingSafeEqual(Buffer.from(given), Buffer.from(token));
-
-/** What a public visitor sees of a finished run: never the owner's notes. */
-const PUBLIC_FILES = new Set(['cv.pdf', 'cv.docx']);
-
-/**
- * The header a public visitor sees: whose CV, and what can run. Not how the
- * owner's sources judge the profile (verdicts, the truth document), and no
- * raw error (a path, a router address).
- */
-function publicStatus(status, service = false) {
-  // The other profiles' names (4.1) are people's: never listed publicly.
-  // 2026-11-24: what customers cost the owner is his alone.
-  const { profile = {}, profiles: _others, customer_budget: _spend, ...rest } = status;
-  const shown = profile.error !== undefined
-    ? { error: 'profil indisponible' }
-    : { name: profile.name, title: profile.title, skills: profile.skills, lab: profile.lab, never: profile.never };
-  // 2026-11-24: whether a visitor may bring their own profile (service mode).
-  return { ...rest, profile: shown, public: true, service: Boolean(service) };
-}
-
-/** A job as the page sees it. */
-function view(job, { detail = false, publicMode = null, position } = {}) {
-  // Router text and paths are the owner's: a visitor only learns that it failed.
-  const error = publicMode && job.status === 'failed' ? 'échec' : job.error ?? null;
-  const base = { id: job.id, title: job.title, status: job.status, steps: job.steps, error, elapsed_ms: job.elapsed?.() ?? null, model: job.model, via: job.via, ...(job.group ? { group: job.group } : {}), ...(job.service ? { service: true } : {}), ...(position ? { position } : {}) };
-  if (!job.result) return base;
-  const { fit } = job.result.view;
-  base.fit = { score: fit.score, verdict: fit.verdict, qualification: fit.qualification?.level ?? null };
-  if (!detail) return base;
-  const full = { ...base, ...job.result.view, fit, report: job.result.report };
-  if (!publicMode) return full;
-  // Past applications, sources, what the owner must confirm, the model's
-  // comments (the rationale, each requirement's note: 8.46, an offer had it
-  // write the owner's notes there) and the report are the owner's working notes.
-  return {
-    ...full,
-    fit: { ...fit, rationale: '' },
-    requirements: (full.requirements ?? []).map((requirement) => ({ ...requirement, note: '' })),
-    older: [],
-    flags: [],
-    verification: [],
-    repairs: [],
-    report: undefined,
-    files: full.files.filter((name) => PUBLIC_FILES.has(name)),
-  };
-}
-
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 /** Page loads remembered in public mode (each is a visitor with its own jobs). */
@@ -532,14 +436,14 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
         // 2026-11-24: an application's follow-up draft (no model), the owner's page only.
         const draftOf = path.match(/^\/api\/applications\/([^/]+)\/follow-up$/);
         if (draftOf) {
-          const text = !publicMode && deps.applications?.draft?.(decodeURIComponent(draftOf[1]), url.searchParams.get('lang') === 'en' ? 'en' : 'fr');
+          const text = !publicMode && deps.applications?.draft?.(decoded(draftOf[1]), url.searchParams.get('lang') === 'en' ? 'en' : 'fr');
           if (!text) throw new HttpError(404, 'not found');
           return send(response, 200, { text });
         }
         // 2026-11-24: an application's CV (cv.pdf, cv.docx), the owner's page only.
         const cvOf = path.match(/^\/api\/applications\/([^/]+)\/(cv\.(?:pdf|docx))$/);
         if (cvOf) {
-          const file = !publicMode && deps.applications?.file?.(decodeURIComponent(cvOf[1]), cvOf[2]);
+          const file = !publicMode && deps.applications?.file?.(decoded(cvOf[1]), cvOf[2]);
           if (!file) throw new HttpError(404, 'not found');
           return send(response, 200, readFileSync(file), DOWNLOADS[cvOf[2]], { 'Content-Disposition': 'attachment; filename="' + cvOf[2] + '"' });
         }
@@ -608,9 +512,11 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
       if (fromAddon && (path !== '/api/jobs' || !sameToken(request.headers['x-csrf-token'], addon.key))) throw new HttpError(403, 'the add-on may only create jobs, with its key');
       if (!fromAddon && (publicMode ? !visitor : !sameToken(request.headers['x-csrf-token'], token))) throw new HttpError(403, 'a missing or wrong CSRF token');
       if (!/^application\/json\b/.test(request.headers['content-type'] ?? '')) throw new HttpError(415, 'JSON only');
+      // A job may bring its own profile files: the owner's, or a visitor's in service mode.
+      const files = path === '/api/jobs' && (!publicMode || publicMode.service);
       let body;
       try {
-        body = JSON.parse(await readBody(request, path === '/api/offer-text' && !publicMode ? MAX_IMAGE_BODY : MAX_BODY));
+        body = JSON.parse(await readBody(request, files ? MAX_IMAGE_BODY : path === '/api/offer-text' && !publicMode ? MAX_IMAGE_BODY : MAX_BODY));
       } catch (error) {
         if (error instanceof HttpError) throw error;
         throw new HttpError(400, 'the body is not JSON');
@@ -706,7 +612,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
       if (application) {
         if (publicMode || !deps.applications) throw new HttpError(404, 'not found');
         try {
-          return send(response, 200, deps.applications.set(decodeURIComponent(application[1]), { status: body?.status, note: body?.note, contact: body?.contact, channel: body?.channel }));
+          return send(response, 200, deps.applications.set(decoded(application[1]), { status: body?.status, note: body?.note, contact: body?.contact, channel: body?.channel }));
         } catch (error) {
           throw new HttpError(400, error.message ?? String(error));
         }
@@ -766,7 +672,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
             throw new HttpError(429, `Cette invitation donne ${quota} CV sur ton propre profil, déjà utilisés.`);
           }
         }
-        if (sources !== undefined && (!Array.isArray(sources) || sources.length > 10 || !sources.every((file) => typeof file?.name === 'string' && /^[^\\/:*?"<>|]{1,120}$/.test(file.name) && !file.name.startsWith('.') && typeof file.data === 'string' && file.data.length <= MAX_TEXT * 8))) {
+        if (sources !== undefined && (!Array.isArray(sources) || sources.length > 10 || !sources.every((file) => typeof file?.name === 'string' && /^[^\\/:*?"<>|]{1,120}$/.test(file.name) && !file.name.startsWith('.') && typeof file.data === 'string' && file.data.length <= MAX_SOURCE_BASE64))) {
           throw new HttpError(400, 'sources: at most 10 files { name, data (base64) }');
         }
         if (links !== undefined && (!Array.isArray(links) || links.length > 5 || !links.every((link) => typeof link === 'string' && /^https?:\/\/\S+$/.test(link)))) throw new HttpError(400, 'links: at most 5 http(s) links');

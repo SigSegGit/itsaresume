@@ -107,6 +107,7 @@ async function serve(options = {}) {
     return { status: response.status, json, text };
   };
   store.register('boss@example.org', 'long enough');
+  store.confirmEmail(store.verifyToken('boss@example.org'));
   return { server, call, store, boss: store.login('boss@example.org', 'long enough').token, client: store.login('a@example.org', 'long enough').token };
 }
 

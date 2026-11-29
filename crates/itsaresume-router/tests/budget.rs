@@ -82,10 +82,12 @@ fn past_the_day_s_tokens_a_customer_is_refused_before_any_backend_the_owner_is_n
         2,
         "refused before the backend"
     );
-    assert!(
-        ask(&router, Audience::Owner).is_ok(),
-        "the owner's own use is never capped"
-    );
+    // Decision 1: the owner's own use never reaches a per-token API, so it
+    // is refused as not allowed, never as over budget.
+    assert!(matches!(
+        ask(&router, Audience::Owner),
+        Err(RouteError::NotAllowed { .. })
+    ));
     let budget = router.customer_budget();
     assert_eq!((budget.tokens, budget.requests), (1200, 2));
     let journal = std::fs::read_to_string(dir.path().join("j.jsonl")).expect("journal");
@@ -118,7 +120,10 @@ fn a_restart_reads_the_day_s_customer_spend_back_from_the_journal() {
             .expect("backends")
             .with_customer_budget(Some(1000), None);
         assert!(ask(&router, Audience::Customer).is_ok());
-        assert!(ask(&router, Audience::Owner).is_ok());
+        assert!(matches!(
+            ask(&router, Audience::Owner),
+            Err(RouteError::NotAllowed { .. })
+        ));
     }
     // An older day's line counts for nothing.
     let mut text = std::fs::read_to_string(&path).expect("journal");

@@ -211,11 +211,11 @@ les ouvre, et l'outil officiel `age` suffit (ce code n'est pas nécessaire).
    avec les 24 mots du compte ITSaNAS, jamais sur la VM ni dans un dépôt.
    ```powershell
    Set-Location D:\GitHub\itsaresume\cv
-   node premium/age.js keygen | Out-File -Encoding ascii C:\Users\SigSeg\age-premium.txt
-   Select-String "public key" C:\Users\SigSeg\age-premium.txt
+   node premium/age.js keygen | Out-File -Encoding ascii $HOME\age-premium.txt
+   Select-String "public key" $HOME\age-premium.txt
    ```
    (Ou avec l'outil officiel : `winget install FiloSottile.age`, puis
-   `age-keygen -o C:\Users\SigSeg\age-premium.txt`.)
+   `age-keygen -o $HOME\age-premium.txt`.)
    La ligne affichée `# public key: age1…` est la clé **publique** : elle
    ne permet que de chiffrer, tu peux la donner à Claude.
 2. Sur la VM, la donner au service premium, le relancer, puis basculer
@@ -232,11 +232,11 @@ les ouvre, et l'outil officiel `age` suffit (ce code n'est pas nécessaire).
 3. Le test de restauration, sur ton PC, avec ta clé privée :
    ```powershell
    Set-Location D:\GitHub\itsaresume\cv
-   scp -i C:\Users\SigSeg\.ssh\itsanas_session -P 22011 -r itsomeone@ngas.fr:itsacv-data/premium/backup C:\Users\SigSeg\premium-backup
-   node premium/journal-restore.js C:\Users\SigSeg\premium-backup C:\Users\SigSeg\age-premium.txt C:\Users\SigSeg\premium-restored.db
+   scp -r <vm>:itsacv-data/premium/backup $HOME\premium-backup   # <vm> : l'accès SSH de la VM, dans tes notes privées
+   node premium/journal-restore.js $HOME\premium-backup $HOME\age-premium.txt $HOME\premium-restored.db
    ```
    **Attendu** : `"integrity": "ok"` et les comptes de la base (code de
-   sortie 0). Puis supprimer `C:\Users\SigSeg\premium-backup` et
+   sortie 0). Puis supprimer `$HOME\premium-backup` et
    `premium-restored.db` (la base restaurée est en clair). Cocher 6.4g.
 
 Changer la phrase de passe temporaire du compte ITSaNAS plus tard :

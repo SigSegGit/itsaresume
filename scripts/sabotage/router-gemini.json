@@ -22,6 +22,7 @@
   "files": [
     "crates/itsaresume-router/src/backend.rs",
     "crates/itsaresume-router/src/bin/itsaresume-fake-claude.rs",
+    "crates/itsaresume-router/src/child.rs",
     "crates/itsaresume-router/src/claude_code.rs",
     "crates/itsaresume-router/src/config.rs",
     "crates/itsaresume-router/src/gemini_cli.rs",
@@ -64,6 +65,14 @@
       "dead": "",
       "expect": [
         "api_keys_and_vertex_switches_are_scrubbed"
+      ]
+    },
+    "Gemini: another provider's key is scrubbed": {
+      "file": "crates/itsaresume-router/src/gemini_cli.rs",
+      "live": "    \"GROQ_API_KEY\",\n",
+      "dead": "",
+      "expect": [
+        "other_providers_keys_are_scrubbed"
       ]
     },
     "Gemini quota falls back": {

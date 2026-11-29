@@ -234,10 +234,39 @@ fn guarded(
             "Content-Type must be application/json",
         );
     }
+    // The body first: a client that never sends it must not hold a slot.
+    let raw = match read_body(request) {
+        Ok(raw) => raw,
+        Err(refusal) => return refusal,
+    };
     let Some(_slot) = Slot::take(running) else {
         return error(503, "busy", "too many completions at once; retry later");
     };
-    complete(router, request)
+    complete(router, &raw)
+}
+
+/// The whole body, at most `MAX_BODY_BYTES`, or the refusal to send.
+fn read_body(request: &mut tiny_http::Request) -> Result<Vec<u8>, (u16, Value)> {
+    if request
+        .body_length()
+        .is_some_and(|length| length > MAX_BODY_BYTES)
+    {
+        return Err(too_large());
+    }
+    let mut raw = Vec::new();
+    let limit = u64::try_from(MAX_BODY_BYTES).unwrap_or(u64::MAX) + 1;
+    if request
+        .as_reader()
+        .take(limit)
+        .read_to_end(&mut raw)
+        .is_err()
+    {
+        return Err(error(400, "bad_request", "the body could not be read"));
+    }
+    if raw.len() > MAX_BODY_BYTES {
+        return Err(too_large());
+    }
+    Ok(raw)
 }
 
 /// One of the `MAX_CONCURRENT_COMPLETIONS` slots, given back on drop.
@@ -268,26 +297,8 @@ impl Drop for Slot<'_> {
     }
 }
 
-fn complete(router: &Router, request: &mut tiny_http::Request) -> (u16, Value) {
-    if request
-        .body_length()
-        .is_some_and(|length| length > MAX_BODY_BYTES)
-    {
-        return too_large();
-    }
-    let mut raw = Vec::new();
-    let limit = u64::try_from(MAX_BODY_BYTES).unwrap_or(u64::MAX) + 1;
-    if let Err(problem) = request.as_reader().take(limit).read_to_end(&mut raw) {
-        return error(
-            400,
-            "bad_request",
-            &format!("cannot read the body: {problem}"),
-        );
-    }
-    if raw.len() > MAX_BODY_BYTES {
-        return too_large();
-    }
-    let (inference, only, audience) = match parse(&raw) {
+fn complete(router: &Router, raw: &[u8]) -> (u16, Value) {
+    let (inference, only, audience) = match parse(raw) {
         Ok(parsed) => parsed,
         Err(message) => return error(400, "bad_request", &message),
     };

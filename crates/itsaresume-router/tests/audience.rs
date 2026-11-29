@@ -236,3 +236,47 @@ fn the_fake_key_runs_on_the_subscription_but_is_billed_as_the_api() {
         refused.message()
     );
 }
+
+/// A subscription out of quota: the fallback must not be a per-token API.
+struct OverQuota;
+
+impl Backend for OverQuota {
+    fn name(&self) -> &str {
+        "claude-code"
+    }
+
+    fn billing(&self) -> Billing {
+        Billing::Subscription
+    }
+
+    fn complete(&self, _request: &Request) -> Result<Completion, BackendError> {
+        Err(BackendError::QuotaExceeded("plan limit".into()))
+    }
+}
+
+/// Decision 1 (2026-11-29 audit): the owner's own requests are never billed
+/// per token, not even as a fallback when the subscription is spent, nor by
+/// naming the API backend.
+#[test]
+fn an_owner_request_never_reaches_a_per_token_api() {
+    let (api, api_calls) = billed("anthropic-api", Billing::Api);
+    let (router, _dir) = router(vec![Box::new(OverQuota), api]);
+    let fallback = router
+        .complete_as(&Request::new("a CV"), None, Audience::Owner)
+        .expect("known")
+        .result;
+    assert!(fallback.is_err(), "{fallback:?}");
+    let named = router
+        .complete_as(
+            &Request::new("a CV"),
+            Some("anthropic-api"),
+            Audience::Owner,
+        )
+        .expect("known")
+        .result;
+    assert!(
+        matches!(named, Err(RouteError::NotAllowed { .. })),
+        "{named:?}"
+    );
+    assert_eq!(api_calls.load(Ordering::SeqCst), 0, "the API was billed");
+}

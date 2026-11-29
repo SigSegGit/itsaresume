@@ -10,6 +10,7 @@
   "files": [
     "crates/itsaresume-router/src/backend.rs",
     "crates/itsaresume-router/src/bin/itsaresume-fake-claude.rs",
+    "crates/itsaresume-router/src/child.rs",
     "crates/itsaresume-router/src/claude_code.rs",
     "crates/itsaresume-router/src/config.rs",
     "crates/itsaresume-router/src/gemini_cli.rs",
@@ -21,7 +22,9 @@
     "crates/itsaresume-router/src/router.rs",
     "crates/itsaresume-router/src/server.rs",
     "crates/itsaresume-router/src/stats.rs",
-    "crates/itsaresume-router/tests/server.rs"
+    "crates/itsaresume-router/tests/http/mod.rs",
+    "crates/itsaresume-router/tests/server.rs",
+    "crates/itsaresume-router/tests/server_guards.rs"
   ],
   "defences": {
     "Server: stopped is 502": {
@@ -94,6 +97,14 @@
       "dead": "if current >= usize::MAX {",
       "expect": [
         "completions_beyond_the_cap_are_503_busy"
+      ]
+    },
+    "Endpoint reads the body before taking a slot": {
+      "file": "crates/itsaresume-router/src/server.rs",
+      "live": "    let raw = match read_body(request) {\n        Ok(raw) => raw,\n        Err(refusal) => return refusal,\n    };\n    let Some(_slot) = Slot::take(running) else {\n        return error(503, \"busy\", \"too many completions at once; retry later\");\n    };",
+      "dead": "    let Some(_slot) = Slot::take(running) else {\n        return error(503, \"busy\", \"too many completions at once; retry later\");\n    };\n    let raw = match read_body(request) {\n        Ok(raw) => raw,\n        Err(refusal) => return refusal,\n    };",
+      "expect": [
+        "clients_stalled_on_their_body_hold_no_completion_slot"
       ]
     },
     "Endpoint never drains a huge declared body": {

@@ -10,9 +10,14 @@
 # the VM's own 127.0.0.1:18790.
 services:
   caddy:
-    image: caddy:2
+    # A release, bumped on purpose: never whatever caddy:2 points at today.
+    image: caddy:2.10.0
     restart: unless-stopped
     network_mode: host
+    # Root in the image, but allowed nothing beyond binding 80 and 443.
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
     env_file: .env
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro

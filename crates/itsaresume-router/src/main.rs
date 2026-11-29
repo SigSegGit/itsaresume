@@ -18,7 +18,7 @@ usage:
       the journal summed up: per backend and outcome, fallbacks, structured;
       --by-day: per UTC day, who answered and when the plan ran out
   itsaresume serve [--config FILE] [--listen ADDRESS]
-      HTTP endpoint (POST /v1/complete, GET /healthz), on 127.0.0.1:8787
+      HTTP endpoint (POST /v1/complete, GET /healthz, GET /status), on 127.0.0.1:8787
       unless told otherwise: it has no authentication and spends the plan
 
 The configuration is --config FILE, else $ITSARESUME_CONFIG, else
