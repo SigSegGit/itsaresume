@@ -4,8 +4,9 @@ itsaresume-cv turns a job offer into a CV tailored to it (Word and PDF, in its
 owner's two-column design, one full page, readable by an ATS) and a fit report
 saying how well the profile meets the offer and what backs each claim. The
 language model behind it is reached through
-[itsaresume](https://github.com/SigSegGit/itsaresume), a Rust router that is
-never billed per token.
+[itsaresume](https://github.com/SigSegGit/itsaresume), a Rust router that
+never bills the owner's own runs per token (customers' runs go where its
+`customer_billing` allows, ADR-8).
 
 The design follows from one sentence: **the model selects, the code decides.**
 A language model reads the offer and picks, from the candidate's profile, what
@@ -61,6 +62,17 @@ flowchart LR
 | `src/intake.js` | Public mode's gate: offers only, of an offer's size; the same offer answered from its best-rated run. |
 | `src/profiles.js` | The profiles a job may be tailored to (4.1): the owner's (`--profile`, id `default`) and each `<id>.json` of `--profiles DIR` (ids `[a-z0-9-]`, never a path), read at each use. A run records its profile in `run.json`; reuse matches it; public mode knows `default` alone and lists none. |
 | `src/invites.js` | Invitation links (2.16): one code per ESN in `<out>/invites.json` (0600), made, listed and revoked by `itsacv invite`; the label a live code names. |
+| `src/coverage.js` | What the whole profile holds for a requirement (2.28b-iii): it only raises the model's verdict, "no" is left for what the profile lacks. |
+| `src/links.js` | Links between offer words and the owner's skills, owner-ruled or mined from past matches (2.25a), beside the lexicon's concepts. |
+| `src/instructions.js`, `src/contract.js` | Instructions hidden in an offer, found and reported, never applied; the kind of contract an offer is for, read by code. |
+| `src/libre.js` | LibreOffice as the layout engine where Word is absent (ADR-11, the VM): same interface as `word.js`. |
+| `src/style.js` | The CV's template (`templates/*.docx`) and colour palette. |
+| `src/import.js`, `src/sources.js`, `src/image.js` | Another person's profile (ADR-12): a JSON Resume, a LinkedIn export or an old CV, compiled by code, kept in memory only; an offer sent as an image, transcribed by a model that reads images. |
+| `src/matrix.js`, `src/rank.js` | Matchmaking by code (5.1) and N offers ranked by coverage, the model only for the best K (5.2). |
+| `src/questions.js`, `src/answers.js` | What the offers ask that no profile skill meets, asked to the owner; his answers join the profile (2.22). |
+| `src/applications.js`, `src/feedback.js` | The owner's applications tracked on his page; the opinions invited people give on their CV (`<out>/feedback.jsonl`). |
+| `src/qa.js`, `src/compare.js`, `src/replay.js` | Which model answers a run and the private run log; one offer read by each backend side by side; a stored run replayed through the current code, no model call. |
+| `src/models.js`, `src/wake.js` | The page's model menu from the router's `/status`; waking the laptop's local model on demand. |
 | `src/measure.js`, `corpus/`, `scripts/measure-listing.mjs` | Quality measured on a hand-labelled corpus of synthetic offers: must/nice decided by code against the labels, listing recall per model (Sonnet 75/75, the local model 69/75 with the floor). |
 
 ## Trust boundaries
@@ -318,9 +330,11 @@ major, and reads one without `contract` as a router older than the field. Which 
 configuration (`*.local.toml`): Claude Code on the subscription, or any
 OpenAI-compatible server by `base_url` — the laptop's Bionic, or a model on
 another machine of the network that the VM could reach if the router ran
-there. A backend billed per token (an OpenAI or Gemini API key) would be one
-more router backend kind with a credential; the router's first decision
-forbids it, so it is the owner's call, not a code change.
+there. Billing is the router's decision too (its decision 1, amended
+2026-11-24): `asCustomer` in `src/llm.js` marks a customer's call (a
+visitor's own-profile CV, the premium service), which the router sends only
+to the billings its `customer_billing` allows (Anthropic's API by default),
+under a daily ceiling; the owner's runs stay off per-token billing.
 
 ### ADR-9 — A micro-model for small tasks, measured before trusted
 
