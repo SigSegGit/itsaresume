@@ -8,7 +8,9 @@
   "files": [
     "deploy/vm-generator/compose.yaml",
     "test/deploy.test.js",
-    "src/qa.js"
+    "src/qa.js",
+    "deploy/vm/compose.yaml",
+    "deploy/vm/Caddyfile"
   ],
   "defences": {
     "Deploy: the VM router is health-checked on its own port": {
@@ -41,6 +43,54 @@
       "dead": "--per-day 20 --per-hour 10",
       "expect": [
         "the VM caps leave room for a day of demos"
+      ]
+    },
+    "Deploy: the premium container has a read-only root": {
+      "file": "deploy/vm-generator/compose.yaml",
+      "live": "    read_only: true\n",
+      "dead": "",
+      "expect": [
+        "every VM container runs without capabilities or a way to gain them"
+      ]
+    },
+    "Deploy: the VM containers drop every capability": {
+      "file": "deploy/vm-generator/compose.yaml",
+      "live": "    tmpfs: [/tmp]\n    init: true\n    # The image's user (node) needs no capability; none can be gained back.\n    security_opt: [\"no-new-privileges:true\"]\n",
+      "dead": "    tmpfs: [/tmp]\n    init: true\n",
+      "expect": [
+        "every VM container runs without capabilities or a way to gain them"
+      ]
+    },
+    "Deploy: Caddy is a pinned release": {
+      "file": "deploy/vm/compose.yaml",
+      "live": "image: caddy:2.10.0",
+      "dead": "image: caddy:2",
+      "expect": [
+        "the public front runs a pinned Caddy, only allowed to bind its ports"
+      ]
+    },
+    "Deploy: Caddy drops every capability but binding its ports": {
+      "file": "deploy/vm/compose.yaml",
+      "live": "    cap_drop: [ALL]\n",
+      "dead": "",
+      "expect": [
+        "the public front runs a pinned Caddy, only allowed to bind its ports"
+      ]
+    },
+    "Deploy: the front forbids framing": {
+      "file": "deploy/vm/Caddyfile",
+      "live": "\t\tX-Frame-Options \"DENY\"\n",
+      "dead": "",
+      "expect": [
+        "the public front sends the security headers on every answer"
+      ]
+    },
+    "Deploy: the front forbids sniffing": {
+      "file": "deploy/vm/Caddyfile",
+      "live": "\t\tX-Content-Type-Options \"nosniff\"\n",
+      "dead": "",
+      "expect": [
+        "the public front sends the security headers on every answer"
       ]
     }
   }

@@ -304,6 +304,9 @@ property it proves.
 | the VM generator mounts directories only, never a file alone | Deploy: the VM generator mounts its profile as a folder |
 | the VM caps leave room for a day of demos | Deploy: the VM caps leave room for a day of demos |
 | the VM runs the service mode | — |
+| every VM container runs without capabilities or a way to gain them | Deploy: the premium container has a read-only root; Deploy: the VM containers drop every capability |
+| the public front runs a pinned Caddy, only allowed to bind its ports | Deploy: Caddy is a pinned release; Deploy: Caddy drops every capability but binding its ports |
+| the public front sends the security headers on every answer | Deploy: the front forbids framing; Deploy: the front forbids sniffing |
 
 ## `test/equivalent.test.js`
 
@@ -856,6 +859,19 @@ property it proves.
 | a receipt: a refunded order says it, a pending one has none | Orders (6.13): a refunded order's receipt says so |
 | a pending order (Stripe not yet paid) has no receipt | Orders (6.13): a receipt only for the account's own paid order |
 
+## `test/premium-security.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| security: a credit is spent once, whatever stale copy of the account spends it | Security: a unit is spent in the database, never from a stale copy |
+| security: a chat refill and the chat messages cannot go below zero from stale copies | Security: a unit is spent in the database, never from a stale copy |
+| security: the daily free previews hold across stale copies of the account | Security: the free previews are counted from the stored row |
+| security: a mailed link names the configured public host, never the Host header a client sent | Security: a mailed link names the public host |
+| security: the session cookie is Secure behind HTTPS, and stays usable on the local http demo | Security: the session cookie is Secure behind HTTPS |
+| security: no page can be framed, no answer is sniffed | Security: no premium page is framed; Security: no API answer is sniffed |
+| security: an unconfirmed account bearing a listed admin address is no admin | Security: an admin has confirmed the address |
+| security: the data folder is the service user's alone (database, snapshots, outbox) | Security: the data folder is the service user's alone |
+
 ## `test/premium-smtp.test.js`
 
 | Property (the test name) | Sabotage defences |
@@ -1272,6 +1288,6 @@ property it proves.
 | 2.40: a yes is never lowered by the count (an umbrella skill no bullet cites counts 0) | — |
 | 2.40: a requirement stating no number of years is left to the other rules | — |
 
-**843 tests, 665 of them covered by at least one sabotage defence.**
+**854 tests, 676 of them covered by at least one sabotage defence.**
 
 Defences naming a test that does not exist: "Anglais professionnel" is met by the profile's "Anglais — bilingue", and counts, "Compétences obligatoires : Ansible, DevOps.": DevOps is must, "Conteneurisation" marked no by the model comes out yes through Docker, "Cycle de delivery" marked no by the model comes out yes through Jenkins, "Expérience SQL" marked no is met through the profile's expert PostgreSQL, "Idéalement, une première expérience GCP.": GCP is nice, "Il y a plus de 10 serveurs Linux à administrer.": Linux is left to the model, "It would be a big plus to know Sigstore.": Sigstore is nice, "Kafka serait un plus. | Compétences requises : Kafka, Linux.": Kafka is must, "Kubernetes is not required for this role.": Kubernetes is left to the model, "La connaissance d'Ansible n'est pas obligatoire mais sera appréciée.": Ansible is nice, "Maîtrise du SQL" marked no is met through the profile's expert PostgreSQL, "Nice to have: | - Kafka | - Terraform | ": Terraform is nice, "Profil souhaité : | - PostgreSQL | ": PostgreSQL is left to the model, "Scrum Master" asks for no degree, "Un plus grand nombre de clusters PostgreSQL.": PostgreSQL is left to the model, "Une certification AWS est un atout.": AWS is left to the model, "Une connaissance de Kafka, Terraform et Ansible serait appréciée.": Kafka is nice, a Bac+5 in the education meets "Diplôme ingénieur ou Master informatique", a Bac+5 in the education meets "école d'ingénieurs ou équivalent", stem: automation and automated are one word, stem: process and processes are one word, stem: product and production are two words
