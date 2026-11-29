@@ -281,3 +281,28 @@ fn completions_beyond_the_cap_are_503_busy() {
         "the slots come back"
     );
 }
+
+/// 2026-11-29: a client that declares a body and never sends it holds no
+/// completion slot; the slot is taken once the body is read whole. The body
+/// declared is long: tiny_http reads a short one itself before handing the
+/// request over.
+#[test]
+fn clients_stalled_on_their_body_hold_no_completion_slot() {
+    use itsaresume_router::server::MAX_CONCURRENT_COMPLETIONS;
+    use std::io::Write;
+    let (address, _dir) = start(vec![answers("lm-studio", "x")]);
+    let head = complete_head("127.0.0.1", "\r\nContent-Type: application/json", 100_000);
+    let stalled: Vec<_> = (0..MAX_CONCURRENT_COMPLETIONS)
+        .map(|_| {
+            let mut stream = std::net::TcpStream::connect(address).expect("connect");
+            stream
+                .write_all(format!("{head}\r\n\r\n{{").as_bytes())
+                .expect("write head");
+            stream
+        })
+        .collect();
+    thread::sleep(Duration::from_millis(500));
+    let (status, body) = post(address, r#"{"prompt": "hi"}"#);
+    drop(stalled);
+    assert_eq!(status, 200, "{body}");
+}
