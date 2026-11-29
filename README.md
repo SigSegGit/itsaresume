@@ -9,11 +9,13 @@ a verified profile; the model selects, the code decides.
 Two parts in one repository:
 
 - **The router** (Rust, this directory): sends a prompt to the first backend
-  that can answer it, among backends that are **never billed per token** —
-  Claude Code on a subscription, Gemini CLI on a Google account, Groq's free
-  tier, a local model on an OpenAI-compatible server; Anthropic's API only
-  as an opt-in for customers' requests — and falls back,
-  retries an overloaded model, or stops, by rules that are tested.
+  that can answer it — Claude Code on a subscription, Gemini CLI on a Google
+  account, OpenAI's or Groq's free tier, a local model on an
+  OpenAI-compatible server — and falls back, retries an overloaded model, or
+  stops, by rules that are tested. The owner's own requests go to backends
+  **never billed per token**; a customer's request (a paid service) goes
+  only to the backends its configuration allows them, Anthropic's API by
+  default, under a daily ceiling.
 - **The CV generator** (Node.js, [`cv/`](cv/README.md)): offer in, analysis,
   one-page CV (docx and PDF, ATS-checked) and report out, with a web page
   that also runs as a public site on the author's own server.

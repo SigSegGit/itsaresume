@@ -86,9 +86,9 @@ ceiling. This is enforced in code, not only promised (HANDOVER §1):
    later request, nor a restarted server, starts claude again until the owner
    fixes the billing source and deletes the file. Scope: it sees API-key
    sources only; a paid gateway set through `ANTHROPIC_BASE_URL` or an auth
-   token, or Bedrock/Vertex routing, is not reported there — guards 3 keep
+   token, or Bedrock/Vertex routing, is not reported there — guard 4 keeps
    those variables and settings away instead.
-5. **`--bare` is never used**: it forces API-key authentication.
+6. **`--bare` is never used**: it forces API-key authentication.
 
 ## Claude Code backend ✅
 
@@ -131,7 +131,7 @@ asks for it, so the tool now stops the request like any other. Either way a
 schema answer that is not JSON is `Other`.
 
 Output classification (observed shapes in
-`crates/itsaresume-router/tests/fixtures/claude/`, HANDOVER §4):
+`crates/itsaresume-router/tests/fixtures/claude/`, HANDOVER-ARCHIVE §4):
 
 | Condition | Kind |
 |---|---|
@@ -264,7 +264,7 @@ These fields, and only these, make the contract:
 | 200 | `backend` | string | the backend that answered |
 | 200 | `attempts` | array of `{backend, kind, message}` | the backends that failed first |
 | 200 | `usage` | `{input, output, cache_read, cache_creation}`, optional | tokens, when the backend reported them (8.39) |
-| refusal | `error.kind` | string | `stopped`, `exhausted`, `unserved`, `bad_request`, `too_large`, `busy`, … |
+| refusal | `error.kind` | string | `stopped`, `exhausted`, `unserved`, `no_vision`, `not_allowed`, `over_budget`, `bad_request`, `too_large`, `busy`, … |
 | refusal | `error.message` | string | why, for a human |
 | refusal | `error.backend` | string, `stopped` only | the backend that stopped it |
 | refusal | `error.attempts` | array, `stopped`/`exhausted`/`unserved` | as on 200 |
@@ -322,6 +322,9 @@ crates/itsaresume-router/
   src/gemini_cli.rs     GeminiCliBackend, its login guard and METERED_ENV
   src/openai.rs         OpenAI, Groq and Anthropic API (key from the env)
   src/lm_studio.rs      LmStudioBackend (HTTP, no credential field)
+  src/openai.rs         OpenAiBackend: openai, groq, anthropic-api (key from the environment)
+  src/gemini_cli.rs     GeminiCliBackend (the gemini CLI)
+  src/stats.rs          itsaresume stats: the journal summed up
   src/config.rs         TOML configuration, closed kinds, no credentials
   src/server.rs         HTTP endpoint (tiny_http, thread per request)
   src/stats.rs          the journal summed up (itsaresume stats)

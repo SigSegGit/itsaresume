@@ -7,11 +7,16 @@ the owner's own two-column design, filled to exactly one page, exported to a
 tagged PDF an ATS can read, and a fit report: qualified or not, which
 requirement each skill covers, what backs every claim, and what is missing.
 
-It runs on the owner's machine. The language model is reached through
-[itsaresume](https://github.com/SigSegGit/itsaresume), a Rust router that is
-never billed per token: Claude through the Claude Code subscription first, a
-local model on the owner's laptop (any OpenAI-compatible server; today Bionic
-serving `qwen3-coder-next`) when that is unavailable.
+It runs on the owner's machine and, as a public page, on his always-on VM.
+The language model is reached through
+[itsaresume](https://github.com/SigSegGit/itsaresume), a Rust router that
+never bills the owner's own CVs per token: Claude through the Claude Code
+subscription first, then free tiers, then a local model on the owner's
+laptop (any OpenAI-compatible server; today Bionic serving
+`qwen3-coder-next`). A visitor's own-profile CV and the premium service are
+customers' requests: the router sends them only where its
+`customer_billing` allows (Anthropic's API by default), under a daily
+ceiling.
 
 ## Why it can be trusted
 
@@ -44,7 +49,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## Where things are
 
 ```
-bin/itsacv.js      the command line: tailor, split, serve
+bin/itsacv.js      the command line: tailor, split, serve, invite, applications, rank, ... (run bare: the list)
 src/               the generator, one module per concern (table in docs/ARCHITECTURE.md)
   run.js             one offer end to end: model calls, checks, CV, report
   llm.js             the only model client: HTTP to the itsaresume router
@@ -68,9 +73,14 @@ tools/             word.ps1 (Word through COM), pdftext.py (PDF read-back), esco
 test/              node:test suites; fixtures/ holds a fictitious profile and a fake page
 scripts/           catalogue.py (writes docs/TESTING.md), sabotage.py and sabotage/*.json
 deploy/vm/         the public front: Caddy in Docker, one block per sub-domain
+deploy/vm-generator/  the router and the generator on the VM, and its pull-based auto-deploy
 deploy/laptop/     public.sh: the public instance and its SSH tunnel to the front
 deploy/micro-ai/   a small local model and its gateway, for small tasks (Pi, VM)
-docs/              ARCHITECTURE (design, decisions), HANDOVER (state, next step), TESTING
+premium/           the paid service: accounts, credits, Stripe, admin page, encrypted backups
+addon/             the browser add-on (README "Browser add-on")
+corpus/            labelled synthetic offers that measure the code
+docs/              ARCHITECTURE (design, decisions), HANDOVER (state, next step) and its
+                   ARCHIVE, TESTING, RECETTE-MANUELLE (the checks done by hand)
 ```
 
 Private data never enters the repository: the profile, offers, runs and
@@ -85,8 +95,8 @@ change the code, add the rule's line to a `scripts/sabotage/*.json` plan
 ## Use
 
 Requirements: Node.js 22+, a running itsaresume router, and for the PDF and
-page filling, Microsoft Word on Windows (without it, the `.docx` is still
-produced).
+page filling, Microsoft Word on Windows or else LibreOffice (`soffice`, as in
+the VM's image); without either, the `.docx` is still produced.
 
 ```bash
 npm ci
@@ -114,6 +124,7 @@ proxy: job offers only, capped per visitor and per day, the same offer
 answered from its best-rated run (rate a run by renaming its directory
 `<name>.q0` … `.q5`; below 3 it is never reused), the owner's notes never
 shown. `deploy/vm` is the Docker front (Caddy, one block per sub-domain),
+`deploy/vm-generator` generation on the VM itself (ADR-11),
 `deploy/laptop/public.sh` the tunnel from the laptop. Why and what it costs:
 [ADR-7](docs/ARCHITECTURE.md#adr-7--public-on-a-sub-domain-through-an-always-on-front).
 
@@ -122,19 +133,19 @@ per backend (Claude and the local model apart). To know which ESN spent
 them, give each one its own link:
 
 ```bash
-itsacv invite "Alten" --out <out> --public-host cv.example.org   # prints https://cv.example.org/?i=<code>
+itsacv invite "Agence A" --out <out> --public-host cv.example.org   # prints https://cv.example.org/?i=<code>
 itsacv invite --list --out <out>
 itsacv invite --usage --out <out>                                  # per ESN: jobs, tokens per backend
 itsacv invite --feedback --out <out>                               # per invitation: the opinions given on the CVs
 itsacv applications --out <out> [--csv | --week]                   # the applications tracked on the page; --week: this week for the coaching
 itsacv invite --funnel --out <out>                                 # per invitation: own-profile CVs asked, made, opinions, last activity
 itsacv invite --many people.txt --out <out> --public-host cv.example.org  # one link per line: "label<TAB>link"
-itsacv invite --revoke "Alten" --out <out>                         # at once, no restart
+itsacv invite --revoke "Agence A" --out <out>                         # at once, no restart
 ```
 
 A page opened from a link names its label in every log line (a reload keeps
 it); `serve --invite-only` lets only such a page generate. On the VM:
-`docker compose exec generator node bin/itsacv.js invite "Alten" --out
+`docker compose exec generator node bin/itsacv.js invite "Agence A" --out
 /data/out --public-host "$CV_HOST"`, and `CV_FLAGS=--invite-only` in the
 data directory's `.env` turns invite-only on.
 
@@ -151,10 +162,10 @@ Developer mode → "Load unpacked" on the folder.
 
 | Layer | Choice |
 |---|---|
-| Inference routing | Rust ([itsaresume](https://github.com/SigSegGit/itsaresume)): Claude Code CLI on a subscription, then a local OpenAI-compatible server, fallback only on quota or outage |
-| Models | Claude Sonnet (subscription); `qwen3-coder-next` locally (Bionic, 32k context) |
+| Inference routing | Rust ([itsaresume](https://github.com/SigSegGit/itsaresume)): Claude Code CLI on a subscription, free tiers, then a local OpenAI-compatible server, fallback only on quota or outage |
+| Models | Claude Haiku by default while its use is light, else Sonnet (subscription); `qwen3-coder-next` locally (Bionic, 32k context) |
 | Generator | Node.js 22, ES modules, `docxtemplater` + `pizzip` |
-| Layout and PDF | Microsoft Word through PowerShell COM; PyMuPDF to read the PDF back |
+| Layout and PDF | Microsoft Word through PowerShell COM, LibreOffice on Linux; PyMuPDF to read the PDF back |
 | Web page | `node:http`, vanilla JavaScript and CSS, no build |
 | Tests | `node:test`, sabotage verification (`scripts/sabotage.py`) |
 
