@@ -98,7 +98,7 @@ property it proves.
 | the applications are never on the public page | Applications: never in public |
 | the owner's page has its applications card: filter, status, note, weekly line, CSV | — |
 | an application sent over a week ago with no news is to follow up; the summary counts it | Follow-ups: only a sent application; Follow-ups: after a week only; Follow-ups: an offer counts as an interview |
-| each application lists its CV files; the owner's page serves them, nothing else | CV files: never another file of the run |
+| each application lists its CV files; the owner's page serves them, nothing else | CV files: never another file of the run; Applications: a broken escape names nothing, never a 500 |
 | itsacv applications: the list in the terminal, or as CSV | — |
 | the applications card shows the summary, the follow-ups and the CV links | — |
 | a contact and a channel per application, in the CSV too | Applications: a channel from the list only; Applications: the contact stays when a change does not say |
@@ -717,6 +717,7 @@ property it proves.
 |---|---|
 | a docx offer is its paragraphs, one per line | Offer files (2.53): a docx offer is its paragraphs |
 | a text offer is read as UTF-8; other kinds are refused | — |
+| a docx that unpacks past the cap is refused | Zip bomb: a docx or zip entry inflates no further than the cap |
 
 ## `test/outreach-admin.test.js`
 
@@ -971,6 +972,7 @@ property it proves.
 | rankOffers: the best share first, only the top K chosen, each with its estimate | Rank (5.2a): the best share first |
 | rankOffers: an offer covered by nothing is never chosen, whatever K | Rank (5.2a): only the top K, never an offer covered by nothing |
 | rankMarkdown: one line per offer, the chosen marked, their estimate summed | — |
+| rankMarkdown: a name with a pipe or a line break stays in its cell | Injection: a report cell escapes its pipes |
 | estimateTokens: the analysis prompt, four characters a token | — |
 | 5.2a: itsacv rank reads the cached listings, calls no model without --run | Rank (5.2a): no analysis without --run |
 | 5.2b: rankListed lists each offer once, through the cache, then ranks | — |
@@ -1132,6 +1134,7 @@ property it proves.
 | an image offer is transcribed on the owner's page, refused on the public host | Image: the public host never transcribes one; Image: the larger body is for an image offer alone |
 | service mode: a visitor brings a profile, the CV is served then removed, nothing kept | Service (6.1): no link is fetched for a visitor; Service (6.1): a service CV expires; Service (6.1): a service CV is never in the public state; Service (6.1): the view says it is a service run; Service (6.1): the folder is removed on expiry |
 | without service mode a visitor cannot bring a profile | Sources (4.11): never from a public visitor |
+| a visitor’s own profile files may weigh up to MAX_SOURCE_BYTES each (service mode) | Own profile: the large body only for a job that may bring files; Own profile: each file under its cap |
 | the public status says whether a visitor may bring a profile (service mode) | Service tab: the public status says service mode |
 | an invited visitor is told so, and lands on the own-profile tab (service mode) | Outreach: an invited visitor is told so |
 | the opinions received: the owner's page lists them, newest first; never in public | Outreach: the opinions never in public; Outreach: the opinions newest first |
@@ -1293,6 +1296,6 @@ property it proves.
 | 2.40: a yes is never lowered by the count (an umbrella skill no bullet cites counts 0) | — |
 | 2.40: a requirement stating no number of years is left to the other rules | — |
 
-**854 tests, 676 of them covered by at least one sabotage defence.**
+**857 tests, 679 of them covered by at least one sabotage defence.**
 
 Defences naming a test that does not exist: "Anglais professionnel" is met by the profile's "Anglais — bilingue", and counts, "Compétences obligatoires : Ansible, DevOps.": DevOps is must, "Conteneurisation" marked no by the model comes out yes through Docker, "Cycle de delivery" marked no by the model comes out yes through Jenkins, "Expérience SQL" marked no is met through the profile's expert PostgreSQL, "Idéalement, une première expérience GCP.": GCP is nice, "Il y a plus de 10 serveurs Linux à administrer.": Linux is left to the model, "It would be a big plus to know Sigstore.": Sigstore is nice, "Kafka serait un plus. | Compétences requises : Kafka, Linux.": Kafka is must, "Kubernetes is not required for this role.": Kubernetes is left to the model, "La connaissance d'Ansible n'est pas obligatoire mais sera appréciée.": Ansible is nice, "Maîtrise du SQL" marked no is met through the profile's expert PostgreSQL, "Nice to have: | - Kafka | - Terraform | ": Terraform is nice, "Profil souhaité : | - PostgreSQL | ": PostgreSQL is left to the model, "Scrum Master" asks for no degree, "Un plus grand nombre de clusters PostgreSQL.": PostgreSQL is left to the model, "Une certification AWS est un atout.": AWS is left to the model, "Une connaissance de Kafka, Terraform et Ansible serait appréciée.": Kafka is nice, a Bac+5 in the education meets "Diplôme ingénieur ou Master informatique", a Bac+5 in the education meets "école d'ingénieurs ou équivalent", stem: automation and automated are one word, stem: process and processes are one word, stem: product and production are two words

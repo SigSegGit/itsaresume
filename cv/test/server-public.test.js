@@ -7,7 +7,7 @@ import { request } from 'node:http';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { SOURCE_URL } from '../src/server.js';
+import { MAX_SOURCE_BYTES, SOURCE_URL } from '../src/server.js';
 import { looksLikeOffer } from '../src/intake.js';
 import { TOKEN, fakeResult, start, call, post, until, PUBLIC_OFFER, startPublic, finished, MENU, statusWith, groupDone, banned, INVITES, logged } from './server-harness.js';
 
@@ -564,8 +564,8 @@ test("an image offer is transcribed on the owner's page, refused on the public h
   assert.deepEqual(JSON.parse(answer.text), { text: 'text of Capture LinkedIn.png' });
   for (const name of ['o.jpg', 'o.jpeg', 'o.webp']) assert.equal((await post(app, '/api/offer-text', { name, data: 'AAAA' })).status, 200, name);
   assert.equal((await post(app, '/api/offer-text', { name: 'o.svg', data: 'AAAA' })).status, 400);
-  const big = await post(app, '/api/jobs', { offers: [{ title: 'x', text: 'y'.repeat(600 * 1024) }] });
-  assert.equal(big.status, 413, 'the larger limit is for an image offer alone');
+  const big = await post(app, '/api/split', { text: 'y'.repeat(600 * 1024) });
+  assert.equal(big.status, 413, 'the larger limit is for files alone');
   const pub = await startPublic(t, { offerText });
   const visitor = await pub.visit();
   assert.equal((await visitor.post('/api/offer-text', { name: 'o.png', data: 'AAAA' })).status, 403);
@@ -607,6 +607,23 @@ test('without service mode a visitor cannot bring a profile', async (t) => {
   const sources = [{ name: 'cv.txt', data: Buffer.from('Sam Doe, SRE').toString('base64') }];
   assert.equal((await visitor.post('/api/jobs', { offers: [{ title: 'SRE', text: PUBLIC_OFFER('Senior SRE') }], sources })).status, 403);
 });
+// A designed CV or a LinkedIn export zip often weighs more than the 256 KB
+// of an ordinary request: an invited stranger's first try must not end on
+// "request larger than 262144 bytes". Each file has its own cap.
+test('a visitor’s own profile files may weigh up to MAX_SOURCE_BYTES each (service mode)', async (t) => {
+  const app = await startPublic(t, { service: true });
+  const visitor = await app.visit();
+  const offers = [{ title: 'SRE', text: PUBLIC_OFFER('Senior SRE') }];
+  const file = (name, bytes) => ({ name, data: Buffer.alloc(bytes, 'a').toString('base64') });
+  const heavy = await visitor.post('/api/jobs', { offers, sources: [file('cv.pdf', 900 * 1024)] });
+  assert.equal(heavy.status, 202, heavy.text);
+  const over = await visitor.post('/api/jobs', { offers, sources: [file('cv.pdf', MAX_SOURCE_BYTES + 3)] });
+  assert.equal(over.status, 400, over.text);
+  // Without service mode the ordinary cap holds: nothing big is read for nothing.
+  const plain = await startPublic(t);
+  assert.equal((await (await plain.visit()).post('/api/jobs', { offers, sources: [file('cv.pdf', 300 * 1024)] })).status, 413);
+});
+
 // 2026-11-24: people met on LinkedIn get their own CV from the public page,
 // without the add-on: the page shows its "own profile" tab only when the
 // status says service mode is on, and sends files, never links.

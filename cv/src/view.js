@@ -60,3 +60,49 @@ export function jobView(result, loaded) {
     files: FILES.filter((name) => existsSync(join(dir, name))),
   };
 }
+
+/** What a public visitor sees of a finished run: never the owner's notes. */
+export const PUBLIC_FILES = new Set(['cv.pdf', 'cv.docx']);
+
+/**
+ * The header a public visitor sees: whose CV, and what can run. Not how the
+ * owner's sources judge the profile (verdicts, the truth document), and no
+ * raw error (a path, a router address).
+ */
+export function publicStatus(status, service = false) {
+  // The other profiles' names (4.1) are people's: never listed publicly.
+  // 2026-11-24: what customers cost the owner is his alone.
+  const { profile = {}, profiles: _others, customer_budget: _spend, ...rest } = status;
+  const shown = profile.error !== undefined
+    ? { error: 'profil indisponible' }
+    : { name: profile.name, title: profile.title, skills: profile.skills, lab: profile.lab, never: profile.never };
+  // 2026-11-24: whether a visitor may bring their own profile (service mode).
+  return { ...rest, profile: shown, public: true, service: Boolean(service) };
+}
+
+/** A job as the page sees it. */
+export function view(job, { detail = false, publicMode = null, position } = {}) {
+  // Router text and paths are the owner's: a visitor only learns that it failed.
+  const error = publicMode && job.status === 'failed' ? 'échec' : job.error ?? null;
+  const base = { id: job.id, title: job.title, status: job.status, steps: job.steps, error, elapsed_ms: job.elapsed?.() ?? null, model: job.model, via: job.via, ...(job.group ? { group: job.group } : {}), ...(job.service ? { service: true } : {}), ...(position ? { position } : {}) };
+  if (!job.result) return base;
+  const { fit } = job.result.view;
+  base.fit = { score: fit.score, verdict: fit.verdict, qualification: fit.qualification?.level ?? null };
+  if (!detail) return base;
+  const full = { ...base, ...job.result.view, fit, report: job.result.report };
+  if (!publicMode) return full;
+  // Past applications, sources, what the owner must confirm, the model's
+  // comments (the rationale, each requirement's note: 8.46, an offer had it
+  // write the owner's notes there) and the report are the owner's working notes.
+  return {
+    ...full,
+    fit: { ...fit, rationale: '' },
+    requirements: (full.requirements ?? []).map((requirement) => ({ ...requirement, note: '' })),
+    older: [],
+    flags: [],
+    verification: [],
+    repairs: [],
+    report: undefined,
+    files: full.files.filter((name) => PUBLIC_FILES.has(name)),
+  };
+}

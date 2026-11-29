@@ -3,6 +3,7 @@
 // reason for each demotion to adjacent ("proche"), show at a glance.
 
 import { listedOf } from './listing.js';
+import { tableCell } from './text.js';
 
 const PREFIX = /^requirement (.+?): (.*)$/;
 
@@ -120,7 +121,7 @@ export function publicComparison(report) {
   };
 }
 
-const cell = (value) => (value === null || value === undefined ? '–' : String(value).replace(/\s*[\r\n]+\s*/g, ' ').replaceAll('|', '\\|'));
+const cell = (value) => (value === null || value === undefined ? '–' : tableCell(value));
 const line = (cells) => `| ${cells.map(cell).join(' | ')} |`;
 
 export function compareMarkdown(title, report) {

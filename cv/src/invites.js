@@ -7,6 +7,7 @@ import { chmodSync, closeSync, existsSync, openSync, readFileSync, renameSync, s
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { QA_LOG } from './qa.js';
+import { plural } from './text.js';
 import { FEEDBACK_FILE } from './feedback.js';
 
 export const INVITES_FILE = 'invites.json';
@@ -109,7 +110,6 @@ export function invitationOf(invites, code) {
   return invite && !invite.revoked && typeof invite.label === 'string' ? invite.label : null;
 }
 
-const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 /**
  * Per invitation, from the QA log's text (2.13, 2.16): jobs (reused and

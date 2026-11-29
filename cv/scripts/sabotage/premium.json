@@ -24,6 +24,7 @@
     "src/listing.js",
     "src/llm.js",
     "src/normalize.js",
+    "src/kinds.js",
     "src/pipeline.js",
     "src/profile.js",
     "src/prompt.js",

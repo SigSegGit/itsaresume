@@ -7,6 +7,16 @@ const { t } = globalThis.i18n;
 const token = document.querySelector('meta[name="csrf-token"]').content;
 const $ = (id) => document.getElementById(id);
 const MAX_TEXT = 60000;
+// src/server.js: one profile file (MAX_SOURCE_BYTES), and all of them under the 8 MB body once base64.
+const MAX_SOURCE_BYTES = 3 * 1024 * 1024;
+const MAX_SOURCES_BYTES = 5 * 1024 * 1024;
+/** A file's bytes as base64, for a JSON body. */
+async function base64Of(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = '';
+  for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+  return btoa(binary);
+}
 // A job's progress seen 5 s late costs nothing (a local model runs for
 // minutes); a tab out of sight asks nothing until it is back.
 const POLL_MS = 5000;
@@ -220,12 +230,16 @@ async function refreshStatus() {
       $('links-row').hidden = true;
       $('tab-stored').textContent = t('CV de {v0}', { v0: profile.name ?? t('ce candidat') });
       $('tab-sources').textContent = t('Mon propre profil');
+      // A stranger reads what to bring, the size cap, and what a low score gives.
+      $('sources-help').textContent = t('Tes fichiers, pour ce CV seulement (rien n’est conservé) : ton profil LinkedIn en PDF (Plus → Enregistrer au format PDF), ton export LinkedIn (.zip) ou ton CV actuel (.docx, .pdf), 3 Mo au plus chacun. Sous le score choisi, tu reçois l’évaluation sans CV.');
       // A person invited from LinkedIn came for their own CV: that tab first, once.
       if (service && invited && !ownTabOffered) {
         ownTabOffered = true;
         $('tab-sources').click();
       }
-      $('drop-help').textContent = t('Colle le texte d’une offre d’emploi : tu obtiens le CV de {v0} adapté à l’offre, et une évaluation honnête de l’adéquation. Une offre à la fois ; une offre déjà traitée est servie aussitôt.', { v0: profile.name ?? 'ce candidat' });
+      $('drop-help').textContent = service
+        ? t('Colle le texte d’une offre d’emploi : tu obtiens le CV adapté à l’offre (le tien avec l’onglet « Mon propre profil »), et une évaluation honnête de l’adéquation. Une offre à la fois.')
+        : t('Colle le texte d’une offre d’emploi : tu obtiens le CV de {v0} adapté à l’offre, et une évaluation honnête de l’adéquation. Une offre à la fois ; une offre déjà traitée est servie aussitôt.', { v0: profile.name ?? t('ce candidat') });
     }
     if (profile.error) setPill('status-profile', 'bad', t('Profil invalide'));
     else {
@@ -341,7 +355,7 @@ async function readFiles(fileList) {
     // 2026-11-24: an image (a phone screenshot) up to 5 MB, the owner's page only.
     const image = /\.(png|jpe?g|webp)$/i.test(file.name);
     if (file.size > (image ? 5 * 1024 * 1024 : /\.(pdf|docx)$/i.test(file.name) ? 180 * 1024 : MAX_TEXT * 4)) {
-      showError(`${file.name} : fichier trop gros.`);
+      showError(t('{v0} : fichier trop gros ; colle plutôt le texte de l’offre.', { v0: file.name }));
       continue;
     }
     const title = file.name.replace(/\.(txt|md|pdf|docx|png|jpe?g|webp)$/i, '');
@@ -349,10 +363,7 @@ async function readFiles(fileList) {
     // image is transcribed there by a model, then checked as an offer.
     if (/\.(pdf|docx|png|jpe?g|webp)$/i.test(file.name)) {
       try {
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        let binary = '';
-        for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
-        const { text } = await api('/api/offer-text', { name: file.name, data: btoa(binary) });
+        const { text } = await api('/api/offer-text', { name: file.name, data: await base64Of(file) });
         addOffer(text, title);
       } catch (error) {
         showError(`${file.name} : ${error.message}`);
@@ -444,12 +455,12 @@ function setupOffers() {
   /** The sources tab's files (base64), links and threshold, or nothing on the stored-profile tab. */
   const runSources = async () => {
     if ($('sources-panel').hidden) return {};
-    const files = await Promise.all([...$('source-files').files].map(async (file) => {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      let binary = '';
-      for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
-      return { name: file.name, data: btoa(binary) };
-    }));
+    // The server's caps (src/server.js), said before a long upload is refused.
+    const chosen = [...$('source-files').files];
+    const heavy = chosen.find((file) => file.size > MAX_SOURCE_BYTES);
+    if (heavy) throw new Error(t('{v0} : fichier trop gros (3 Mo au plus). Pour LinkedIn, le PDF de ton profil (Plus → Enregistrer au format PDF) suffit.', { v0: heavy.name }));
+    if (chosen.reduce((sum, file) => sum + file.size, 0) > MAX_SOURCES_BYTES) throw new Error(t('Tes fichiers dépassent 5 Mo à eux tous : garde les plus utiles.'));
+    const files = await Promise.all(chosen.map(async (file) => ({ name: file.name, data: await base64Of(file) })));
     const links = local ? $('source-links').value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean) : [];
     if (!files.length && !links.length) throw new Error(local ? t('ajoute au moins un fichier ou un lien du candidat') : t('ajoute au moins un fichier de ton profil'));
     // Public: no link is ever fetched for a visitor; files only.

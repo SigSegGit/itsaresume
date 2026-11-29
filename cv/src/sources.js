@@ -7,11 +7,12 @@
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
+import { inflateRawSync } from 'node:zlib';
 import PizZip from 'pizzip';
 import { fromJsonResume, linkedInToJsonResume } from './import.js';
 import { validateProfile } from './profile.js';
 import { extractJson } from './llm.js';
-import { mentions } from './text.js';
+import { mentions, oneLine } from './text.js';
 import { pdfText } from './run.js';
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
@@ -31,9 +32,34 @@ export function htmlToText(html) {
   return lines(decode(body));
 }
 
+/** What one file of a zip (a docx, a LinkedIn export) may unpack to. */
+const MAX_UNZIPPED = 8 * 1024 * 1024;
+
+/**
+ * One zip entry's text, or null when absent. A small upload must not unpack
+ * into gigabytes (a zip bomb): the declared size is checked, then the bytes
+ * are inflated here with a hard cap, since a header may lie.
+ */
+function unzipped(entry) {
+  if (!entry) return null;
+  const data = entry._data;
+  // An entry made in memory (not read from bytes) has nothing to inflate.
+  if (typeof data?.getCompressedContent !== 'function') return entry.asText();
+  const tooLarge = () => new Error(`${entry.name}: too large once unpacked (over ${MAX_UNZIPPED} bytes)`);
+  if (data.uncompressedSize > MAX_UNZIPPED) throw tooLarge();
+  const raw = Buffer.from(data.getCompressedContent());
+  if (data.compressionMethod === '\x00\x00') return raw.toString('utf8');
+  try {
+    return inflateRawSync(raw, { maxOutputLength: MAX_UNZIPPED }).toString('utf8');
+  } catch (error) {
+    if (error.code === 'ERR_BUFFER_TOO_LARGE' || error instanceof RangeError) throw tooLarge();
+    throw error;
+  }
+}
+
 /** A docx's paragraphs, one per line. */
 function docxText(buffer) {
-  const xml = new PizZip(buffer).file('word/document.xml')?.asText() ?? '';
+  const xml = unzipped(new PizZip(buffer).file('word/document.xml')) ?? '';
   return lines(xml.split(/<\/w:p>/).map((paragraph) => decode([...paragraph.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((match) => match[1]).join(''))).join('\n'));
 }
 
@@ -51,7 +77,7 @@ export async function readSource(spec, { fetchText = defaultFetch } = {}) {
   const kind = extname(spec).toLowerCase();
   if (kind === '.zip') {
     const zip = new PizZip(readFileSync(spec));
-    const find = (file) => zip.file(new RegExp(`(^|/)${file.replace('.', '\\.')}$`))[0]?.asText() ?? null;
+    const find = (file) => unzipped(zip.file(new RegExp(`(^|/)${file.replace('.', '\\.')}$`))[0]);
     if (!LINKEDIN_MARKS.some(find)) throw new Error(`${spec}: not a LinkedIn export (no Profile.csv or Positions.csv)`);
     return { name: spec, resume: linkedInToJsonResume(find) };
   }
@@ -92,8 +118,7 @@ export async function readOffer(spec, options) {
   return source.text;
 }
 
-const clean = (value) => String(value ?? '').replace(/\s+/g, ' ').trim();
-const keyOf = (job) => `${clean(job.name ?? job.company).toLowerCase()}|${clean(job.position).toLowerCase()}`;
+const keyOf = (job) => `${oneLine(job.name ?? job.company).toLowerCase()}|${oneLine(job.position).toLowerCase()}`;
 const unique = (items) => [...new Set(items)];
 
 /** Several resumes into one: the first value given wins; a position once, its highlights together. */
@@ -117,7 +142,7 @@ export function mergeResumes(resumes) {
 export const TEXT_SYSTEM = `You read texts about one person (an old CV, a profile, a web page) and answer ONE JSON object in the JSON Resume shape: {"basics":{"name","label","email","phone","summary"},"work":[{"name","position","startDate","endDate","highlights":[]}],"skills":[{"name","keywords":[]}],"education":[{"institution","studyType","area"}],"certificates":[{"name"}],"languages":[{"language","fluency"}]}.
 Copy every highlight and summary WORD FOR WORD from the texts; never rephrase, never add. Dates as YYYY or YYYY-MM. A skill only if the texts name it. Anything you cannot find: leave it out.`;
 
-const flat = (text) => clean(text).toLowerCase();
+const flat = (text) => oneLine(text).toLowerCase();
 
 /** 4.9: free texts -> JSON Resume through the model; code drops every sentence or skill the texts do not hold. */
 export async function profileFromTexts(texts, { llm }) {

@@ -180,6 +180,9 @@ test('each application lists its CV files; the owner\'s page serves them, nothin
   assert.equal((await call(port, { path: '/api/applications/20261120-090000-ingenieur-sre/cv.docx' })).status, 404, 'not made');
   assert.equal((await call(port, { path: '/api/applications/20261120-090000-ingenieur-sre/analysis.json' })).status, 404, 'only the CV');
   assert.equal((await call(port, { path: '/api/applications/..%2F..%2Fetc/cv.pdf' })).status, 404);
+  // A broken escape is a name that does not exist, not a server error.
+  assert.equal((await call(port, { path: '/api/applications/%E0%A4%A/cv.pdf' })).status, 404);
+  assert.equal((await call(port, { path: '/api/applications/%E0%A4%A/follow-up' })).status, 404);
   const listed = JSON.parse((await call(port, { path: '/api/applications' })).text);
   assert.equal(typeof listed.summary.total, 'number');
   assert.ok(listed.rows.every((entry) => typeof entry.follow_up === 'boolean'));

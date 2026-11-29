@@ -1,5 +1,12 @@
 // Text helpers shared by the checks.
 
+/** A value on one line, its runs of white space one space. */
+export const oneLine = (text) => String(text ?? '').replace(/\s+/g, ' ').trim();
+/** "1 run", "3 runs". */
+export const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+/** A value in a Markdown table cell: on one line, its pipes escaped. */
+export const tableCell = (text) => String(text ?? '').replace(/\s*[\r\n]+\s*/g, ' ').replaceAll('|', '\\|');
+
 /**
  * The text the checks read: compatibility forms folded (NFKC: fullwidth
  * letters, ligatures) and format characters removed (zero-width, soft

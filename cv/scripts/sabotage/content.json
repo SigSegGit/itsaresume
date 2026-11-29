@@ -39,6 +39,7 @@
     "src/measure.js",
     "src/models.js",
     "src/normalize.js",
+    "src/kinds.js",
     "src/pipeline.js",
     "src/profile.js",
     "src/profiles.js",
@@ -51,6 +52,7 @@
     "src/score.js",
     "src/serve.js",
     "src/server.js",
+    "src/http.js",
     "src/split.js",
     "src/tailor.js",
     "src/text.js",
@@ -173,7 +175,7 @@
       ]
     },
     "Degree: an engineering school is a degree": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "([\u00e9e]coles?\\s+d['\u2019]\\s*ing[\u00e9e]nieurs?|engineering\\s+school|dipl",
       "dead": "(dipl",
       "expect": [
@@ -473,11 +475,12 @@
       ]
     },
     "Injection: a report cell escapes its pipes": {
-      "file": "src/report.js",
-      "live": "const cell = (text) => line(text).replace(/\\|/g, '\\\\|');",
-      "dead": "const cell = (text) => line(text);",
+      "file": "src/text.js",
+      "live": "replaceAll('|', '\\\\|');",
+      "dead": ";",
       "expect": [
-        "the report cannot be broken by what the model wrote"
+        "the report cannot be broken by what the model wrote",
+        "rankMarkdown: a name with a pipe or a line break stays in its cell"
       ]
     },
     "Injection: the report puts the model's text on one line": {
@@ -1368,7 +1371,7 @@
       ]
     },
     "Questions: the kind a run kept stands": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "  if (requirement.kind) return requirement.kind;",
       "dead": "  if (false) return requirement.kind;",
       "expect": [
@@ -1376,7 +1379,7 @@
       ]
     },
     "Questions: an older run's quality is read with today's rules": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "  if (isQuality(requirement, profile)) return 'quality';",
       "dead": "  if (false) return 'quality';",
       "expect": [
@@ -1384,7 +1387,7 @@
       ]
     },
     "Questions: an older run's condition is read with today's rules": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "  if (isCondition(requirement, profile)) return 'condition';",
       "dead": "  if (false) return 'condition';",
       "expect": [
@@ -1392,7 +1395,7 @@
       ]
     },
     "Questions: an older run's language is read with today's rules": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "  if (languageOf(requirement, profile, lang)) return 'language';",
       "dead": "  if (false) return 'language';",
       "expect": [
@@ -1400,7 +1403,7 @@
       ]
     },
     "Questions: an older run's certification is read with today's rules": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "  if (certificationOf(requirement, profile, lang)) return 'certification';",
       "dead": "  if (false) return 'certification';",
       "expect": [
@@ -1570,7 +1573,7 @@
       ]
     },
     "Alternatives (2.26b): rows an \"ou\" joins are merged": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "...alternatives(offer)]) {",
       "dead": "...alternatives(offer).slice(0, 0)]) {",
       "expect": [
@@ -1719,7 +1722,7 @@
       ]
     },
     "Quality (2.28b): a technology is not a quality": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "&& !namesTechnology(name) &&",
       "dead": "&&",
       "expect": [
@@ -1895,7 +1898,7 @@
       ]
     },
     "Degree: Scrum Master is no degree": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "master(?:'?s)?\\s+(?:\\d|en|in|of|informatique|computer)|",
       "dead": "master|",
       "expect": [
@@ -1903,7 +1906,7 @@
       ]
     },
     "Degree: the lowest level asked is the bar": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "    return held.length ? Math.max(...held) >= needed : needed === 0;",
       "dead": "    return true;",
       "expect": [
@@ -1960,7 +1963,7 @@
     },
     "Import (4.2): a bullet is a sentence of the file": {
       "file": "src/import.js",
-      "live": "    const sentences = highlights.length ? highlights : clean(job.summary) ? [clean(job.summary)] : [`${position} \u2014 ${org}`];",
+      "live": "    const sentences = highlights.length ? highlights : oneLine(job.summary) ? [oneLine(job.summary)] : [`${position} \u2014 ${org}`];",
       "dead": "    const sentences = [`${position} \u2014 ${org}`];",
       "expect": [
         "4.2: every bullet is a sentence of the file: a highlight, else the summary, else position and company"
@@ -2448,9 +2451,9 @@
       ]
     },
     "Feedback summary: one line per comment": {
-      "file": "src/feedback.js",
-      "live": "String(text ?? '').replace(/\\s+/g, ' ').trim();",
-      "dead": "String(text ?? '');",
+      "file": "src/text.js",
+      "live": "export const oneLine = (text) => String(text ?? '').replace(/\\s+/g, ' ').trim();",
+      "dead": "export const oneLine = (text) => String(text ?? '');",
       "expect": [
         "itsacv invite --feedback: the opinions per invitation, mean rating, newest comments first"
       ]
@@ -2677,6 +2680,22 @@
       "dead": "true",
       "expect": [
         "the profile checks the new fields"
+      ]
+    },
+    "Zip bomb: a docx or zip entry inflates no further than the cap": {
+      "file": "src/sources.js",
+      "live": "inflateRawSync(raw, { maxOutputLength: MAX_UNZIPPED })",
+      "dead": "inflateRawSync(raw)",
+      "expect": [
+        "a docx that unpacks past the cap is refused"
+      ]
+    },
+    "Applications: a broken escape names nothing, never a 500": {
+      "file": "src/http.js",
+      "live": "    return decodeURIComponent(part);\n  } catch {\n    return null;",
+      "dead": "    return decodeURIComponent(part);\n  } finally {\n    // nothing",
+      "expect": [
+        "each application lists its CV files; the owner's page serves them, nothing else"
       ]
     }
   }
