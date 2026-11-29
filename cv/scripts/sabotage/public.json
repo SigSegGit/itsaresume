@@ -463,6 +463,22 @@
       "expect": [
         "the public status never shows what customers cost the owner"
       ]
+    },
+    "Own profile: the large body only for a job that may bring files": {
+      "file": "src/server.js",
+      "live": "const files = path === '/api/jobs' && (!publicMode || publicMode.service);",
+      "dead": "const files = path === '/api/jobs';",
+      "expect": [
+        "a visitor’s own profile files may weigh up to MAX_SOURCE_BYTES each (service mode)"
+      ]
+    },
+    "Own profile: each file under its cap": {
+      "file": "src/server.js",
+      "live": "file.data.length <= MAX_SOURCE_BASE64",
+      "dead": "true",
+      "expect": [
+        "a visitor’s own profile files may weigh up to MAX_SOURCE_BYTES each (service mode)"
+      ]
     }
   }
 }

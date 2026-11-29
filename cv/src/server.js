@@ -31,8 +31,15 @@ import { invitationOf } from './invites.js';
 import { DEFAULT_PROFILE } from './profiles.js';
 
 export const MAX_BODY = 256 * 1024;
-/** 2026-11-24: an image offer (a phone screenshot, base64) on the owner's page. */
+/**
+ * A request carrying files, base64: an image offer (a phone screenshot) on
+ * the owner's page, or a run's own profile files (the owner's, or a
+ * visitor's in service mode).
+ */
 export const MAX_IMAGE_BODY = 8 * 1024 * 1024;
+/** One profile file of a run (a designed CV, a LinkedIn export zip), raw bytes. */
+export const MAX_SOURCE_BYTES = 3 * 1024 * 1024;
+const MAX_SOURCE_BASE64 = 4 * Math.ceil(MAX_SOURCE_BYTES / 3);
 export const MAX_OFFERS = 6;
 export const MAX_TEXT = 60_000;
 // 5.2b: offers ranked at once (no analysis, one cached listing each).
@@ -608,9 +615,11 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
       if (fromAddon && (path !== '/api/jobs' || !sameToken(request.headers['x-csrf-token'], addon.key))) throw new HttpError(403, 'the add-on may only create jobs, with its key');
       if (!fromAddon && (publicMode ? !visitor : !sameToken(request.headers['x-csrf-token'], token))) throw new HttpError(403, 'a missing or wrong CSRF token');
       if (!/^application\/json\b/.test(request.headers['content-type'] ?? '')) throw new HttpError(415, 'JSON only');
+      // A job may bring its own profile files: the owner's, or a visitor's in service mode.
+      const files = path === '/api/jobs' && (!publicMode || publicMode.service);
       let body;
       try {
-        body = JSON.parse(await readBody(request, path === '/api/offer-text' && !publicMode ? MAX_IMAGE_BODY : MAX_BODY));
+        body = JSON.parse(await readBody(request, files ? MAX_IMAGE_BODY : path === '/api/offer-text' && !publicMode ? MAX_IMAGE_BODY : MAX_BODY));
       } catch (error) {
         if (error instanceof HttpError) throw error;
         throw new HttpError(400, 'the body is not JSON');
@@ -766,7 +775,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
             throw new HttpError(429, `Cette invitation donne ${quota} CV sur ton propre profil, déjà utilisés.`);
           }
         }
-        if (sources !== undefined && (!Array.isArray(sources) || sources.length > 10 || !sources.every((file) => typeof file?.name === 'string' && /^[^\\/:*?"<>|]{1,120}$/.test(file.name) && !file.name.startsWith('.') && typeof file.data === 'string' && file.data.length <= MAX_TEXT * 8))) {
+        if (sources !== undefined && (!Array.isArray(sources) || sources.length > 10 || !sources.every((file) => typeof file?.name === 'string' && /^[^\\/:*?"<>|]{1,120}$/.test(file.name) && !file.name.startsWith('.') && typeof file.data === 'string' && file.data.length <= MAX_SOURCE_BASE64))) {
           throw new HttpError(400, 'sources: at most 10 files { name, data (base64) }');
         }
         if (links !== undefined && (!Array.isArray(links) || links.length > 5 || !links.every((link) => typeof link === 'string' && /^https?:\/\/\S+$/.test(link)))) throw new HttpError(400, 'links: at most 5 http(s) links');

@@ -1354,8 +1354,8 @@ test("an image offer is transcribed on the owner's page, refused on the public h
   assert.deepEqual(JSON.parse(answer.text), { text: 'text of Capture LinkedIn.png' });
   for (const name of ['o.jpg', 'o.jpeg', 'o.webp']) assert.equal((await post(app, '/api/offer-text', { name, data: 'AAAA' })).status, 200, name);
   assert.equal((await post(app, '/api/offer-text', { name: 'o.svg', data: 'AAAA' })).status, 400);
-  const big = await post(app, '/api/jobs', { offers: [{ title: 'x', text: 'y'.repeat(600 * 1024) }] });
-  assert.equal(big.status, 413, 'the larger limit is for an image offer alone');
+  const big = await post(app, '/api/split', { text: 'y'.repeat(600 * 1024) });
+  assert.equal(big.status, 413, 'the larger limit is for files alone');
   const pub = await startPublic(t, { offerText });
   const visitor = await pub.visit();
   assert.equal((await visitor.post('/api/offer-text', { name: 'o.png', data: 'AAAA' })).status, 403);
@@ -1413,7 +1413,7 @@ test('a visitor’s own profile files may weigh up to MAX_SOURCE_BYTES each (ser
   assert.equal(over.status, 400, over.text);
   // Without service mode the ordinary cap holds: nothing big is read for nothing.
   const plain = await startPublic(t);
-  assert.equal((await (await plain.visit()).post('/api/jobs', { offers, sources: [file('cv.pdf', 900 * 1024)] })).status, 413);
+  assert.equal((await (await plain.visit()).post('/api/jobs', { offers, sources: [file('cv.pdf', 300 * 1024)] })).status, 413);
 });
 
 // 2026-11-24: people met on LinkedIn get their own CV from the public page,
