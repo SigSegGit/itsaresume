@@ -98,6 +98,14 @@
         "completions_beyond_the_cap_are_503_busy"
       ]
     },
+    "Endpoint reads the body before taking a slot": {
+      "file": "crates/itsaresume-router/src/server.rs",
+      "live": "    let raw = match read_body(request) {\n        Ok(raw) => raw,\n        Err(refusal) => return refusal,\n    };\n    let Some(_slot) = Slot::take(running) else {\n        return error(503, \"busy\", \"too many completions at once; retry later\");\n    };",
+      "dead": "    let Some(_slot) = Slot::take(running) else {\n        return error(503, \"busy\", \"too many completions at once; retry later\");\n    };\n    let raw = match read_body(request) {\n        Ok(raw) => raw,\n        Err(refusal) => return refusal,\n    };",
+      "expect": [
+        "clients_stalled_on_their_body_hold_no_completion_slot"
+      ]
+    },
     "Endpoint never drains a huge declared body": {
       "file": "crates/itsaresume-router/src/server.rs",
       "live": ".is_some_and(|length| length > MAX_DRAIN_BYTES)",

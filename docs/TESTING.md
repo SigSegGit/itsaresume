@@ -192,6 +192,7 @@ cannot be stated in one sentence does not belong here — or in the code.
 | `health_and_unknown_paths` | `tests/server.rs` | `/healthz` 200, unknown path 404, wrong method 405 | — |
 | `a_slow_completion_does_not_block_other_requests` | `tests/server_guards.rs` | A health check answers in under 1 s while a 3 s completion runs | Server: one thread per request |
 | `completions_beyond_the_cap_are_503_busy` | `tests/server_guards.rs` | Completions beyond the concurrency cap are refused 503 `busy` at once | Endpoint caps concurrent completions |
+| `clients_stalled_on_their_body_hold_no_completion_slot` | `tests/server_guards.rs` | Clients that declare a long body and never send it hold no completion slot: the body is read before the slot is taken | Endpoint reads the body before taking a slot |
 | `a_huge_declared_body_is_413_and_the_server_lives` | `tests/server_guards.rs` | A huge declared `Content-Length` is 413 without being read, and the server still answers | Endpoint never drains a huge declared body |
 | `a_completion_from_a_browser_origin_is_403` | `tests/server_guards.rs` | A completion carrying an `Origin` header is 403 | Endpoint refuses browser origins |
 | `a_foreign_host_is_403_and_loopback_names_are_served` | `tests/server_guards.rs` | A `Host` other than a loopback name is 403 (DNS rebinding) | Endpoint serves loopback host names only |
