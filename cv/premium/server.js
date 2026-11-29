@@ -9,7 +9,7 @@
 // demo sends it to the router too and says so (DEMO_PAID).
 
 import { createServer } from 'node:http';
-import { readFileSync, mkdirSync, appendFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, mkdirSync, appendFileSync, existsSync, readdirSync, statSync, chmodSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,15 +59,18 @@ class HttpError extends Error {
   }
 }
 
+// Pages: this site's own scripts and styles only, never inside another's frame.
+const CSP = "default-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+const HARDENED = { 'x-content-type-options': 'nosniff' };
+
 const send = (response, status, body, headers = {}) => {
-  response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers });
+  response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...HARDENED, ...headers });
   // 6.8b: a string is sent as is (the orders CSV), anything else as JSON.
   response.end(typeof body === 'string' ? body : JSON.stringify(body));
 };
 
-async function readJson(request) {
-  // A form cannot send this type cross-site without a preflight: no CSRF by form.
-  if (!String(request.headers['content-type'] ?? '').startsWith('application/json')) throw new HttpError(415, 'JSON only');
+/** The raw body, at most MAX_BODY bytes. */
+async function readBody(request) {
   let size = 0;
   const chunks = [];
   for await (const chunk of request) {
@@ -75,8 +78,15 @@ async function readJson(request) {
     if (size > MAX_BODY) throw new HttpError(413, 'too large');
     chunks.push(chunk);
   }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+async function readJson(request) {
+  // A form cannot send this type cross-site without a preflight: no CSRF by form.
+  if (!String(request.headers['content-type'] ?? '').startsWith('application/json')) throw new HttpError(415, 'JSON only');
+  const text = await readBody(request);
   try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+    return JSON.parse(text || '{}');
   } catch {
     throw new HttpError(400, 'invalid JSON');
   }
@@ -87,22 +97,26 @@ const tokenOf = (request) => {
   if (bearer) return bearer;
   return /(?:^|;\s*)premium_session=([^;]+)/.exec(request.headers.cookie ?? '')?.[1] ?? null;
 };
-const sessionCookie = (token, age = 30 * 86400) => ({ 'set-cookie': `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}` });
+const isHttps = (request) => request.headers['x-forwarded-proto'] === 'https';
+/** Secure behind the HTTPS proxy; the local http demo keeps a cookie it can send back. */
+const sessionCookie = (request, token, age = 30 * 86400) => ({ 'set-cookie': `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}${isHttps(request) ? '; Secure' : ''}` });
+const tooMany = (answer) => new HttpError(429, 'too many attempts: try again later', { retry_after: answer.retryAfter });
 
 /**
  * store: accounts.js; analyse({ profile, offer, mode }) → analysis, mode
  * 'preview' or 'paid'; pageOf(profile, analysis) → the A4 page's data;
  * profileOf(resume) → a checked profile (throws what is wrong).
  */
-export function createPremiumApp({ store, analyse, pageOf, profileOf, chat = null, mailer = { send: async (mail) => console.log(`[mail to ${mail.to}] ${mail.subject}\n${mail.text}`) }, contact = '', demoPaid = false, admins = [], snapshots = null, limits = {}, requireVerified = false, payments = null, routerStatus = null, outreach = null, journal = null, backupWatch = null }) {
+export function createPremiumApp({ store, analyse, pageOf, profileOf, chat = null, mailer = { send: async (mail) => console.log(`[mail to ${mail.to}] ${mail.subject}\n${mail.text}`) }, contact = '', demoPaid = false, admins = [], snapshots = null, limits = {}, requireVerified = false, payments = null, routerStatus = null, outreach = null, journal = null, backupWatch = null, publicHost = '' }) {
   // 6.9: attempts limited (limits.js); a refusal says when to come back.
   const limiter = Object.fromEntries(Object.entries(DEFAULT_LIMITS).map(([name, rule]) => [name, createLimiter({ ...rule, ...(limits[name] ?? {}) })]));
   // 6.10: a link to this site as the visitor reached it (behind the proxy:
-  // its scheme and the path prefix it strips).
+  // its scheme and the path prefix it strips). The public host, when
+  // configured, always: a forged Host header never names a mailed link.
   const siteOf = (request) => {
-    const proto = request.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
     const prefix = /^\/[a-z0-9-]{1,40}$/.test(request.headers['x-forwarded-prefix'] ?? '') ? request.headers['x-forwarded-prefix'] : '';
-    return `${proto}://${request.headers.host}${prefix}`;
+    if (publicHost) return `https://${publicHost}${prefix}`;
+    return `${isHttps(request) ? 'https' : 'http'}://${request.headers.host}${prefix}`;
   };
   const linkTo = (request, fragment) => `${siteOf(request)}/#${fragment}`;
   const sendVerification = async (request, email) => {
@@ -115,7 +129,7 @@ export function createPremiumApp({ store, analyse, pageOf, profileOf, chat = nul
   };
   const allow = (name, key) => {
     const answer = limiter[name].hit(key);
-    if (!answer.ok) throw new HttpError(429, 'too many attempts: try again later', { retry_after: answer.retryAfter });
+    if (!answer.ok) throw tooMany(answer);
   };
   const offerPacks = (request) => ({ packs: localPacks(currencyFor(request.headers['accept-language'])) });
   const account = (request) => {
@@ -124,8 +138,9 @@ export function createPremiumApp({ store, analyse, pageOf, profileOf, chat = nul
     return user;
   };
   // 6.8: the admins are configured (PREMIUM_ADMINS), never in the repository.
+  // The address confirmed: anyone may register a listed address first.
   const adminSet = new Set(admins.map((email) => String(email).trim().toLowerCase()).filter(Boolean));
-  const isAdmin = (user) => adminSet.has(user.email);
+  const isAdmin = (user) => user.verified && adminSet.has(user.email);
   const admin = (request) => {
     const user = account(request);
     if (!isAdmin(user)) throw new HttpError(403, 'admins only');
@@ -288,7 +303,7 @@ export function createPremiumApp({ store, analyse, pageOf, profileOf, chat = nul
       try {
         const { token } = store.register(body.email, body.password);
         await sendVerification(request, String(body.email).trim().toLowerCase());
-        return [{ token }, sessionCookie(token)];
+        return [{ token }, sessionCookie(request, token)];
       } catch (error) {
         throw new HttpError(400, error.message);
       }
@@ -301,12 +316,12 @@ export function createPremiumApp({ store, analyse, pageOf, profileOf, chat = nul
       const ip = clientIp(request);
       for (const [name, key] of [['login', email], ['loginIp', ip]]) {
         const answer = limiter[name].check(key);
-        if (!answer.ok) throw new HttpError(429, 'too many attempts: try again later', { retry_after: answer.retryAfter });
+        if (!answer.ok) throw tooMany(answer);
       }
       try {
         const { token } = store.login(body.email, body.password);
         limiter.login.clear(email);
-        return [{ token }, sessionCookie(token)];
+        return [{ token }, sessionCookie(request, token)];
       } catch (error) {
         limiter.login.hit(email);
         limiter.loginIp.hit(ip);
@@ -315,7 +330,7 @@ export function createPremiumApp({ store, analyse, pageOf, profileOf, chat = nul
     },
     'POST /api/logout': async (request) => {
       store.logout(tokenOf(request));
-      return [{ ok: true }, sessionCookie('', 0)];
+      return [{ ok: true }, sessionCookie(request, '', 0)];
     },
     'GET /api/me': (request) => {
       const user = account(request);
@@ -344,7 +359,7 @@ export function createPremiumApp({ store, analyse, pageOf, profileOf, chat = nul
       } catch (error) {
         throw new HttpError(401, error.message);
       }
-      return [{ ok: true }, sessionCookie('', 0)];
+      return [{ ok: true }, sessionCookie(request, '', 0)];
     },
     'POST /api/profile/delete': async (request) => {
       store.deleteProfile(account(request));
@@ -357,11 +372,13 @@ export function createPremiumApp({ store, analyse, pageOf, profileOf, chat = nul
       if (!message) throw new HttpError(400, 'an empty message');
       if (!store.hasPaid(user)) throw new HttpError(402, 'the profile chat comes with a pack of CVs', offerPacks(request));
       if (!chat) throw new HttpError(503, 'the chat is off');
-      if (user.chat.left < 1) throw new HttpError(429, 'no message left', { refill: { credits: 1, messages: CHAT.perCredit } });
+      // Taken before the model call: parallel messages never spend more than are left.
+      if (!store.chatSpend(user)) throw new HttpError(429, 'no message left', { refill: { credits: 1, messages: CHAT.perCredit } });
       let reply;
       try {
         reply = await chat({ profile: user.profile, history: user.chat.history, message });
       } catch (error) {
+        store.chatRefund(user);
         throw new HttpError(502, `the chat failed: ${error.message}`);
       }
       store.chatSaid(user, message, reply);
@@ -452,16 +469,10 @@ export function createPremiumApp({ store, analyse, pageOf, profileOf, chat = nul
     // 6.12: Stripe's events, signed; only "checkout.session.completed" and paid credits.
     'POST /api/stripe/webhook': async (request) => {
       if (!payments) throw new HttpError(404, 'not found');
-      let size = 0;
-      const chunks = [];
-      for await (const chunk of request) {
-        size += chunk.length;
-        if (size > MAX_BODY) throw new HttpError(413, 'too large');
-        chunks.push(chunk);
-      }
+      const payload = await readBody(request);
       let event;
       try {
-        event = payments.verify(Buffer.concat(chunks).toString('utf8'), request.headers['stripe-signature']);
+        event = payments.verify(payload, request.headers['stripe-signature']);
       } catch (error) {
         throw new HttpError(400, error.message);
       }
@@ -550,7 +561,7 @@ export function createPremiumApp({ store, analyse, pageOf, profileOf, chat = nul
     try {
       if (request.method === 'GET' && FILES[url.pathname]) {
         const [file, type] = FILES[url.pathname];
-        response.writeHead(200, { 'content-type': `${type}; charset=utf-8`, 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'self'; style-src 'self'; img-src 'self' data:" });
+        response.writeHead(200, { 'content-type': `${type}; charset=utf-8`, ...HARDENED, 'content-security-policy': CSP });
         let body = readFileSync(file);
         // The generator's A4 page, reused: its links and its API made relative,
         // so it reads this site's jobs under any prefix (6.4e).
@@ -609,7 +620,17 @@ async function main(argv) {
   const router = option('router', 'http://127.0.0.1:18789');
   const data = option('data', join(HERE, '.data'));
   const port = Number(option('port', 18791));
+  // The base, its snapshots and the demo outbox (reset links) are this user's
+  // alone: new files by the umask, a folder made by an older version chmodded.
+  process.umask(0o077);
   mkdirSync(data, { recursive: true });
+  for (const path of [data, join(data, 'premium.db'), join(data, 'snapshots')]) {
+    try {
+      if (existsSync(path)) chmodSync(path, statSync(path).isDirectory() ? 0o700 : 0o600);
+    } catch (error) {
+      console.warn(`premium: ${path} keeps its mode: ${error.message}`);
+    }
+  }
   const { createStore } = await import('./accounts.js');
   const { analyse } = await import('../src/pipeline.js');
   const { asCustomer, complete } = await import('../src/llm.js');
@@ -674,12 +695,14 @@ ${mail.text}`);
     setInterval(() => backupWatch.check(), WATCH_EVERY_MS).unref();
   }
   const routerStatus = async () => (await fetch(new URL('/status', router))).json();
+  const publicHost = option('public-host', process.env.CV_HOST ?? '');
   const app = createPremiumApp({
+    publicHost,
     routerStatus,
     journal,
     backupWatch,
     // The generator's folder (invites.json, QA log, opinions) and the public host.
-    outreach: option('out', null) ? { out: option('out', null), host: option('public-host', process.env.CV_HOST ?? '') } : null,
+    outreach: option('out', null) ? { out: option('out', null), host: publicHost } : null,
     store: accounts,
     admins,
     snapshots: join(data, 'snapshots'),

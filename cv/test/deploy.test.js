@@ -51,3 +51,45 @@ test('the VM caps leave room for a day of demos', () => {
 test('the VM runs the service mode', () => {
   assert.match(compose, /--max-queued \d+ --service /);
 });
+
+// 2026-11-29 audit: every container drops its capabilities and can never
+// gain one back; the premium service, which writes only its data folder,
+// runs on a read-only root.
+const service = (text, name) => {
+  const start = text.indexOf(`  ${name}:\n`);
+  const next = text.slice(start + 1).search(/\n {2}[a-z][\w-]*:\n|\nvolumes:/);
+  return text.slice(start, next < 0 ? undefined : start + 1 + next);
+};
+
+test('every VM container runs without capabilities or a way to gain them', () => {
+  for (const name of ['router', 'generator', 'premium']) {
+    const block = service(compose, name);
+    assert.match(block, /security_opt:\s*\[\s*"?no-new-privileges:true"?\s*\]/, name);
+    assert.match(block, /cap_drop:\s*\[\s*ALL\s*\]/, name);
+  }
+  const premium = service(compose, 'premium');
+  assert.match(premium, /read_only: true/);
+  assert.match(premium, /tmpfs:\s*\[\s*\/tmp\s*\]/, 'SQLite and Node keep their scratch files in /tmp');
+});
+
+const front = readFileSync(new URL('../deploy/vm/compose.yaml', import.meta.url), 'utf8');
+const caddyfile = readFileSync(new URL('../deploy/vm/Caddyfile', import.meta.url), 'utf8');
+
+test('the public front runs a pinned Caddy, only allowed to bind its ports', () => {
+  assert.match(front, /image: caddy:\d+\.\d+\.\d+/, 'a release, never the moving caddy:2');
+  const caddy = service(front, 'caddy');
+  assert.match(caddy, /security_opt:\s*\[\s*"?no-new-privileges:true"?\s*\]/);
+  assert.match(caddy, /cap_drop:\s*\[\s*ALL\s*\]/);
+  assert.match(caddy, /cap_add:\s*\[\s*NET_BIND_SERVICE\s*\]/);
+});
+
+test('the public front sends the security headers on every answer', () => {
+  for (const header of [
+    /Strict-Transport-Security "max-age=31536000; includeSubDomains"/,
+    /X-Content-Type-Options "nosniff"/,
+    /X-Frame-Options "DENY"/,
+    /Referrer-Policy "no-referrer"/,
+    /Permissions-Policy "[^"]*camera=\(\)[^"]*"/,
+    /-Server\b/,
+  ]) assert.match(caddyfile, header);
+});

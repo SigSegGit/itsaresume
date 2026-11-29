@@ -61,13 +61,14 @@
     "test/premium-journal.test.js",
     "premium/backup-watch.js",
     "test/premium-backup-watch.test.js",
-    "src/contract.js"
+    "src/contract.js",
+    "test/premium-security.test.js"
   ],
   "defences": {
     "Premium: a debit at zero credit is refused": {
       "file": "premium/accounts.js",
-      "live": "if (user.credits < 1) throw new Error('no credit left');",
-      "dead": "",
+      "live": "if (!spend(user, 'credits')) throw new Error('no credit left');",
+      "dead": "spend(user, 'credits');",
       "expect": [
         "credits: a pack adds its credits, a debit at zero is refused, a refund gives it back"
       ]
@@ -186,7 +187,7 @@
     },
     "Chat: the quota stops the chat": {
       "file": "premium/server.js",
-      "live": "if (user.chat.left < 1) throw new HttpError(429, 'no message left', { refill: { credits: 1, messages: CHAT.perCredit } });",
+      "live": "if (!store.chatSpend(user)) throw new HttpError(429, 'no message left', { refill: { credits: 1, messages: CHAT.perCredit } });",
       "dead": "",
       "expect": [
         "e2e: preview, pay to save a profile, chat quota and refill, generate, export, reset, delete"
@@ -234,8 +235,8 @@
     },
     "Admin: no admin configured, nobody is one": {
       "file": "premium/server.js",
-      "live": "const isAdmin = (user) => adminSet.has(user.email);",
-      "dead": "const isAdmin = (user) => adminSet.size === 0 || adminSet.has(user.email);",
+      "live": "const isAdmin = (user) => user.verified && adminSet.has(user.email);",
+      "dead": "const isAdmin = (user) => user.verified && (adminSet.size === 0 || adminSet.has(user.email));",
       "expect": [
         "admin routes: no admin configured, nobody is one"
       ]
@@ -322,7 +323,7 @@
     },
     "Limits: login waits while an address's failures are spent": {
       "file": "premium/server.js",
-      "live": "        if (!answer.ok) throw new HttpError(429, 'too many attempts: try again later', { retry_after: answer.retryAfter });\n      }\n      try {",
+      "live": "        if (!answer.ok) throw tooMany(answer);\n      }\n      try {",
       "dead": "      }\n      try {",
       "expect": [
         "login: after the failures allowed for an address, even the right password waits",
@@ -907,6 +908,71 @@
       "dead": " };",
       "expect": [
         "admin: the ITSaNAS backup watch is read with the snapshots, null when there is none"
+      ]
+    },
+    "Security: a unit is spent in the database, never from a stale copy": {
+      "file": "premium/accounts.js",
+      "live": "WHERE email = ? AND ${column} >= 1`",
+      "dead": "WHERE email = ?`",
+      "expect": [
+        "security: a credit is spent once, whatever stale copy of the account spends it",
+        "security: a chat refill and the chat messages cannot go below zero from stale copies"
+      ]
+    },
+    "Security: the free previews are counted from the stored row": {
+      "file": "premium/accounts.js",
+      "live": "      user.previews = json(one('SELECT previews FROM users WHERE email = ?', user.email)?.previews, {});\n",
+      "dead": "",
+      "expect": [
+        "security: the daily free previews hold across stale copies of the account"
+      ]
+    },
+    "Security: a mailed link names the public host": {
+      "file": "premium/server.js",
+      "live": "    if (publicHost) return `https://${publicHost}${prefix}`;\n",
+      "dead": "",
+      "expect": [
+        "security: a mailed link names the configured public host, never the Host header a client sent"
+      ]
+    },
+    "Security: the session cookie is Secure behind HTTPS": {
+      "file": "premium/server.js",
+      "live": "${isHttps(request) ? '; Secure' : ''}",
+      "dead": "",
+      "expect": [
+        "security: the session cookie is Secure behind HTTPS, and stays usable on the local http demo"
+      ]
+    },
+    "Security: no premium page is framed": {
+      "file": "premium/server.js",
+      "live": "frame-ancestors 'none'; ",
+      "dead": "",
+      "expect": [
+        "security: no page can be framed, no answer is sniffed"
+      ]
+    },
+    "Security: no API answer is sniffed": {
+      "file": "premium/server.js",
+      "live": "'cache-control': 'no-store', ...HARDENED, ...headers",
+      "dead": "'cache-control': 'no-store', ...headers",
+      "expect": [
+        "security: no page can be framed, no answer is sniffed"
+      ]
+    },
+    "Security: an admin has confirmed the address": {
+      "file": "premium/server.js",
+      "live": "const isAdmin = (user) => user.verified && adminSet",
+      "dead": "const isAdmin = (user) => adminSet",
+      "expect": [
+        "security: an unconfirmed account bearing a listed admin address is no admin"
+      ]
+    },
+    "Security: the data folder is the service user's alone": {
+      "file": "premium/server.js",
+      "live": "  process.umask(0o077);\n",
+      "dead": "",
+      "expect": [
+        "security: the data folder is the service user's alone (database, snapshots, outbox)"
       ]
     }
   }

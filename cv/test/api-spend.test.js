@@ -21,6 +21,7 @@ test('an estimate of the API cost from the tokens counted, at the paid model\'s 
 async function serve(routerStatus) {
   const store = createStore(null);
   store.register('boss@example.org', 'long enough');
+  store.confirmEmail(store.verifyToken('boss@example.org'));
   const boss = store.login('boss@example.org', 'long enough').token;
   store.register('a@example.org', 'long enough');
   const buyer = store.user(store.login('a@example.org', 'long enough').token);

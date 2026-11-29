@@ -139,6 +139,18 @@ export function createStore(file) {
     run('UPDATE users SET credits = credits + ? WHERE email = ?', delta, user.email);
     user.credits += delta;
   };
+  /**
+   * One unit of `column` (credits, chat_left) spent in the database itself:
+   * two requests that loaded the same account before awaiting their bodies
+   * never both spend its last unit. False when none is left.
+   */
+  const spend = (user, column) => {
+    if (!run(`UPDATE users SET ${column} = ${column} - 1 WHERE email = ? AND ${column} >= 1`, user.email).changes) return false;
+    const left = one(`SELECT ${column} AS n FROM users WHERE email = ?`, user.email).n;
+    if (column === 'credits') user.credits = left;
+    else if (user.chat) user.chat.left = left;
+    return true;
+  };
 
   const store = {
     register(email, password, now = Date.now()) {
@@ -232,31 +244,38 @@ export function createStore(file) {
       return pending ? { ...pending, simulated: false, pending: true } : null;
     },
     debit(user) {
-      if (user.credits < 1) throw new Error('no credit left');
-      credit(user, -1);
+      if (!spend(user, 'credits')) throw new Error('no credit left');
     },
     refund(user) {
       credit(user, 1);
     },
-    /** One exchange of the profile chat; the last CHAT_KEPT kept. */
+    /** One message of the profile chat taken before the model call; false when none is left. */
+    chatSpend(user) {
+      return spend(user, 'chat_left');
+    },
+    /** The message taken back when the model call failed. */
+    chatRefund(user) {
+      run('UPDATE users SET chat_left = chat_left + 1 WHERE email = ?', user.email);
+      if (user.chat) user.chat.left += 1;
+    },
+    /** One exchange of the profile chat, its message already spent; the last CHAT_KEPT kept. */
     chatSaid(user, message, reply) {
       transaction(() => {
-        run('UPDATE users SET chat_left = chat_left - 1 WHERE email = ?', user.email);
         run('INSERT INTO chat (email, at, message, reply) VALUES (?, ?, ?, ?)', user.email, iso(Date.now()), message, reply);
         run('DELETE FROM chat WHERE email = ? AND id NOT IN (SELECT id FROM chat WHERE email = ? ORDER BY id DESC LIMIT ?)', user.email, user.email, CHAT_KEPT);
       });
-      user.chat.left -= 1;
     },
     refillChat(user) {
-      if (user.credits <= 0) throw new Error('no credit left for the chat');
       transaction(() => {
-        credit(user, -1);
+        if (!spend(user, 'credits')) throw new Error('no credit left for the chat');
         run('UPDATE users SET chat_left = chat_left + ? WHERE email = ?', CHAT.perCredit, user.email);
       });
-      user.chat.left += CHAT.perCredit;
+      if (user.chat) user.chat.left = one('SELECT chat_left AS n FROM users WHERE email = ?', user.email).n;
     },
     previewAllowed(user, now = Date.now()) {
       const today = day(now);
+      // The stored count, never the copy loaded before the request awaited its body.
+      user.previews = json(one('SELECT previews FROM users WHERE email = ?', user.email)?.previews, {});
       const count = (user.previews?.[today] ?? 0) + 1;
       user.previews = { [today]: count };
       run('UPDATE users SET previews = ? WHERE email = ?', JSON.stringify(user.previews), user.email);

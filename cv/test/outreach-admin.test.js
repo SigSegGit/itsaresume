@@ -59,6 +59,7 @@ test('outreachOf: the rows from an out folder, empty when nothing was made yet',
 async function serve(outreach) {
   const store = createStore(null);
   store.register('boss@example.org', 'long enough');
+  store.confirmEmail(store.verifyToken('boss@example.org'));
   const boss = store.login('boss@example.org', 'long enough').token;
   store.register('a@example.org', 'long enough');
   const buyer = store.login('a@example.org', 'long enough').token;
