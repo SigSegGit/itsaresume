@@ -171,7 +171,8 @@ test('a requirement name from the analysis is held to the same rule', () => {
 
 test('the report cannot be broken by what the model wrote', () => {
   const analysis = answer({
-    fit: { score: 72, verdict: 'good', rationale: 'ok' },
+    fit: { score: 72, verdict: 'good', rationale: 'ok\n## Injected' },
+    headline: 'SRE\n## Injected',
     requirements: [{ name: 'PostgreSQL', importance: 'must', match: 'yes', skills: ['postgresql'], note: 'a | b\n## Injected' }],
   });
   const text = report(analysis, profile(), { backend: 'b', attempts: 1 });

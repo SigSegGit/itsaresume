@@ -477,7 +477,7 @@
     "Injection: a report cell escapes its pipes": {
       "file": "src/text.js",
       "live": "replaceAll('|', '\\\\|');",
-      "dead": ";",
+      "dead": "replaceAll('|', '|');",
       "expect": [
         "the report cannot be broken by what the model wrote",
         "rankMarkdown: a name with a pipe or a line break stays in its cell"
