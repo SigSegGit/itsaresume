@@ -1073,6 +1073,58 @@ property it proves.
 | serve() refuses to start on a router speaking another contract major, naming both | Contract: serve() stops at start on another major |
 | serve() starts on a router speaking contract 1, a newer minor, or none | — |
 
+## `test/server-public.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| public mode answers to its public name and origin, not to another | Public: another host is refused |
+| in public mode a visitor sees only the jobs of its own page | Public: a visitor sees only its jobs; Public: one token per page load |
+| in public mode a run is renamed only by the visitor whose page created it | Web: a run is renamed only by its own page |
+| in public mode a job and its files are served only to the visitor whose page created it | Public: a reload keeps the visitor; Public: a job is its visitor's alone; Public: a download is read by the cookie |
+| in public mode generations are capped per visitor per hour and per day, and the queue is bounded | Public: the hourly cap per visitor; Public: the daily cap; Public: the bounded queue |
+| in public mode the owner's internal notes and the report are not served, and splitting is off | Public: the owner notes are hidden; Public: no report download; Public: no split |
+| in public mode only a job offer of a reasonable size is admitted | Server: public admits offers only |
+| in public mode an offer already answered is reused at once, with no model call and outside the caps | Server: a reused offer is outside the caps |
+| in public mode the status carries no verdicts, truth document or raw error | Web: public status hides the assessment; Web: public status shows only the plain header; Web: public status hides a raw error |
+| in public mode a done job keeps no repair lines, a failed job has a generic error | Web: a public job has no repair lines; Web: a public failed job has a generic error; Web: the public job list has a generic error |
+| a reloaded public page is the same visitor, and sees its running job | Public: a reload keeps the visitor; Public: the visitor cookie is set; Public: the visitor cookie is HttpOnly, Secure, Strict |
+| a public page opened before a restart can still post after it | Public: a token is adopted after a restart only with its own cookie; Public: a page opened before a restart is adopted again |
+| compare: one job per available model, counted once in the quotas, one comparison for its page alone | Compare: a comparison is its page's alone; Compare: only models that can answer; Compare: a comparison counts once in the quotas |
+| public mode bans an IP and its visitors for 24 hours after more than ten requests in an hour | Ban: more than banAfter attempts bans; Ban: the default threshold is ten; Ban: a banned client is refused; Ban: a ban expires; Ban: attempts are counted per IP |
+| requests older than an hour do not count towards the ban | Ban: the default threshold is ten; Ban: only the last hour counts |
+| requests refused by the existing caps still count towards the ban, and the thresholds are configurable | Ban: more than banAfter attempts bans; Ban: a ban expires; Ban: the ban lasts banHours |
+| the ban counts one visitor across several IPs | Ban: more than banAfter attempts bans; Ban: attempts are counted per visitor |
+| in public mode the entry point is the VM, and a chosen model is never answered from a reused run | QA: a chosen model is never answered from a reused run; QA: the entry point is the VM on the public name |
+| the page has an icon and a link preview: icons served, Open Graph names the public banner | Brand: the link preview's image is an absolute public URL; Brand: the browser's own /favicon.ico is served |
+| an invitation link names its visitor in every log line, and a reload keeps the name | Invite: the log line names the invitation; Invite: a page opened with a live code binds its visitor |
+| an unknown or revoked code is no invitation | Invite: a revoked code names nobody |
+| with --invite-only a job needs a live invitation: none, or a revoked one, is 403 | Invite: a page opened with a live code binds its visitor; Invite: --invite-only refuses a job without a live invitation; Invite: a revoked code names nobody |
+| in public mode the profiles are neither listed nor chosen: another than the default is 400 | Profile: an unknown profile is refused; Profile: public mode knows the default alone; Profile: public status lists no profiles |
+| the status says how many jobs are running or waiting, in local and public mode | Web: the status says how busy the generator is |
+| a flood of page loads evicts empty visitors first, never one with jobs while an empty one remains | Public: a visitor with jobs is evicted last |
+| past the job cap the oldest finished job is dropped, from memory and from its visitor | Jobs: the oldest finished job goes past the cap; Jobs: its visitor no longer lists a dropped job |
+| an unreadable invitation file names nobody: the page loads, invite-only refuses with 403, never 500 | Invite: an unreadable file names nobody |
+| 5.2b: a public visitor cannot rank (the listing calls are the owner's quota) | Rank (5.2b): a public visitor cannot rank |
+| 4.5: a public visitor can neither match nor import | Match/import (4.5): the owner's page only |
+| 4.11: a public visitor cannot send sources or links | Service (6.1): no link is fetched for a visitor |
+| the public caps, bans and visitors survive a restart | Public state: the daily cap is written down; Public state: a ban is written down; Public state: a new visitor is written down |
+| an unreadable public state starts empty, never a crash | Public state: a broken store is memory only |
+| a visitor finds its finished CVs again after a restart | Public state: a finished CV is written down; Public state: a CV whose folder is gone is skipped |
+| the public page pitches the tool to a recruiter, with its source and a sample offer | Showcase (2.47): the public status names the role; Showcase (2.47): the sample offer is served; Showcase (2.47): the page has its demo button; Showcase (2.47): the source link is the real one |
+| compare: the queue still holds one place per model | Compare: the queue holds one place per model |
+| a pdf or docx offer is read as text, in local and public mode | Offer files (2.53): only pdf, docx, txt, md are read; Offer files (2.53): no path in the file name; Offer files (2.53): the data is required |
+| an image offer is transcribed on the owner's page, refused on the public host | Image: the public host never transcribes one; Image: the larger body is for an image offer alone |
+| service mode: a visitor brings a profile, the CV is served then removed, nothing kept | Service (6.1): no link is fetched for a visitor; Service (6.1): a service CV expires; Service (6.1): a service CV is never in the public state; Service (6.1): the view says it is a service run; Service (6.1): the folder is removed on expiry |
+| without service mode a visitor cannot bring a profile | Sources (4.11): never from a public visitor |
+| the public status says whether a visitor may bring a profile (service mode) | Service tab: the public status says service mode |
+| an invited visitor is told so, and lands on the own-profile tab (service mode) | Outreach: an invited visitor is told so |
+| the opinions received: the owner's page lists them, newest first; never in public | Outreach: the opinions never in public; Outreach: the opinions newest first |
+| red team: an invitation gives a fixed number of own-profile CVs, whoever opens it | Trials: an invitation gives a fixed number of own-profile CVs |
+| red team: with serviceInviteOnly, a stranger cannot bring a profile; an invited visitor can | Trials: own profile on invitation only when asked |
+| the public status never shows what customers cost the owner | API spend: never on the public status |
+| red team: the add-on carries its invitation code; it counts on that invitation, a wrong one is nobody | Add-on invite: a code in the body names its invitation |
+| service mode: the add-on may create a job with a profile, and only that | Service (6.2): the add-on only creates jobs; Service (6.2): the add-on brings its own profile; Service (6.2): an extension origin, no other site |
+
 ## `test/server.test.js`
 
 | Property (the test name) | Sabotage defences |
@@ -1087,74 +1139,27 @@ property it proves.
 | what a job may carry is bounded, and its title is a plain name | Web: a split text is bounded; Web: a batch is bounded; Web: a job title is a plain name |
 | the page's view of a run lists only the files that exist | Web: the view lists existing files only |
 | the job view says which rows are personal qualities and which matches are the model reading | View: the kind reaches the page; View: a judged match reaches the page |
-| public mode answers to its public name and origin, not to another | Public: another host is refused |
-| in public mode a visitor sees only the jobs of its own page | Public: a visitor sees only its jobs; Public: one token per page load |
-| in public mode a run is renamed only by the visitor whose page created it | Web: a run is renamed only by its own page |
-| in public mode a job and its files are served only to the visitor whose page created it | Public: a reload keeps the visitor; Public: a job is its visitor's alone; Public: a download is read by the cookie |
-| in public mode generations are capped per visitor per hour and per day, and the queue is bounded | Public: the hourly cap per visitor; Public: the daily cap; Public: the bounded queue |
-| in public mode the owner's internal notes and the report are not served, and splitting is off | Public: the owner notes are hidden; Public: no report download; Public: no split |
-| in public mode only a job offer of a reasonable size is admitted | Server: public admits offers only |
-| in public mode an offer already answered is reused at once, with no model call and outside the caps | Server: a reused offer is outside the caps |
 | a declared oversize body is refused at once, unread | Web: a declared oversize is refused unread |
 | a job says how long it ran, from start to end | Web: a job carries its elapsed time; Web: the elapsed time stops at the end |
-| in public mode the status carries no verdicts, truth document or raw error | Web: public status hides the assessment; Web: public status shows only the plain header; Web: public status hides a raw error |
-| in public mode a done job keeps no repair lines, a failed job has a generic error | Web: a public job has no repair lines; Web: a public failed job has a generic error; Web: the public job list has a generic error |
 | outside public mode the owner still sees the repairs and the real error | — |
-| a reloaded public page is the same visitor, and sees its running job | Public: a reload keeps the visitor; Public: the visitor cookie is set; Public: the visitor cookie is HttpOnly, Secure, Strict |
-| a public page opened before a restart can still post after it | Public: a token is adopted after a restart only with its own cookie; Public: a page opened before a restart is adopted again |
-| compare: one job per available model, counted once in the quotas, one comparison for its page alone | Compare: a comparison is its page's alone; Compare: only models that can answer; Compare: a comparison counts once in the quotas |
 | compare: refused for several offers at once, and when fewer than two models can answer | Compare: two models at least; Compare: one offer at a time |
 | compare: the owner gets the full comparison, kept once, a failed model included | Compare: waits for every model |
-| public mode bans an IP and its visitors for 24 hours after more than ten requests in an hour | Ban: more than banAfter attempts bans; Ban: the default threshold is ten; Ban: a banned client is refused; Ban: a ban expires; Ban: attempts are counted per IP |
-| requests older than an hour do not count towards the ban | Ban: the default threshold is ten; Ban: only the last hour counts |
-| requests refused by the existing caps still count towards the ban, and the thresholds are configurable | Ban: more than banAfter attempts bans; Ban: a ban expires; Ban: the ban lasts banHours |
-| the ban counts one visitor across several IPs | Ban: more than banAfter attempts bans; Ban: attempts are counted per visitor |
 | the owner (not public mode) is never banned | — |
 | a job carries the chosen model to the generation; none means auto; an unknown one is refused | QA: an unknown model is refused; QA: the chosen model reaches the generation |
 | every finished job is logged: offer, model, entry point, backend, steps with times, outcome | QA: every run is logged; QA: the log keeps the step times |
 | a job's log line sums the tokens of its model answers per backend, failed or not | Tokens: a job keeps the sum of its answers; Tokens: the log line carries the job's tokens |
-| in public mode the entry point is the VM, and a chosen model is never answered from a reused run | QA: a chosen model is never answered from a reused run; QA: the entry point is the VM on the public name |
-| the page has an icon and a link preview: icons served, Open Graph names the public banner | Brand: the link preview's image is an absolute public URL; Brand: the browser's own /favicon.ico is served |
-| an invitation link names its visitor in every log line, and a reload keeps the name | Invite: the log line names the invitation; Invite: a page opened with a live code binds its visitor |
-| an unknown or revoked code is no invitation | Invite: a revoked code names nobody |
-| with --invite-only a job needs a live invitation: none, or a revoked one, is 403 | Invite: a page opened with a live code binds its visitor; Invite: --invite-only refuses a job without a live invitation; Invite: a revoked code names nobody |
 | a job may name a profile from the closed list; none is the default, an unknown one is 400 | Profile: an unknown profile is refused; Profile: the job's profile reaches the generation; Profile: the log line names the profile |
-| in public mode the profiles are neither listed nor chosen: another than the default is 400 | Profile: an unknown profile is refused; Profile: public mode knows the default alone; Profile: public status lists no profiles |
-| the status says how many jobs are running or waiting, in local and public mode | Web: the status says how busy the generator is |
-| a flood of page loads evicts empty visitors first, never one with jobs while an empty one remains | Public: a visitor with jobs is evicted last |
-| past the job cap the oldest finished job is dropped, from memory and from its visitor | Jobs: the oldest finished job goes past the cap; Jobs: its visitor no longer lists a dropped job |
-| an unreadable invitation file names nobody: the page loads, invite-only refuses with 403, never 500 | Invite: an unreadable file names nobody |
 | Claude and the local model run in two lanes, one job each, and a queued job says its place | Web: Claude and the local model have their own lanes; Web: a queued job says its place |
 | 2.22c: the owner’s questions are served, and an answer is handed to deps.answer; a refusal is a 400 | Answers: a refusal is a 400 |
 | 2.22c: the public host has no questions page, no questions and takes no answer, even with the deps there | Questions: the public host has none |
 | 2.22c-link: /api/questions?job=<id> keeps the questions that job's run asked; an unknown job is 404 | Questions link: filtered to the job's run; Questions link: an unknown job is 404 |
 | 5.2b: the owner ranks the waiting offers; a bad body is refused before any call | Rank (5.2b): one offer is nothing to rank |
-| 5.2b: a public visitor cannot rank (the listing calls are the owner's quota) | Rank (5.2b): a public visitor cannot rank |
 | 4.5: the owner ranks the profiles for one offer and imports a profile; bad bodies refused first | Import (4.5): only LinkedIn's own CSV names pass |
-| 4.5: a public visitor can neither match nor import | Match/import (4.5): the owner's page only |
 | 4.7: the add-on origin and key may create jobs, and nothing else | Add-on (4.7): its key and job creation alone |
 | 4.11: a job carries its sources, links and threshold to tailor; bad ones refused first | — |
-| 4.11: a public visitor cannot send sources or links | Service (6.1): no link is fetched for a visitor |
 | 4.12: a job carries its style to tailor; an unknown palette is refused | — |
-| the public caps, bans and visitors survive a restart | Public state: the daily cap is written down; Public state: a ban is written down; Public state: a new visitor is written down |
-| an unreadable public state starts empty, never a crash | Public state: a broken store is memory only |
-| a visitor finds its finished CVs again after a restart | Public state: a finished CV is written down; Public state: a CV whose folder is gone is skipped |
-| the public page pitches the tool to a recruiter, with its source and a sample offer | Showcase (2.47): the public status names the role; Showcase (2.47): the sample offer is served; Showcase (2.47): the page has its demo button; Showcase (2.47): the source link is the real one |
-| compare: the queue still holds one place per model | Compare: the queue holds one place per model |
-| a pdf or docx offer is read as text, in local and public mode | Offer files (2.53): only pdf, docx, txt, md are read; Offer files (2.53): no path in the file name; Offer files (2.53): the data is required |
-| an image offer is transcribed on the owner's page, refused on the public host | Image: the public host never transcribes one; Image: the larger body is for an image offer alone |
-| service mode: a visitor brings a profile, the CV is served then removed, nothing kept | Service (6.1): no link is fetched for a visitor; Service (6.1): a service CV expires; Service (6.1): a service CV is never in the public state; Service (6.1): the view says it is a service run; Service (6.1): the folder is removed on expiry |
-| without service mode a visitor cannot bring a profile | Sources (4.11): never from a public visitor |
-| the public status says whether a visitor may bring a profile (service mode) | Service tab: the public status says service mode |
 | the public page offers the own-profile tab in service mode, files only | Service tab: shown only in service mode; Service tab: a visitor sends no links |
-| an invited visitor is told so, and lands on the own-profile tab (service mode) | Outreach: an invited visitor is told so |
-| the opinions received: the owner's page lists them, newest first; never in public | Outreach: the opinions never in public; Outreach: the opinions newest first |
-| red team: an invitation gives a fixed number of own-profile CVs, whoever opens it | Trials: an invitation gives a fixed number of own-profile CVs |
-| red team: with serviceInviteOnly, a stranger cannot bring a profile; an invited visitor can | Trials: own profile on invitation only when asked |
 | a run on a visitor's own profile reaches the router as a customer's | — |
-| the public status never shows what customers cost the owner | API spend: never on the public status |
-| red team: the add-on carries its invitation code; it counts on that invitation, a wrong one is nobody | Add-on invite: a code in the body names its invitation |
-| service mode: the add-on may create a job with a profile, and only that | Service (6.2): the add-on only creates jobs; Service (6.2): the add-on brings its own profile; Service (6.2): an extension origin, no other site |
 
 ## `test/split.test.js`
 

@@ -56,6 +56,8 @@
     "test/instructions.test.js",
     "test/pipeline.test.js",
     "test/server.test.js",
+    "test/server-public.test.js",
+    "test/server-harness.js",
     "test/web.test.js",
     "test/word.test.js",
     "web/app.js",

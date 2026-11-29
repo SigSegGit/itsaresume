@@ -32,6 +32,8 @@
     "test/page.test.js",
     "test/qa.test.js",
     "test/server.test.js",
+    "test/server-public.test.js",
+    "test/server-harness.js",
     "web/cv.js",
     "src/links.js",
     "src/coverage.js",

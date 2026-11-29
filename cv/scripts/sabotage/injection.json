@@ -64,6 +64,8 @@
     "test/image.test.js",
     "bin/itsacv.js",
     "test/server.test.js",
+    "test/server-public.test.js",
+    "test/server-harness.js",
     "test/client.test.js",
     "web/sample-offer.js",
     "src/contract.js"
