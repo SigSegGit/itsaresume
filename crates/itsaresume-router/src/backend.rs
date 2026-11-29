@@ -230,6 +230,41 @@ pub(crate) fn excerpt(text: &str, max_chars: usize) -> String {
     }
 }
 
+/// The first JSON object or array in `text` (a fenced block, or prose
+/// around it, is tolerated), or `None`.
+pub fn extract_json(text: &str) -> Option<serde_json::Value> {
+    if let Ok(value) = serde_json::from_str::<serde_json::Value>(text.trim()) {
+        if value.is_object() || value.is_array() {
+            return Some(value);
+        }
+    }
+    for (start, _) in text.match_indices(['{', '[']) {
+        let mut stream =
+            serde_json::Deserializer::from_str(&text[start..]).into_iter::<serde_json::Value>();
+        if let Some(Ok(value)) = stream.next() {
+            return Some(value);
+        }
+    }
+    None
+}
+
+/// The rule appended to a request with a schema. Every backend without a
+/// native schema option uses it, so that providers answer in one shape.
+pub fn schema_rule(schema: &serde_json::Value) -> String {
+    format!(
+        "\n\nAnswer with one JSON value only, no prose and no code fence, valid against \
+         this JSON Schema:\n{schema}"
+    )
+}
+
+/// The prompt sent: the request's, plus [`schema_rule`] when it has a schema.
+pub fn prompt_for(request: &Request) -> String {
+    match &request.schema {
+        Some(schema) => format!("{}{}", request.prompt, schema_rule(schema)),
+        None => request.prompt.clone(),
+    }
+}
+
 /// An inference backend. The set of implementations is closed; each says how
 /// it is billed, and the router keeps a customer off what is not allowed.
 pub trait Backend: Send + Sync {

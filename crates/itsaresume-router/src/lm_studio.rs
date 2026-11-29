@@ -134,7 +134,7 @@ impl LmStudioBackend {
             messages.push(json!({"role": "system", "content": system}));
         }
         if self.schema_as_rule {
-            let prompt = crate::gemini_cli::prompt_for(request);
+            let prompt = crate::backend::prompt_for(request);
             messages.push(json!({"role": "user", "content": prompt}));
             let mut body = json!({"model": self.model, "messages": messages, "stream": false});
             if request.schema.is_some() {

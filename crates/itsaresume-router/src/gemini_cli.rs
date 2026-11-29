@@ -10,6 +10,8 @@
 use crate::backend::{Backend, BackendError, Completion, Request, Usage, excerpt};
 use crate::child::{self, Ran, SystemFile, private_workdir};
 use crate::claude_code::DEFAULT_SYSTEM_PROMPT;
+// Where they were first written; kept public here for their callers.
+pub use crate::backend::{extract_json, prompt_for, schema_rule};
 use serde_json::Value;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -79,40 +81,6 @@ pub fn auth_guard(settings: Option<&str>) -> Result<(), BackendError> {
              and choose \"Login with Google\"",
             other.unwrap_or("<not set>")
         ))),
-    }
-}
-
-/// The first JSON object or array in `text` (a fenced block, or prose
-/// around it, is tolerated), or `None`.
-pub fn extract_json(text: &str) -> Option<Value> {
-    if let Ok(value) = serde_json::from_str::<Value>(text.trim()) {
-        if value.is_object() || value.is_array() {
-            return Some(value);
-        }
-    }
-    for (start, _) in text.match_indices(['{', '[']) {
-        let mut stream = serde_json::Deserializer::from_str(&text[start..]).into_iter::<Value>();
-        if let Some(Ok(value)) = stream.next() {
-            return Some(value);
-        }
-    }
-    None
-}
-
-/// The rule appended to a request with a schema. Every backend without a
-/// native schema option uses it, so that providers answer in one shape.
-pub fn schema_rule(schema: &Value) -> String {
-    format!(
-        "\n\nAnswer with one JSON value only, no prose and no code fence, valid against \
-         this JSON Schema:\n{schema}"
-    )
-}
-
-/// The prompt sent: the request's, plus [`schema_rule`] when it has a schema.
-pub fn prompt_for(request: &Request) -> String {
-    match &request.schema {
-        Some(schema) => format!("{}{}", request.prompt, schema_rule(schema)),
-        None => request.prompt.clone(),
     }
 }
 

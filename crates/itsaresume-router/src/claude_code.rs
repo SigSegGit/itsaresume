@@ -3,9 +3,10 @@
 //! The output shapes this module relies on were observed before it was
 //! written (docs/HANDOVER.md §4; fixtures in `tests/fixtures/claude/`).
 
-use crate::backend::{Backend, BackendError, Completion, Request, Usage, excerpt};
+use crate::backend::{
+    Backend, BackendError, Completion, Request, Usage, excerpt, extract_json, prompt_for,
+};
 use crate::child::{self, Ran, SystemFile, private_workdir};
-use crate::gemini_cli::{extract_json, prompt_for};
 use serde_json::Value;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
