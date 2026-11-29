@@ -29,6 +29,7 @@
     "src/llm.js",
     "src/models.js",
     "src/normalize.js",
+    "src/kinds.js",
     "src/pipeline.js",
     "src/profile.js",
     "src/profiles.js",
@@ -183,7 +184,7 @@
       ]
     },
     "Languages: notions do not meet a language requirement": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "const working = named.every((entry) => LANGUAGES.some((l) => WORKING_LEVEL.test(languageLevel(entry[l]))));",
       "dead": "const working = true;",
       "expect": [
@@ -191,7 +192,7 @@
       ]
     },
     "Languages: a task in a language is not a language row": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "if (!words.every((word) => names.has(word) || STOP.has(word) || GENERIC.has(word) || LANGUAGE_WORDS.has(word))) return null;",
       "dead": "if (false) return null;",
       "expect": [
@@ -239,7 +240,7 @@
       ]
     },
     "Languages: a level asked above the profile's is not met": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "if (held.every((rank) => rank >= asked)) return 'yes';",
       "dead": "if (true) return 'yes';",
       "expect": [
@@ -247,7 +248,7 @@
       ]
     },
     "Languages: a level asked is compared, not only a working level": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "if (asked === undefined) return working ? 'yes' : 'no';",
       "dead": "return working ? 'yes' : 'no';",
       "expect": [
@@ -256,7 +257,7 @@
       ]
     },
     "Languages: level words are language words": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "technique technical notions notion basique",
       "dead": "technique technical",
       "expect": [
@@ -264,7 +265,7 @@
       ]
     },
     "Languages are never merged as examples": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "requirement.kind !== 'quality' && requirement.kind !== 'certification' && languageOf(requirement, profile, lang) === null && mentions(inside, core(requirement.name)) ? [index] : []);",
       "dead": "requirement.kind !== 'quality' && requirement.kind !== 'certification' && mentions(inside, core(requirement.name)) ? [index] : []);",
       "expect": [
@@ -272,7 +273,7 @@
       ]
     },
     "Certifications are never merged as examples": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "requirement.kind !== 'quality' && requirement.kind !== 'certification' && languageOf(",
       "dead": "requirement.kind !== 'quality' && languageOf(",
       "expect": [
@@ -280,7 +281,7 @@
       ]
     },
     "Category words do not hide a listed example": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "  const kept = String(name ?? '').split(/\\s+/).filter((word) => !CATEGORY_WORDS.has(word.toLowerCase()));",
       "dead": "  const kept = String(name ?? '').split(/\\s+/);",
       "expect": [
@@ -786,7 +787,7 @@
       ]
     },
     "Must stay no: certificates are not a certification": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "certifi(?:cations?|[\u00e9e]e?s?|ed)",
       "dead": "certifi\\w*",
       "expect": [
@@ -794,7 +795,7 @@
       ]
     },
     "Must stay no: a certification code names one": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "(?:cations?|[\u00e9e]e?s?|ed)|CKA|",
       "dead": "(?:cations?|[\u00e9e]e?s?|ed)|",
       "expect": [
@@ -818,7 +819,7 @@
       ]
     },
     "Must stay no: a migration asks for its target": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "const asked = (name) => MIGRATION.exec(String(name ?? ''))?.[1] ?? name;",
       "dead": "const asked = (name) => name;",
       "expect": [
@@ -1242,7 +1243,7 @@
       ]
     },
     "Quality: a product name keeps a requirement scored": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "!/\\p{N}|\\p{Ll}\\p{Lu}/u.test(name) && ",
       "dead": "",
       "expect": [
@@ -1250,7 +1251,7 @@
       ]
     },
     "Quality: a never-claimed item keeps a requirement scored": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "if (isNever(requirement, profile.never)) return false;",
       "dead": "if (false) return false;",
       "expect": [
@@ -1258,7 +1259,7 @@
       ]
     },
     "Quality: a profile skill keeps a requirement scored": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "return !profile.skills.some((skill) => skillNames(skill).some((named) => mentions(name, named)));",
       "dead": "return true;",
       "expect": [
@@ -1274,7 +1275,7 @@
       ]
     },
     "Examples: an enumeration's rows are united": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "for (const index of named.slice(1)) parent[root(index)] = root(named[0]);",
       "dead": "for (const index of named.slice(1)) void index;",
       "expect": [
@@ -1291,7 +1292,7 @@
       ]
     },
     "Examples: the merged row is met as its best example": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "const best = members.reduce((kept, row) => (strength(row) > strength(kept) ? row : kept));",
       "dead": "const best = members[members.length - 1];",
       "expect": [
@@ -1380,7 +1381,7 @@
       ]
     },
     "Parts: one unnamed part leaves the requirement": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "return ids.length && ids.every(Boolean) ? [...new Set(ids)] : null;",
       "dead": "return ids.some(Boolean) ? [...new Set(ids.filter(Boolean))] : null;",
       "expect": [

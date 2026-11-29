@@ -17,6 +17,7 @@
     "src/lexicon.js",
     "src/llm.js",
     "src/normalize.js",
+    "src/kinds.js",
     "src/profile.js",
     "src/profiles.js",
     "src/qa.js",

@@ -31,6 +31,7 @@
     "src/llm.js",
     "src/models.js",
     "src/normalize.js",
+    "src/kinds.js",
     "src/pipeline.js",
     "src/profile.js",
     "src/profiles.js",

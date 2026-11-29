@@ -39,6 +39,7 @@
     "src/measure.js",
     "src/models.js",
     "src/normalize.js",
+    "src/kinds.js",
     "src/pipeline.js",
     "src/profile.js",
     "src/profiles.js",
@@ -174,7 +175,7 @@
       ]
     },
     "Degree: an engineering school is a degree": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "([\u00e9e]coles?\\s+d['\u2019]\\s*ing[\u00e9e]nieurs?|engineering\\s+school|dipl",
       "dead": "(dipl",
       "expect": [
@@ -1370,7 +1371,7 @@
       ]
     },
     "Questions: the kind a run kept stands": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "  if (requirement.kind) return requirement.kind;",
       "dead": "  if (false) return requirement.kind;",
       "expect": [
@@ -1378,7 +1379,7 @@
       ]
     },
     "Questions: an older run's quality is read with today's rules": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "  if (isQuality(requirement, profile)) return 'quality';",
       "dead": "  if (false) return 'quality';",
       "expect": [
@@ -1386,7 +1387,7 @@
       ]
     },
     "Questions: an older run's condition is read with today's rules": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "  if (isCondition(requirement, profile)) return 'condition';",
       "dead": "  if (false) return 'condition';",
       "expect": [
@@ -1394,7 +1395,7 @@
       ]
     },
     "Questions: an older run's language is read with today's rules": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "  if (languageOf(requirement, profile, lang)) return 'language';",
       "dead": "  if (false) return 'language';",
       "expect": [
@@ -1402,7 +1403,7 @@
       ]
     },
     "Questions: an older run's certification is read with today's rules": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "  if (certificationOf(requirement, profile, lang)) return 'certification';",
       "dead": "  if (false) return 'certification';",
       "expect": [
@@ -1572,7 +1573,7 @@
       ]
     },
     "Alternatives (2.26b): rows an \"ou\" joins are merged": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "...alternatives(offer)]) {",
       "dead": "...alternatives(offer).slice(0, 0)]) {",
       "expect": [
@@ -1721,7 +1722,7 @@
       ]
     },
     "Quality (2.28b): a technology is not a quality": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "&& !namesTechnology(name) &&",
       "dead": "&&",
       "expect": [
@@ -1897,7 +1898,7 @@
       ]
     },
     "Degree: Scrum Master is no degree": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "master(?:'?s)?\\s+(?:\\d|en|in|of|informatique|computer)|",
       "dead": "master|",
       "expect": [
@@ -1905,7 +1906,7 @@
       ]
     },
     "Degree: the lowest level asked is the bar": {
-      "file": "src/normalize.js",
+      "file": "src/kinds.js",
       "live": "    return held.length ? Math.max(...held) >= needed : needed === 0;",
       "dead": "    return true;",
       "expect": [
