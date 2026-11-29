@@ -21,7 +21,9 @@
     "crates/itsaresume-router/src/router.rs",
     "crates/itsaresume-router/src/server.rs",
     "crates/itsaresume-router/src/stats.rs",
-    "crates/itsaresume-router/tests/server.rs"
+    "crates/itsaresume-router/tests/http/mod.rs",
+    "crates/itsaresume-router/tests/server.rs",
+    "crates/itsaresume-router/tests/server_guards.rs"
   ],
   "defences": {
     "Server: stopped is 502": {

@@ -21,19 +21,21 @@
     "crates/itsaresume-router/src/router.rs",
     "crates/itsaresume-router/src/server.rs",
     "crates/itsaresume-router/src/stats.rs",
+    "crates/itsaresume-router/tests/audience.rs",
+    "crates/itsaresume-router/tests/budget.rs",
     "crates/itsaresume-router/tests/claude_classify.rs",
     "crates/itsaresume-router/tests/claude_process.rs",
     "crates/itsaresume-router/tests/cli.rs",
     "crates/itsaresume-router/tests/config.rs",
+    "crates/itsaresume-router/tests/http/mod.rs",
+    "crates/itsaresume-router/tests/image.rs",
     "crates/itsaresume-router/tests/journal.rs",
     "crates/itsaresume-router/tests/lm_studio.rs",
+    "crates/itsaresume-router/tests/openai.rs",
     "crates/itsaresume-router/tests/router.rs",
     "crates/itsaresume-router/tests/server.rs",
-    "crates/itsaresume-router/tests/system_file_collision.rs",
-    "crates/itsaresume-router/tests/openai.rs",
-    "crates/itsaresume-router/tests/audience.rs",
-    "crates/itsaresume-router/tests/budget.rs",
-    "crates/itsaresume-router/tests/image.rs"
+    "crates/itsaresume-router/tests/server_guards.rs",
+    "crates/itsaresume-router/tests/system_file_collision.rs"
   ],
   "defences": {
     "Groq (2.37): a rate limit is waited out, then asked again": {

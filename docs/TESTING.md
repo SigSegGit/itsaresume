@@ -190,15 +190,15 @@ cannot be stated in one sentence does not belong here — or in the code.
 | `a_request_kind_is_generate_or_classify` | `tests/server.rs` | `"kind"` is `generate` or `classify`; anything else is 400 | M2: the endpoint reads the kind |
 | `an_oversized_request_is_413` | `tests/server.rs` | A body over 1 MiB is 413 | Server: oversized is 413 |
 | `health_and_unknown_paths` | `tests/server.rs` | `/healthz` 200, unknown path 404, wrong method 405 | — |
-| `a_slow_completion_does_not_block_other_requests` | `tests/server.rs` | A health check answers in under 1 s while a 3 s completion runs | Server: one thread per request |
-| `completions_beyond_the_cap_are_503_busy` | `tests/server.rs` | Completions beyond the concurrency cap are refused 503 `busy` at once | Endpoint caps concurrent completions |
-| `a_huge_declared_body_is_413_and_the_server_lives` | `tests/server.rs` | A huge declared `Content-Length` is 413 without being read, and the server still answers | Endpoint never drains a huge declared body |
-| `a_completion_from_a_browser_origin_is_403` | `tests/server.rs` | A completion carrying an `Origin` header is 403 | Endpoint refuses browser origins |
-| `a_foreign_host_is_403_and_loopback_names_are_served` | `tests/server.rs` | A `Host` other than a loopback name is 403 (DNS rebinding) | Endpoint serves loopback host names only |
-| `a_completion_that_is_not_json_is_415` | `tests/server.rs` | A completion whose `Content-Type` is not JSON is 415 | Endpoint takes JSON only |
-| `the_serve_loop_returns_the_error_that_ended_it` | `tests/server.rs` | The serve loop returns the error that ends it instead of returning as if all went well | Serve loop returns the error that ends it |
-| `the_default_listen_address_is_loopback` | `tests/server.rs` | The default listen address is loopback (no authentication on the endpoint) | Server: loopback by default |
-| `the_serve_command_answers_on_the_given_address` | `tests/server.rs` | `itsaresume serve --listen` as a process answers `/healthz` | — |
+| `a_slow_completion_does_not_block_other_requests` | `tests/server_guards.rs` | A health check answers in under 1 s while a 3 s completion runs | Server: one thread per request |
+| `completions_beyond_the_cap_are_503_busy` | `tests/server_guards.rs` | Completions beyond the concurrency cap are refused 503 `busy` at once | Endpoint caps concurrent completions |
+| `a_huge_declared_body_is_413_and_the_server_lives` | `tests/server_guards.rs` | A huge declared `Content-Length` is 413 without being read, and the server still answers | Endpoint never drains a huge declared body |
+| `a_completion_from_a_browser_origin_is_403` | `tests/server_guards.rs` | A completion carrying an `Origin` header is 403 | Endpoint refuses browser origins |
+| `a_foreign_host_is_403_and_loopback_names_are_served` | `tests/server_guards.rs` | A `Host` other than a loopback name is 403 (DNS rebinding) | Endpoint serves loopback host names only |
+| `a_completion_that_is_not_json_is_415` | `tests/server_guards.rs` | A completion whose `Content-Type` is not JSON is 415 | Endpoint takes JSON only |
+| `the_serve_loop_returns_the_error_that_ended_it` | `tests/server_guards.rs` | The serve loop returns the error that ends it instead of returning as if all went well | Serve loop returns the error that ends it |
+| `the_default_listen_address_is_loopback` | `tests/server_guards.rs` | The default listen address is loopback (no authentication on the endpoint) | Server: loopback by default |
+| `the_serve_command_answers_on_the_given_address` | `tests/server_guards.rs` | `itsaresume serve --listen` as a process answers `/healthz` | — |
 | `a_named_backend_is_found_by_its_kind_too` | `tests/config.rs` | A backend configured as `bionic` is also found as `lm-studio`: the cv page asks by kind, the VM names its backends | Named backend: found by its kind too; Named backend: a configured name keeps its kind |
 | `the_committed_docker_example_parses` | `tests/config.rs` | `docker/config.example.toml` stays valid and journals into the mounted directory | — |
 | `a_gemini_cli_backend_parses_and_refuses_a_key` | `tests/config.rs` | `kind = "gemini-cli"` parses into a router; an `api_key` line is refused | — |
