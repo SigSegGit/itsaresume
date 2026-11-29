@@ -51,6 +51,7 @@
     "src/score.js",
     "src/serve.js",
     "src/server.js",
+    "src/http.js",
     "src/split.js",
     "src/tailor.js",
     "src/text.js",
@@ -2689,7 +2690,7 @@
       ]
     },
     "Applications: a broken escape names nothing, never a 500": {
-      "file": "src/server.js",
+      "file": "src/http.js",
       "live": "    return decodeURIComponent(part);\n  } catch {\n    return null;",
       "dead": "    return decodeURIComponent(part);\n  } finally {\n    // nothing",
       "expect": [

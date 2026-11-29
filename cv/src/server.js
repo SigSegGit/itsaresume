@@ -12,12 +12,12 @@
 
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, createReadStream, rmSync, writeFileSync } from 'node:fs';
-import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanName } from './guard.js';
 import { LINKEDIN_FILES } from './import.js';
-import { ID } from './profiles.js';
+import { DEFAULT_PROFILE, ID } from './profiles.js';
 import { resolveStyle } from './style.js';
 import { COMMENT_MAX, PRICES } from './feedback.js';
 import { applicationsCsv, followUp, STATUSES, summary, weekly } from './applications.js';
@@ -28,9 +28,11 @@ import { MODELS } from './qa.js';
 import { compareRuns, compareMarkdown, publicComparison } from './compare.js';
 import { addTokens } from './llm.js';
 import { invitationOf } from './invites.js';
-import { DEFAULT_PROFILE } from './profiles.js';
+import { decoded, HEADERS, HttpError, MAX_BODY, readBody, sameToken, send } from './http.js';
+import { PUBLIC_FILES, publicStatus, view } from './view.js';
 
-export const MAX_BODY = 256 * 1024;
+export { HEADERS, MAX_BODY };
+
 /**
  * A request carrying files, base64: an image offer (a phone screenshot) on
  * the owner's page, or a run's own profile files (the owner's, or a
@@ -78,120 +80,6 @@ const DOWNLOADS = {
   'cv.pdf': 'application/pdf',
   'report.md': 'text/markdown; charset=utf-8',
 };
-export const HEADERS = {
-  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-  'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'no-referrer',
-  'X-Frame-Options': 'DENY',
-  'Cross-Origin-Opener-Policy': 'same-origin',
-  'Cross-Origin-Resource-Policy': 'same-origin',
-  'Cache-Control': 'no-store',
-};
-
-class HttpError extends Error {
-  constructor(status, message, { close = false } = {}) {
-    super(message);
-    this.status = status;
-    // Close the connection once answered: the body was not read to its end.
-    this.close = close;
-  }
-}
-
-/** Past this much, an oversized body is not even drained: the socket is cut. */
-const DRAIN_LIMIT = 4 * MAX_BODY;
-
-function send(response, status, body, type = 'application/json; charset=utf-8', extra = {}) {
-  response.writeHead(status, { ...HEADERS, 'Content-Type': type, ...extra });
-  response.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
-}
-
-/**
- * The body, at most MAX_BODY bytes. Over it the answer is a 413 the client
- * receives (audit 2026-09-27: the socket used to be cut first). Up to
- * DRAIN_LIMIT a body, declared or streamed, is drained, discarded, then
- * answered: answering before the client has sent its body made the close
- * reset the connection under the response (1 run in 30, 2026-10-01). Only a
- * length declared past DRAIN_LIMIT is refused unread, and there a reset is
- * accepted.
- */
-function readBody(request, limit = MAX_BODY) {
-  const drain = Math.max(DRAIN_LIMIT, 4 * limit);
-  return new Promise((resolve, reject) => {
-    const tooLarge = () => new HttpError(413, `the request is larger than ${limit} bytes`, { close: true });
-    if (Number(request.headers['content-length']) > drain) {
-      reject(tooLarge());
-      return;
-    }
-    let size = 0;
-    const chunks = [];
-    request.on('data', (chunk) => {
-      size += chunk.length;
-      if (size <= limit) chunks.push(chunk);
-      else if (size > drain) request.destroy();
-    });
-    request.on('end', () => (size > limit ? reject(tooLarge()) : resolve(Buffer.concat(chunks).toString('utf8'))));
-    request.on('error', reject);
-  });
-}
-
-/** A path segment unescaped; a broken escape names nothing (null), never a 500. */
-const decoded = (part) => {
-  try {
-    return decodeURIComponent(part);
-  } catch {
-    return null;
-  }
-};
-
-const sameToken = (given, token) =>
-  typeof given === 'string' && given.length === token.length && timingSafeEqual(Buffer.from(given), Buffer.from(token));
-
-/** What a public visitor sees of a finished run: never the owner's notes. */
-const PUBLIC_FILES = new Set(['cv.pdf', 'cv.docx']);
-
-/**
- * The header a public visitor sees: whose CV, and what can run. Not how the
- * owner's sources judge the profile (verdicts, the truth document), and no
- * raw error (a path, a router address).
- */
-function publicStatus(status, service = false) {
-  // The other profiles' names (4.1) are people's: never listed publicly.
-  // 2026-11-24: what customers cost the owner is his alone.
-  const { profile = {}, profiles: _others, customer_budget: _spend, ...rest } = status;
-  const shown = profile.error !== undefined
-    ? { error: 'profil indisponible' }
-    : { name: profile.name, title: profile.title, skills: profile.skills, lab: profile.lab, never: profile.never };
-  // 2026-11-24: whether a visitor may bring their own profile (service mode).
-  return { ...rest, profile: shown, public: true, service: Boolean(service) };
-}
-
-/** A job as the page sees it. */
-function view(job, { detail = false, publicMode = null, position } = {}) {
-  // Router text and paths are the owner's: a visitor only learns that it failed.
-  const error = publicMode && job.status === 'failed' ? 'échec' : job.error ?? null;
-  const base = { id: job.id, title: job.title, status: job.status, steps: job.steps, error, elapsed_ms: job.elapsed?.() ?? null, model: job.model, via: job.via, ...(job.group ? { group: job.group } : {}), ...(job.service ? { service: true } : {}), ...(position ? { position } : {}) };
-  if (!job.result) return base;
-  const { fit } = job.result.view;
-  base.fit = { score: fit.score, verdict: fit.verdict, qualification: fit.qualification?.level ?? null };
-  if (!detail) return base;
-  const full = { ...base, ...job.result.view, fit, report: job.result.report };
-  if (!publicMode) return full;
-  // Past applications, sources, what the owner must confirm, the model's
-  // comments (the rationale, each requirement's note: 8.46, an offer had it
-  // write the owner's notes there) and the report are the owner's working notes.
-  return {
-    ...full,
-    fit: { ...fit, rationale: '' },
-    requirements: (full.requirements ?? []).map((requirement) => ({ ...requirement, note: '' })),
-    older: [],
-    flags: [],
-    verification: [],
-    repairs: [],
-    report: undefined,
-    files: full.files.filter((name) => PUBLIC_FILES.has(name)),
-  };
-}
-
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 /** Page loads remembered in public mode (each is a visitor with its own jobs). */

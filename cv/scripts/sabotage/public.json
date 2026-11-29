@@ -21,6 +21,7 @@
     "src/profiles.js",
     "src/qa.js",
     "src/score.js",
+    "src/http.js",
     "src/server.js",
     "src/tailor.js",
     "src/text.js",
@@ -385,7 +386,7 @@
       ]
     },
     "Service tab: the public status says service mode": {
-      "file": "src/server.js",
+      "file": "src/view.js",
       "live": "public: true, service: Boolean(service) };",
       "dead": "public: true, service: false };",
       "expect": [
@@ -457,7 +458,7 @@
       ]
     },
     "API spend: never on the public status": {
-      "file": "src/server.js",
+      "file": "src/view.js",
       "live": "profiles: _others, customer_budget: _spend, ...rest } = status;",
       "dead": "profiles: _others, ...rest } = status;",
       "expect": [

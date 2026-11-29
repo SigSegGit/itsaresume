@@ -39,6 +39,7 @@
     "src/run.js",
     "src/score.js",
     "src/serve.js",
+    "src/http.js",
     "src/server.js",
     "src/split.js",
     "src/tailor.js",
