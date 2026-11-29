@@ -2678,6 +2678,14 @@
       "expect": [
         "the profile checks the new fields"
       ]
+    },
+    "Zip bomb: a docx or zip entry inflates no further than the cap": {
+      "file": "src/sources.js",
+      "live": "inflateRawSync(raw, { maxOutputLength: MAX_UNZIPPED })",
+      "dead": "inflateRawSync(raw)",
+      "expect": [
+        "a docx that unpacks past the cap is refused"
+      ]
     }
   }
 }
