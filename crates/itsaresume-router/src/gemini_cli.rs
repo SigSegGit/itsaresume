@@ -8,15 +8,15 @@
 //! until a logged-in capture confirms them (tests/gemini_cli.rs).
 
 use crate::backend::{Backend, BackendError, Completion, Request, Usage, excerpt};
-use crate::claude_code::{DEFAULT_SYSTEM_PROMPT, SystemFile, drain, private_workdir};
+use crate::child::{self, Ran, SystemFile, private_workdir};
+use crate::claude_code::DEFAULT_SYSTEM_PROMPT;
+// Where they were first written; kept public here for their callers.
+pub use crate::backend::{extract_json, prompt_for, schema_rule};
 use serde_json::Value;
 use std::ffi::OsString;
-use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::thread;
 use std::time::Duration;
-use wait_timeout::ChildExt;
 
 /// Environment variables that switch the CLI to an API key, Vertex AI or a
 /// gateway (or would hand another provider's key to it). Removed from the
@@ -33,6 +33,7 @@ pub const METERED_ENV: &[&str] = &[
     "GEMINI_CLI_SYSTEM_SETTINGS_PATH",
     "OPENAI_API_KEY",
     "ANTHROPIC_API_KEY",
+    "GROQ_API_KEY",
 ];
 
 /// The only login accepted: a Google account (free tier or subscription).
@@ -81,40 +82,6 @@ pub fn auth_guard(settings: Option<&str>) -> Result<(), BackendError> {
              and choose \"Login with Google\"",
             other.unwrap_or("<not set>")
         ))),
-    }
-}
-
-/// The first JSON object or array in `text` (a fenced block, or prose
-/// around it, is tolerated), or `None`.
-pub fn extract_json(text: &str) -> Option<Value> {
-    if let Ok(value) = serde_json::from_str::<Value>(text.trim()) {
-        if value.is_object() || value.is_array() {
-            return Some(value);
-        }
-    }
-    for (start, _) in text.match_indices(['{', '[']) {
-        let mut stream = serde_json::Deserializer::from_str(&text[start..]).into_iter::<Value>();
-        if let Some(Ok(value)) = stream.next() {
-            return Some(value);
-        }
-    }
-    None
-}
-
-/// The rule appended to a request with a schema. Every backend without a
-/// native schema option uses it, so that providers answer in one shape.
-pub fn schema_rule(schema: &Value) -> String {
-    format!(
-        "\n\nAnswer with one JSON value only, no prose and no code fence, valid against \
-         this JSON Schema:\n{schema}"
-    )
-}
-
-/// The prompt sent: the request's, plus [`schema_rule`] when it has a schema.
-pub fn prompt_for(request: &Request) -> String {
-    match &request.schema {
-        Some(schema) => format!("{}{}", request.prompt, schema_rule(schema)),
-        None => request.prompt.clone(),
     }
 }
 
@@ -351,50 +318,13 @@ impl GeminiCliBackend {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
-        let mut child = match command.spawn() {
-            Ok(child) => child,
-            Err(error) if error.kind() == ErrorKind::NotFound => {
-                return Err(BackendError::Unreachable(format!(
-                    "gemini CLI not found at {}: {error}",
-                    self.program.display()
-                )));
-            }
-            Err(error) => {
-                return Err(BackendError::Other(format!(
-                    "cannot start {}: {error}",
-                    self.program.display()
-                )));
-            }
-        };
-        let stdin = child.stdin.take();
-        let prompt = prompt_for(request);
-        let writer = thread::spawn(move || {
-            if let Some(mut stdin) = stdin {
-                let _ = stdin.write_all(prompt.as_bytes());
-            }
-        });
-        let stdout = drain(child.stdout.take());
-        let stderr = drain(child.stderr.take());
-        match child.wait_timeout(self.timeout) {
-            Ok(Some(_)) => {}
-            Ok(None) => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err(BackendError::Unreachable(format!(
-                    "gemini did not answer within {} s and was killed",
-                    self.timeout.as_secs()
-                )));
-            }
-            Err(error) => {
-                let _ = child.kill();
-                return Err(BackendError::Other(format!(
-                    "cannot wait for gemini: {error}"
-                )));
-            }
-        }
-        let _ = writer.join();
-        let stdout = stdout.join().unwrap_or_default();
-        let stderr = stderr.join().unwrap_or_default();
+        let Ran { stdout, stderr, .. } = child::run(
+            &mut command,
+            "gemini",
+            &self.program,
+            prompt_for(request),
+            self.timeout,
+        )?;
         classify(&stdout, &stderr, request.schema.is_some())
     }
 }

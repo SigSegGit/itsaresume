@@ -106,6 +106,7 @@ cannot be stated in one sentence does not belong here — or in the code.
 | `the_system_prompt_file_is_readable_by_its_owner_only` | `tests/claude_process.rs` | Unix only: the file is 0600 | System prompt file: owner only |
 | `the_child_never_thinks` | `tests/claude_process.rs` | 8.52: `MAX_THINKING_TOKENS=0` reaches the child whatever the caller set | Claude never thinks |
 | `metered_credentials_never_reach_the_child` | `tests/claude_process.rs` | None of `METERED_ENV` reaches the child (checked by the child itself); `CLAUDE_CODE_OAUTH_TOKEN` and `PATH` do | Claude process: metered env removed |
+| `other_providers_keys_never_reach_the_claude_child` | `tests/claude_process.rs` | The OpenAI, Groq, Gemini and Google keys of the router's other backends never reach the claude child | Claude process: other providers' keys scrubbed |
 | `the_metered_list_names_the_known_metered_switches` | `tests/claude_process.rs` | `METERED_ENV` names the API-key, auth-token, Bedrock and Vertex switches and not the subscription token | CLAUDE_CONFIG_DIR is scrubbed |
 | `the_child_runs_in_the_dedicated_working_directory` | `tests/claude_process.rs` | The child's working directory is the dedicated one, created if missing | Claude process: dedicated workdir |
 | `the_cli_writes_its_answer_into_a_file_not_a_pipe` | `tests/claude_process.rs` (Linux) | The CLI's stdout is a private file, never a pipe (the real CLI loses what it wrote past 128 KiB into a pipe on exit) | Claude: the answer goes to a file, not a pipe |
@@ -190,15 +191,16 @@ cannot be stated in one sentence does not belong here — or in the code.
 | `a_request_kind_is_generate_or_classify` | `tests/server.rs` | `"kind"` is `generate` or `classify`; anything else is 400 | M2: the endpoint reads the kind |
 | `an_oversized_request_is_413` | `tests/server.rs` | A body over 1 MiB is 413 | Server: oversized is 413 |
 | `health_and_unknown_paths` | `tests/server.rs` | `/healthz` 200, unknown path 404, wrong method 405 | — |
-| `a_slow_completion_does_not_block_other_requests` | `tests/server.rs` | A health check answers in under 1 s while a 3 s completion runs | Server: one thread per request |
-| `completions_beyond_the_cap_are_503_busy` | `tests/server.rs` | Completions beyond the concurrency cap are refused 503 `busy` at once | Endpoint caps concurrent completions |
-| `a_huge_declared_body_is_413_and_the_server_lives` | `tests/server.rs` | A huge declared `Content-Length` is 413 without being read, and the server still answers | Endpoint never drains a huge declared body |
-| `a_completion_from_a_browser_origin_is_403` | `tests/server.rs` | A completion carrying an `Origin` header is 403 | Endpoint refuses browser origins |
-| `a_foreign_host_is_403_and_loopback_names_are_served` | `tests/server.rs` | A `Host` other than a loopback name is 403 (DNS rebinding) | Endpoint serves loopback host names only |
-| `a_completion_that_is_not_json_is_415` | `tests/server.rs` | A completion whose `Content-Type` is not JSON is 415 | Endpoint takes JSON only |
-| `the_serve_loop_returns_the_error_that_ended_it` | `tests/server.rs` | The serve loop returns the error that ends it instead of returning as if all went well | Serve loop returns the error that ends it |
-| `the_default_listen_address_is_loopback` | `tests/server.rs` | The default listen address is loopback (no authentication on the endpoint) | Server: loopback by default |
-| `the_serve_command_answers_on_the_given_address` | `tests/server.rs` | `itsaresume serve --listen` as a process answers `/healthz` | — |
+| `a_slow_completion_does_not_block_other_requests` | `tests/server_guards.rs` | A health check answers in under 1 s while a 3 s completion runs | Server: one thread per request |
+| `completions_beyond_the_cap_are_503_busy` | `tests/server_guards.rs` | Completions beyond the concurrency cap are refused 503 `busy` at once | Endpoint caps concurrent completions |
+| `clients_stalled_on_their_body_hold_no_completion_slot` | `tests/server_guards.rs` | Clients that declare a long body and never send it hold no completion slot: the body is read before the slot is taken | Endpoint reads the body before taking a slot |
+| `a_huge_declared_body_is_413_and_the_server_lives` | `tests/server_guards.rs` | A huge declared `Content-Length` is 413 without being read, and the server still answers | Endpoint never drains a huge declared body |
+| `a_completion_from_a_browser_origin_is_403` | `tests/server_guards.rs` | A completion carrying an `Origin` header is 403 | Endpoint refuses browser origins |
+| `a_foreign_host_is_403_and_loopback_names_are_served` | `tests/server_guards.rs` | A `Host` other than a loopback name is 403 (DNS rebinding) | Endpoint serves loopback host names only |
+| `a_completion_that_is_not_json_is_415` | `tests/server_guards.rs` | A completion whose `Content-Type` is not JSON is 415 | Endpoint takes JSON only |
+| `the_serve_loop_returns_the_error_that_ended_it` | `tests/server_guards.rs` | The serve loop returns the error that ends it instead of returning as if all went well | Serve loop returns the error that ends it |
+| `the_default_listen_address_is_loopback` | `tests/server_guards.rs` | The default listen address is loopback (no authentication on the endpoint) | Server: loopback by default |
+| `the_serve_command_answers_on_the_given_address` | `tests/server_guards.rs` | `itsaresume serve --listen` as a process answers `/healthz` | — |
 | `a_named_backend_is_found_by_its_kind_too` | `tests/config.rs` | A backend configured as `bionic` is also found as `lm-studio`: the cv page asks by kind, the VM names its backends | Named backend: found by its kind too; Named backend: a configured name keeps its kind |
 | `the_committed_docker_example_parses` | `tests/config.rs` | `docker/config.example.toml` stays valid and journals into the mounted directory | — |
 | `a_gemini_cli_backend_parses_and_refuses_a_key` | `tests/config.rs` | `kind = "gemini-cli"` parses into a router; an `api_key` line is refused | — |
@@ -213,6 +215,7 @@ cannot be stated in one sentence does not belong here — or in the code.
 | `extract_json_takes_the_outermost_object` | `tests/gemini_cli.rs` | The first whole JSON object or array in the text | — |
 | `only_a_google_account_login_is_accepted` | `tests/gemini_cli.rs` | Only `selectedType = oauth-personal` passes the guard; key, Vertex, none refused | Gemini accepts only a Google account login |
 | `api_keys_and_vertex_switches_are_scrubbed` | `tests/gemini_cli.rs` | API-key, Vertex and gateway variables are metered, case-insensitive | Gemini API key is a metered variable |
+| `other_providers_keys_are_scrubbed` | `tests/gemini_cli.rs` | The OpenAI, Anthropic and Groq keys of the router's other backends are scrubbed too, case-insensitive | Gemini: another provider's key is scrubbed |
 | `a_schema_request_carries_the_schema_and_the_json_only_rule` | `tests/gemini_cli.rs` | The shared JSON rule and the schema follow the prompt | — |
 | `a_missing_program_is_unreachable` | `tests/gemini_cli.rs` | A missing `gemini` is `Unreachable` (falls back) | — |
 | `an_api_key_login_never_starts_the_cli` | `tests/gemini_cli.rs` | An API-key login is refused before the CLI starts | Gemini accepts only a Google account login; Gemini checks the login before starting the CLI |

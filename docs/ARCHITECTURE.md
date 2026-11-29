@@ -53,22 +53,31 @@ classifier once it has been seen, with its fixture.
 
 ## Billing guards ✅
 
-No backend is billed per token, and that is enforced in code, not only
-promised (HANDOVER §1):
+The owner's requests are never billed per token unless the configuration
+holds an `anthropic-api` backend, the one per-token kind (2026-11-24), meant
+for customers' requests; a customer's request reaches only the billings
+`customer_billing` allows (that API alone by default), under a daily
+ceiling. This is enforced in code, not only promised (HANDOVER §1):
 
 1. **The set of backend kinds is closed.** The configuration accepts
-   `claude-code` and `lm-studio` and rejects any other kind.
-2. **No backend has a credential field.** The LM Studio client never sends an
-   `Authorization` header, so pointing its URL at a paid OpenAI-compatible
-   service yields a 401 (`Other`, stop), not a bill.
+   `claude-code`, `gemini-cli`, `openai`, `groq`, `anthropic-api` and
+   `lm-studio`, each with one known billing, and rejects any other kind.
+2. **No backend has a credential field.** A key (`OPENAI_API_KEY`,
+   `GROQ_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` for the free-tier
+   login) comes from the router's environment, never from the configuration
+   file. The LM Studio client never sends an `Authorization` header, so
+   pointing its URL at a paid OpenAI-compatible service yields a 401
+   (`Other`, stop), not a bill.
 3. **The Claude child process never sees metered credentials.** Claude Code
    prefers `ANTHROPIC_API_KEY` over the subscription when it is set (observed:
    `apiKeySource: "ANTHROPIC_API_KEY"`). The backend removes it, and the other
    variables that switch the CLI to a metered provider or another
-   configuration directory (`CLAUDE_CONFIG_DIR`), from the child's
-   environment; and it passes `--setting-sources ""`, so no user or project
-   settings file can set them back through an `env` block (observed on
-   2.1.162: the empty list is accepted and OAuth still answers).
+   configuration directory (`CLAUDE_CONFIG_DIR`), and the keys of the
+   router's other backends, from the child's environment (the Gemini child
+   likewise loses every key but its own); and it passes
+   `--setting-sources ""`, so no user or project settings file can set them
+   back through an `env` block (observed on 2.1.162: the empty list is
+   accepted and OAuth still answers).
 4. **Tripwire on the CLI's own report, latched.** The CLI's first message
    states its billing source (`apiKeySource`). Anything but `"none"`
    (subscription) is an `Other` error and the answer is discarded. The call
@@ -90,6 +99,7 @@ is pulled into the prompt), with:
 ```
 --output-format json --verbose --no-session-persistence
 --tools "" --strict-mcp-config --disable-slash-commands
+--setting-sources ""
 --system-prompt-file <request system prompt, or a neutral default>
 [--model <configured alias>]
 ```
@@ -141,9 +151,9 @@ Output classification (observed shapes in
 
 `POST {base_url}/chat/completions` with `model`, `messages` (optional system,
 then user) and `stream: false`; the answer is `choices[0].message.content`.
-Plain HTTP (`ureq` without TLS): Tailscale already encrypts the link between
-machines. Observed on the XPS (fixtures in `tests/fixtures/lm-studio/`): the
-server listens on `127.0.0.1:54321` there (the port is a setting, 1234 by
+Plain HTTP (`ureq`; its TLS, rustls, serves the cloud backends only):
+Tailscale already encrypts the link between machines. Observed on the XPS
+(fixtures in `tests/fixtures/lm-studio/`): the server listens on `127.0.0.1:54321` there (the port is a setting, 1234 by
 default); with a model loaded, an unknown `model` id is ignored and the
 loaded model answers; a known but unloaded id is loaded on demand, which can
 take over a minute — hence the generous default timeout.
@@ -204,15 +214,35 @@ usage error, 3 stopped (`Other`), 4 exhausted.
 | `POST /v1/complete` `{"prompt": "…", "system": "…"}` | 200 `{"backend", "text", "attempts"}`, and `"usage"` when the backend reported tokens (8.39) |
 | same, a backend returned `Other` | 502 `{"error": {"kind": "stopped", "backend", "message"}}` |
 | same, every backend failed with a fallback kind | 503 `{"error": {"kind": "exhausted", "attempts"}}` |
-| malformed body | 400 |
+| same, no backend serves the request's kind, or none reads its image | 400 `unserved`, `no_vision` |
+| same, a customer's request no allowed billing can serve | 403 `not_allowed` |
+| same, a customer's request past the day's ceiling | 429 `over_budget` |
+| malformed body, unknown `backend` | 400 `bad_request` |
 | `GET /healthz` | 200 `{"status": "ok"}` |
+| `GET /status` | 200 each backend's state, and the customers' spend today |
+| another path, another method | 404, 405 |
 
 Every answer, refusals and `/healthz` included, also carries
-`"contract": "1.0"` (next section).
+`"contract"` (`server::CONTRACT`, next section).
 
 There is no authentication: whoever reaches the port spends Nicolas's plan.
-It binds to `127.0.0.1` unless told otherwise, and the compose file publishes
-it on the host's loopback only.
+It binds to `127.0.0.1` unless told otherwise; in Docker it listens on every
+interface of the container and the compose file publishes it on the host's
+loopback only. Guards against what can still reach it (8.14,
+`tests/server_guards.rs`):
+
+- a `Host` that is not a loopback name (`127.0.0.1`, `localhost`, `[::1]`,
+  any port) is 403, so a page that rebinds its own name to the loopback
+  is refused;
+- a completion carrying an `Origin` header (a browser) is 403, and one
+  whose `Content-Type` is not `application/json` is 415, so no page can
+  send one without a CORS preflight;
+- a body over 8 MiB is 413 (`MAX_BODY_BYTES`: a phone screenshot in base64
+  fits); one declared over 64 MiB is refused without being read or drained;
+- at most four completions run at once (`MAX_CONCURRENT_COMPLETIONS`), the
+  next is 503 `busy` at once; the body is read whole before a slot is
+  taken, so a client that never sends it holds none;
+- one thread per request, so `/healthz` never waits behind a completion.
 
 ## Contract with the generator ✅
 
@@ -227,6 +257,8 @@ These fields, and only these, make the contract:
 | request | `backend` | string | try this configured backend alone (8.22) |
 | request | `schema` | JSON Schema object | ask for structured output (8.24) |
 | request | `kind` | `"generate"` (default) or `"classify"` | which backends may take it (8.34) |
+| request | `audience` | `"owner"` (default) or `"customer"` | whose request: a customer's reaches only `customer_billing` (2026-11-24) |
+| request | `image` | `{media_type, base64}`, PNG, JPEG, WebP or GIF | an image for a backend that reads one (2026-11-24) |
 | every answer | `contract` | `"MAJOR.MINOR"` | the contract the router speaks |
 | 200 | `text` | string | the answer |
 | 200 | `backend` | string | the backend that answered |
@@ -238,6 +270,11 @@ These fields, and only these, make the contract:
 | refusal | `error.attempts` | array, `stopped`/`exhausted`/`unserved` | as on 200 |
 | any | `journal_error` | string, optional | the answer stands, its journal line was not written |
 | `GET /status` (1.1) | `backends` | array of `{name, kind, state, reason?, loaded?, since?, usage?}` | each backend in the router's order, nothing spent (8.43): `state` is `up`, `down`, `limited` (a quota), `stopped` (another error) or `unknown`; from the backend's probe (LM Studio: `/v1/models` and `/api/v0/models`, 3 s) when it has one, else from its last answer, `since` in Unix seconds; `loaded` says whether the local model is in memory (false: it loads at the first request); `usage` is the last answer's rate-limit `status` (`allowed`, `allowed_warning`), 8.44 |
+| `GET /status` | `customer_budget` | `{day, tokens, requests, tokens_limit, requests_limit}` | customers' spend today against the day's ceilings (2026-11-24) |
+
+`audience`, `image` and `customer_budget` were added on 2026-11-24 without
+a minor bump: they are optional and a 1.1 client ignores them, but the next
+contract change should bump to 1.2 and say so here.
 
 A new optional field bumps the minor; removing, renaming or changing the
 meaning of a field bumps the major. `tests/server.rs` holds the answer to
@@ -275,18 +312,27 @@ runs the image with the real `claude` CLI inside (TESTING.md).
 ```
 crates/itsaresume-router/
   src/lib.rs            crate root
-  src/backend.rs        Request, Completion, BackendError, trait Backend
-  src/router.rs         Router: ordered fallback, Outcome, RouteError
+  src/backend.rs        Request, Completion, BackendError, trait Backend,
+                        the schema rule and JSON extraction every backend uses
+  src/router.rs         Router: ordered fallback, audiences, budget, Outcome
   src/journal.rs        JSONL journal (lengths, never text)
-  src/claude_code.rs    classify(), ClaudeCodeBackend, METERED_ENV
-  src/bin/itsaresume-fake-claude.rs   test double of the claude CLI
+  src/child.rs          a CLI backend's child: private workdir and files,
+                        prompt on stdin, killed past its timeout
+  src/claude_code.rs    classify(), ClaudeCodeBackend, METERED_ENV, latch
+  src/gemini_cli.rs     GeminiCliBackend, its login guard and METERED_ENV
+  src/openai.rs         OpenAI, Groq and Anthropic API (key from the env)
   src/lm_studio.rs      LmStudioBackend (HTTP, no credential field)
   src/config.rs         TOML configuration, closed kinds, no credentials
   src/server.rs         HTTP endpoint (tiny_http, thread per request)
-  src/main.rs           the itsaresume binary: complete, serve
+  src/stats.rs          the journal summed up (itsaresume stats)
+  src/main.rs           the itsaresume binary: complete, serve, stats
+  src/bin/itsaresume-fake-claude.rs   test double of the claude CLI
+  tests/http/           the HTTP tests' harness (scripted backends)
   tests/fixtures/claude CLI outputs, observed and synthetic
 scripts/
   sabotage.py           break a behaviour, see its tests go red, restore
+  sabotage-select.py    which plans a change needs; plans name their files
+  check-testing.py      keep TESTING.md and the plans' anchors honest
   check-handover.py     keep the resume pointer honest
   merge-when-green.sh   merge only when every CI check passed
 ```

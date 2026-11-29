@@ -11,7 +11,8 @@ Two parts in one repository:
 - **The router** (Rust, this directory): sends a prompt to the first backend
   that can answer it, among backends that are **never billed per token** —
   Claude Code on a subscription, Gemini CLI on a Google account, Groq's free
-  tier, a local model on an OpenAI-compatible server — and falls back,
+  tier, a local model on an OpenAI-compatible server; Anthropic's API only
+  as an opt-in for customers' requests — and falls back,
   retries an overloaded model, or stops, by rules that are tested.
 - **The CV generator** (Node.js, [`cv/`](cv/README.md)): offer in, analysis,
   one-page CV (docx and PDF, ATS-checked) and report out, with a web page
@@ -51,13 +52,17 @@ flowchart LR
   and tests, the tests, the sabotage and the CI decide what is merged.
 
 "Never billed per token" is enforced, not assumed: no backend has a
-credential field, metered variables are removed before `claude` runs, and
+credential field (keys come from the environment), metered variables and
+other providers' keys are removed before `claude` runs, and
 tripwires refuse an answer the CLI reports as API-key billed or as extra
 usage (overage), then latch so no further request is sent; an overage latch
 lifts by itself when the plan's limit resets. The overage tripwire acts
 **after** the call that reported it: that one was already billed. Keep
 extra usage off on the account; the tripwire is a detector, not a
-prevention.
+prevention. The one exception is opt-in: an `anthropic-api` backend is
+billed per token, for customers' requests; a customer's request reaches only
+the billings `customer_billing` allows (that API alone by default), under a
+daily ceiling.
 
 The router produces text and nothing else: it never builds a document.
 
@@ -96,7 +101,10 @@ reported (read, from cache, written), so Claude's and the local model's are
 read apart; `stats --by-day` gives the same per UTC day.
 
 The endpoint has no authentication and spends the plan of whoever's token it
-holds: it listens on `127.0.0.1` only, in and out of Docker.
+holds: it listens on `127.0.0.1` (Docker publishes it on the host's loopback
+only), serves loopback host names only, refuses browser requests and bodies
+over 8 MiB, and runs at most four completions at once
+([ARCHITECTURE.md](docs/ARCHITECTURE.md#http-endpoint-)).
 
 Status, plan and design live in [`docs/`](docs/):
 

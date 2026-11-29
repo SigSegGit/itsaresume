@@ -140,6 +140,14 @@ fn api_keys_and_vertex_switches_are_scrubbed() {
     assert!(!is_metered("PATH"));
 }
 
+/// 2026-11-29: the router's other providers' keys never reach the CLI.
+#[test]
+fn other_providers_keys_are_scrubbed() {
+    for name in ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "groq_api_key"] {
+        assert!(is_metered(name), "{name}");
+    }
+}
+
 #[test]
 fn a_schema_request_carries_the_schema_and_the_json_only_rule() {
     let schema = json!({"type": "object", "required": ["score"]});
