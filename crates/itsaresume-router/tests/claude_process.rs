@@ -351,6 +351,33 @@ fn metered_credentials_never_reach_the_child() {
     );
 }
 
+/// 2026-11-29: the keys of the router's other providers are no business of
+/// the claude CLI; none of them reaches it.
+#[test]
+fn other_providers_keys_never_reach_the_claude_child() {
+    let scene = scene();
+    let mut env = success_env(&scene);
+    let keys = [
+        "OPENAI_API_KEY",
+        "GROQ_API_KEY",
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+    ];
+    for name in keys {
+        env.push((OsString::from(name), OsString::from("another-provider-key")));
+    }
+    backend(&scene)
+        .complete_with_env(&Request::new("p"), env)
+        .expect("the fake answers");
+    let names = std::fs::read_to_string(scene.record.join("env-names.txt")).expect("env recorded");
+    for key in keys {
+        assert!(
+            !names.lines().any(|name| name.eq_ignore_ascii_case(key)),
+            "{key} reached the claude process"
+        );
+    }
+}
+
 /// The list itself is part of the guarantee.
 #[test]
 fn the_metered_list_names_the_known_metered_switches() {
