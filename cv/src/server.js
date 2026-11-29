@@ -5,7 +5,7 @@
 //   - Host must be this server (a DNS-rebinding page sends its own name);
 //   - a POST must come from this origin, carry the page's CSRF token in a
 //     header (a form or a cross-origin page cannot set one), be JSON, and
-//     stay under MAX_BODY;
+//     stay under MAX_BODY (MAX_IMAGE_BODY when it carries files);
 //   - every response forbids framing, sniffing and any script not ours (CSP);
 //   - files are served from a fixed list, never from a path in the URL.
 // The page itself only ever sets textContent (test/web.test.js checks it).
