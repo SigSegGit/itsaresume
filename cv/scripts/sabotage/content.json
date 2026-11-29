@@ -2687,6 +2687,14 @@
       "expect": [
         "a docx that unpacks past the cap is refused"
       ]
+    },
+    "Applications: a broken escape names nothing, never a 500": {
+      "file": "src/server.js",
+      "live": "    return decodeURIComponent(part);\n  } catch {\n    return null;",
+      "dead": "    return decodeURIComponent(part);\n  } finally {\n    // nothing",
+      "expect": [
+        "each application lists its CV files; the owner's page serves them, nothing else"
+      ]
     }
   }
 }

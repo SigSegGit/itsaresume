@@ -134,6 +134,15 @@ function readBody(request, limit = MAX_BODY) {
   });
 }
 
+/** A path segment unescaped; a broken escape names nothing (null), never a 500. */
+const decoded = (part) => {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return null;
+  }
+};
+
 const sameToken = (given, token) =>
   typeof given === 'string' && given.length === token.length && timingSafeEqual(Buffer.from(given), Buffer.from(token));
 
@@ -539,14 +548,14 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
         // 2026-11-24: an application's follow-up draft (no model), the owner's page only.
         const draftOf = path.match(/^\/api\/applications\/([^/]+)\/follow-up$/);
         if (draftOf) {
-          const text = !publicMode && deps.applications?.draft?.(decodeURIComponent(draftOf[1]), url.searchParams.get('lang') === 'en' ? 'en' : 'fr');
+          const text = !publicMode && deps.applications?.draft?.(decoded(draftOf[1]), url.searchParams.get('lang') === 'en' ? 'en' : 'fr');
           if (!text) throw new HttpError(404, 'not found');
           return send(response, 200, { text });
         }
         // 2026-11-24: an application's CV (cv.pdf, cv.docx), the owner's page only.
         const cvOf = path.match(/^\/api\/applications\/([^/]+)\/(cv\.(?:pdf|docx))$/);
         if (cvOf) {
-          const file = !publicMode && deps.applications?.file?.(decodeURIComponent(cvOf[1]), cvOf[2]);
+          const file = !publicMode && deps.applications?.file?.(decoded(cvOf[1]), cvOf[2]);
           if (!file) throw new HttpError(404, 'not found');
           return send(response, 200, readFileSync(file), DOWNLOADS[cvOf[2]], { 'Content-Disposition': 'attachment; filename="' + cvOf[2] + '"' });
         }
@@ -715,7 +724,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
       if (application) {
         if (publicMode || !deps.applications) throw new HttpError(404, 'not found');
         try {
-          return send(response, 200, deps.applications.set(decodeURIComponent(application[1]), { status: body?.status, note: body?.note, contact: body?.contact, channel: body?.channel }));
+          return send(response, 200, deps.applications.set(decoded(application[1]), { status: body?.status, note: body?.note, contact: body?.contact, channel: body?.channel }));
         } catch (error) {
           throw new HttpError(400, error.message ?? String(error));
         }
