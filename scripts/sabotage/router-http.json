@@ -10,6 +10,7 @@
   "files": [
     "crates/itsaresume-router/src/backend.rs",
     "crates/itsaresume-router/src/bin/itsaresume-fake-claude.rs",
+    "crates/itsaresume-router/src/child.rs",
     "crates/itsaresume-router/src/claude_code.rs",
     "crates/itsaresume-router/src/config.rs",
     "crates/itsaresume-router/src/gemini_cli.rs",

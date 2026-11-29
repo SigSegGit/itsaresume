@@ -9,6 +9,7 @@
 //! `docs/HANDOVER.md` §1.
 
 pub mod backend;
+mod child;
 pub mod claude_code;
 pub mod config;
 pub mod gemini_cli;

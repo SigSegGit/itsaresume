@@ -8,15 +8,13 @@
 //! until a logged-in capture confirms them (tests/gemini_cli.rs).
 
 use crate::backend::{Backend, BackendError, Completion, Request, Usage, excerpt};
-use crate::claude_code::{DEFAULT_SYSTEM_PROMPT, SystemFile, drain, private_workdir};
+use crate::child::{self, Ran, SystemFile, private_workdir};
+use crate::claude_code::DEFAULT_SYSTEM_PROMPT;
 use serde_json::Value;
 use std::ffi::OsString;
-use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::thread;
 use std::time::Duration;
-use wait_timeout::ChildExt;
 
 /// Environment variables that switch the CLI to an API key, Vertex AI or a
 /// gateway (or would hand another provider's key to it). Removed from the
@@ -351,50 +349,13 @@ impl GeminiCliBackend {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
-        let mut child = match command.spawn() {
-            Ok(child) => child,
-            Err(error) if error.kind() == ErrorKind::NotFound => {
-                return Err(BackendError::Unreachable(format!(
-                    "gemini CLI not found at {}: {error}",
-                    self.program.display()
-                )));
-            }
-            Err(error) => {
-                return Err(BackendError::Other(format!(
-                    "cannot start {}: {error}",
-                    self.program.display()
-                )));
-            }
-        };
-        let stdin = child.stdin.take();
-        let prompt = prompt_for(request);
-        let writer = thread::spawn(move || {
-            if let Some(mut stdin) = stdin {
-                let _ = stdin.write_all(prompt.as_bytes());
-            }
-        });
-        let stdout = drain(child.stdout.take());
-        let stderr = drain(child.stderr.take());
-        match child.wait_timeout(self.timeout) {
-            Ok(Some(_)) => {}
-            Ok(None) => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err(BackendError::Unreachable(format!(
-                    "gemini did not answer within {} s and was killed",
-                    self.timeout.as_secs()
-                )));
-            }
-            Err(error) => {
-                let _ = child.kill();
-                return Err(BackendError::Other(format!(
-                    "cannot wait for gemini: {error}"
-                )));
-            }
-        }
-        let _ = writer.join();
-        let stdout = stdout.join().unwrap_or_default();
-        let stderr = stderr.join().unwrap_or_default();
+        let Ran { stdout, stderr, .. } = child::run(
+            &mut command,
+            "gemini",
+            &self.program,
+            prompt_for(request),
+            self.timeout,
+        )?;
         classify(&stdout, &stderr, request.schema.is_some())
     }
 }

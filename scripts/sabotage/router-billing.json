@@ -10,6 +10,7 @@
   "files": [
     "crates/itsaresume-router/src/backend.rs",
     "crates/itsaresume-router/src/bin/itsaresume-fake-claude.rs",
+    "crates/itsaresume-router/src/child.rs",
     "crates/itsaresume-router/src/claude_code.rs",
     "crates/itsaresume-router/src/config.rs",
     "crates/itsaresume-router/src/gemini_cli.rs",
@@ -262,7 +263,7 @@
       ]
     },
     "Claude process: missing binary is unreachable": {
-      "file": "crates/itsaresume-router/src/claude_code.rs",
+      "file": "crates/itsaresume-router/src/child.rs",
       "live": "Err(error) if error.kind() == ErrorKind::NotFound => {",
       "dead": "Err(error) if error.kind() == ErrorKind::Interrupted => {",
       "expect": [
@@ -270,17 +271,17 @@
       ]
     },
     "Claude process: the timed-out child is killed, not abandoned": {
-      "file": "crates/itsaresume-router/src/claude_code.rs",
-      "live": "let _ = child.kill();\n                let _ = child.wait();\n                return Err(BackendError::Unreachable(",
-      "dead": "drop(child);\n                return Err(BackendError::Unreachable(",
+      "file": "crates/itsaresume-router/src/child.rs",
+      "live": "let _ = child.kill();\n            let _ = child.wait();\n            return Err(BackendError::Unreachable(",
+      "dead": "drop(child);\n            return Err(BackendError::Unreachable(",
       "expect": [
         "a_timed_out_cli_is_dead_not_abandoned"
       ]
     },
     "Claude process: timeout kills": {
-      "file": "crates/itsaresume-router/src/claude_code.rs",
-      "live": ".wait_timeout(self.timeout)",
-      "dead": ".wait_timeout(self.timeout * 100)",
+      "file": "crates/itsaresume-router/src/child.rs",
+      "live": ".wait_timeout(timeout)",
+      "dead": ".wait_timeout(timeout * 100)",
       "expect": [
         "a_cli_that_does_not_answer_in_time_is_killed_and_unreachable"
       ]
@@ -294,7 +295,7 @@
       ]
     },
     "Claude process: prompt on stdin": {
-      "file": "crates/itsaresume-router/src/claude_code.rs",
+      "file": "crates/itsaresume-router/src/child.rs",
       "live": "let _ = stdin.write_all(prompt.as_bytes());",
       "dead": "let _ = stdin.write_all(&prompt.as_bytes()[..0]);",
       "expect": [
@@ -457,7 +458,7 @@
       ]
     },
     "Claude process: system prompt whole in its file": {
-      "file": "crates/itsaresume-router/src/claude_code.rs",
+      "file": "crates/itsaresume-router/src/child.rs",
       "live": ".write_all(system.as_bytes())",
       "dead": ".write_all(&system.as_bytes()[..system.len().min(64)])",
       "expect": [
@@ -465,7 +466,7 @@
       ]
     },
     "Claude process: system prompt file removed": {
-      "file": "crates/itsaresume-router/src/claude_code.rs",
+      "file": "crates/itsaresume-router/src/child.rs",
       "live": "let _ = std::fs::remove_file(&self.path);",
       "dead": "let _ = std::fs::metadata(&self.path);",
       "expect": [
@@ -474,7 +475,7 @@
       ]
     },
     "Claude process: one system prompt file per request": {
-      "file": "crates/itsaresume-router/src/claude_code.rs",
+      "file": "crates/itsaresume-router/src/child.rs",
       "live": "SYSTEM_FILES.fetch_add(1, Ordering::Relaxed)",
       "dead": "SYSTEM_FILES.load(Ordering::Relaxed)",
       "expect": [
@@ -482,7 +483,7 @@
       ]
     },
     "Claude process: system prompt file path absolute": {
-      "file": "crates/itsaresume-router/src/claude_code.rs",
+      "file": "crates/itsaresume-router/src/child.rs",
       "live": "let path = std::path::absolute(workdir.join(name)).map_err(|error| {",
       "dead": "let path = Ok::<PathBuf, std::io::Error>(workdir.join(name)).map_err(|error| {",
       "expect": [
@@ -557,7 +558,7 @@
       ]
     },
     "Claude workdir: others cannot write into it": {
-      "file": "crates/itsaresume-router/src/claude_code.rs",
+      "file": "crates/itsaresume-router/src/child.rs",
       "live": "if mode & 0o022 != 0 {",
       "dead": "if false {",
       "expect": [
@@ -566,7 +567,7 @@
       "unix_only": true
     },
     "Claude workdir: not a link": {
-      "file": "crates/itsaresume-router/src/claude_code.rs",
+      "file": "crates/itsaresume-router/src/child.rs",
       "live": "let metadata = std::fs::symlink_metadata(workdir)",
       "dead": "let metadata = std::fs::metadata(workdir)",
       "expect": [
@@ -575,7 +576,7 @@
       "unix_only": true
     },
     "Claude workdir: left 0700": {
-      "file": "crates/itsaresume-router/src/claude_code.rs",
+      "file": "crates/itsaresume-router/src/child.rs",
       "live": "if mode != 0o700 {",
       "dead": "if false {",
       "expect": [
@@ -584,7 +585,7 @@
       "unix_only": true
     },
     "System prompt file: owner only": {
-      "file": "crates/itsaresume-router/src/claude_code.rs",
+      "file": "crates/itsaresume-router/src/child.rs",
       "live": "std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);",
       "dead": "std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o644);",
       "expect": [
@@ -959,7 +960,7 @@
       ]
     },
     "System file (8.56): a name left by an earlier run is skipped": {
-      "file": "crates/itsaresume-router/src/claude_code.rs",
+      "file": "crates/itsaresume-router/src/child.rs",
       "live": "Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists && tries < 64 => {",
       "dead": "Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists && tries < 1 => {",
       "expect": [
