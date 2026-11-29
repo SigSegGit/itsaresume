@@ -69,7 +69,11 @@ consequences — before any code. Never a quiet decision.
    Anthropic's terms want. Until he sells, `ANTHROPIC_API_KEY=
    fake-key-uses-the-subscription` runs the customer route on the
    subscription (said at start, tests only). Still no credential field in
-   any backend.
+   any backend. **Nicolas, 2026-11-29:** the LinkedIn trial is free and
+   his subscription pays for it: the VM's configuration sets
+   `customer_billing = ["subscription", "free", "local"]`; back to
+   `["api"]` (with a real key) before the first sale. The code's default
+   stays the API alone.
 2. **Backends and their order**: Claude Code on Nicolas's Pro/Max plan →
    LM Studio on the XPS 15 (RTX 4070) over Tailscale → a micro-model on the
    Pi 4B or the Freebox Delta VM. The micro-model does light
