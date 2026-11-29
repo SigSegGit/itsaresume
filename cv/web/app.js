@@ -230,12 +230,16 @@ async function refreshStatus() {
       $('links-row').hidden = true;
       $('tab-stored').textContent = t('CV de {v0}', { v0: profile.name ?? t('ce candidat') });
       $('tab-sources').textContent = t('Mon propre profil');
+      // A stranger reads what to bring, the size cap, and what a low score gives.
+      $('sources-help').textContent = t('Tes fichiers, pour ce CV seulement (rien n’est conservé) : ton profil LinkedIn en PDF (Plus → Enregistrer au format PDF), ton export LinkedIn (.zip) ou ton CV actuel (.docx, .pdf), 3 Mo au plus chacun. Sous le score choisi, tu reçois l’évaluation sans CV.');
       // A person invited from LinkedIn came for their own CV: that tab first, once.
       if (service && invited && !ownTabOffered) {
         ownTabOffered = true;
         $('tab-sources').click();
       }
-      $('drop-help').textContent = t('Colle le texte d’une offre d’emploi : tu obtiens le CV de {v0} adapté à l’offre, et une évaluation honnête de l’adéquation. Une offre à la fois ; une offre déjà traitée est servie aussitôt.', { v0: profile.name ?? 'ce candidat' });
+      $('drop-help').textContent = service
+        ? t('Colle le texte d’une offre d’emploi : tu obtiens le CV adapté à l’offre (le tien avec l’onglet « Mon propre profil »), et une évaluation honnête de l’adéquation. Une offre à la fois.')
+        : t('Colle le texte d’une offre d’emploi : tu obtiens le CV de {v0} adapté à l’offre, et une évaluation honnête de l’adéquation. Une offre à la fois ; une offre déjà traitée est servie aussitôt.', { v0: profile.name ?? t('ce candidat') });
     }
     if (profile.error) setPill('status-profile', 'bad', t('Profil invalide'));
     else {
