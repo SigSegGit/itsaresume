@@ -157,6 +157,17 @@ session with no history can run it: files, the red test, the defence.
 
 ## 9. Deliberately open
 
+- **An owner's request can fall back to `anthropic-api`** (seen in the
+  2026-11-29 doc audit): `Router::journaled` filters backends by billing
+  for a customer only, so a configuration that lists an `anthropic-api`
+  backend after Claude sends the owner's request there when Claude is over
+  quota, billed per token, against decision 1. Today's VM and laptop
+  configurations decide whether it bites. A fix (owner's requests skip
+  `Billing::Api`, red test in `tests/audience.rs`, a defence in
+  `router-billing.json`) is a router step to number 8.61. Also open: the
+  request fields `audience` and `image` and `/status`'s `customer_budget`
+  came without a contract minor bump (`server::CONTRACT` is still 1.1).
+
 - **Gemini output shapes**: success and the empty-response error observed
   (CLI 0.11, key login), and a 503 "high demand" (2026-10-14, now a
   fallback); a real 429 seen on the VM 2026-10-25 (free-tier quota),

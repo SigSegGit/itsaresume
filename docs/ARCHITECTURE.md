@@ -53,15 +53,29 @@ classifier once it has been seen, with its fixture.
 
 ## Billing guards ✅
 
-No backend is billed per token, and that is enforced in code, not only
-promised (HANDOVER §1):
+The owner's own requests are not meant to be billed per token; customers'
+requests go to Anthropic's API, and the router, not the caller, decides
+which backend may serve whom (HANDOVER §1, decision 1 as amended
+2026-11-24). Enforced in code, not only promised:
 
-1. **The set of backend kinds is closed.** The configuration accepts
-   `claude-code` and `lm-studio` and rejects any other kind.
-2. **No backend has a credential field.** The LM Studio client never sends an
-   `Authorization` header, so pointing its URL at a paid OpenAI-compatible
-   service yields a 401 (`Other`, stop), not a bill.
-3. **The Claude child process never sees metered credentials.** Claude Code
+1. **The set of backend kinds is closed, and the kind sets the billing.**
+   `claude-code` (subscription), `gemini-cli` (subscription on an account
+   login, free on a free-tier key), `openai` and `groq` (free tier),
+   `lm-studio` (local), `anthropic-api` (API). Any other kind is rejected.
+2. **No backend has a credential field.** A key comes only from the
+   router's environment (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `GROQ_API_KEY`,
+   `ANTHROPIC_API_KEY`), never from a configuration file. The LM Studio
+   client never sends an `Authorization` header, so pointing its URL at a
+   paid OpenAI-compatible service yields a 401 (`Other`, stop), not a bill.
+3. **A customer's request reaches only the billings `customer_billing`
+   allows** (the API alone by default). A request is the owner's unless it
+   says `"audience": "customer"`; naming a backend is no way around (403
+   `not_allowed`), and a day's ceiling (`customer_daily_tokens`,
+   `customer_daily_requests`) answers 429 `over_budget` past it. The owner's
+   requests are not filtered by billing: a configuration that lists an
+   `anthropic-api` backend lets an owner's request fall back to it (open,
+   HANDOVER §9).
+4. **The Claude child process never sees metered credentials.** Claude Code
    prefers `ANTHROPIC_API_KEY` over the subscription when it is set (observed:
    `apiKeySource: "ANTHROPIC_API_KEY"`). The backend removes it, and the other
    variables that switch the CLI to a metered provider or another
@@ -69,7 +83,7 @@ promised (HANDOVER §1):
    environment; and it passes `--setting-sources ""`, so no user or project
    settings file can set them back through an `env` block (observed on
    2.1.162: the empty list is accepted and OAuth still answers).
-4. **Tripwire on the CLI's own report, latched.** The CLI's first message
+5. **Tripwire on the CLI's own report, latched.** The CLI's first message
    states its billing source (`apiKeySource`). Anything but `"none"`
    (subscription) is an `Other` error and the answer is discarded. The call
    may already have been billed: the tripwire then **latches**, in memory and
@@ -77,9 +91,9 @@ promised (HANDOVER §1):
    later request, nor a restarted server, starts claude again until the owner
    fixes the billing source and deletes the file. Scope: it sees API-key
    sources only; a paid gateway set through `ANTHROPIC_BASE_URL` or an auth
-   token, or Bedrock/Vertex routing, is not reported there — guards 3 keep
+   token, or Bedrock/Vertex routing, is not reported there — guard 4 keeps
    those variables and settings away instead.
-5. **`--bare` is never used**: it forces API-key authentication.
+6. **`--bare` is never used**: it forces API-key authentication.
 
 ## Claude Code backend ✅
 
@@ -121,7 +135,7 @@ asks for it, so the tool now stops the request like any other. Either way a
 schema answer that is not JSON is `Other`.
 
 Output classification (observed shapes in
-`crates/itsaresume-router/tests/fixtures/claude/`, HANDOVER §4):
+`crates/itsaresume-router/tests/fixtures/claude/`, HANDOVER-ARCHIVE §4):
 
 | Condition | Kind |
 |---|---|
@@ -205,10 +219,13 @@ usage error, 3 stopped (`Other`), 4 exhausted.
 | same, a backend returned `Other` | 502 `{"error": {"kind": "stopped", "backend", "message"}}` |
 | same, every backend failed with a fallback kind | 503 `{"error": {"kind": "exhausted", "attempts"}}` |
 | malformed body | 400 |
+| a customer's request no allowed backend may serve | 403 `{"error": {"kind": "not_allowed"}}` |
+| a customer's request past the day's ceiling | 429 `{"error": {"kind": "over_budget"}}` |
+| `GET /status` | 200 `{"backends", "customer_budget"}` (next section) |
 | `GET /healthz` | 200 `{"status": "ok"}` |
 
 Every answer, refusals and `/healthz` included, also carries
-`"contract": "1.0"` (next section).
+`"contract"`, the version in `server::CONTRACT` (next section).
 
 There is no authentication: whoever reaches the port spends Nicolas's plan.
 It binds to `127.0.0.1` unless told otherwise, and the compose file publishes
@@ -227,17 +244,20 @@ These fields, and only these, make the contract:
 | request | `backend` | string | try this configured backend alone (8.22) |
 | request | `schema` | JSON Schema object | ask for structured output (8.24) |
 | request | `kind` | `"generate"` (default) or `"classify"` | which backends may take it (8.34) |
+| request | `image` | `{media_type, base64}`, `image/png`, `jpeg`, `webp` or `gif` | an image for a backend that reads images (else `no_vision`) |
+| request | `audience` | `"owner"` (default) or `"customer"` | whose request: a customer's reaches only `customer_billing` (2026-11-24) |
 | every answer | `contract` | `"MAJOR.MINOR"` | the contract the router speaks |
 | 200 | `text` | string | the answer |
 | 200 | `backend` | string | the backend that answered |
 | 200 | `attempts` | array of `{backend, kind, message}` | the backends that failed first |
 | 200 | `usage` | `{input, output, cache_read, cache_creation}`, optional | tokens, when the backend reported them (8.39) |
-| refusal | `error.kind` | string | `stopped`, `exhausted`, `unserved`, `bad_request`, `too_large`, `busy`, … |
+| refusal | `error.kind` | string | `stopped`, `exhausted`, `unserved`, `no_vision`, `not_allowed`, `over_budget`, `bad_request`, `too_large`, `busy`, … |
 | refusal | `error.message` | string | why, for a human |
 | refusal | `error.backend` | string, `stopped` only | the backend that stopped it |
 | refusal | `error.attempts` | array, `stopped`/`exhausted`/`unserved` | as on 200 |
 | any | `journal_error` | string, optional | the answer stands, its journal line was not written |
 | `GET /status` (1.1) | `backends` | array of `{name, kind, state, reason?, loaded?, since?, usage?}` | each backend in the router's order, nothing spent (8.43): `state` is `up`, `down`, `limited` (a quota), `stopped` (another error) or `unknown`; from the backend's probe (LM Studio: `/v1/models` and `/api/v0/models`, 3 s) when it has one, else from its last answer, `since` in Unix seconds; `loaded` says whether the local model is in memory (false: it loads at the first request); `usage` is the last answer's rate-limit `status` (`allowed`, `allowed_warning`), 8.44 |
+| `GET /status` | `customer_budget` | `{day, tokens, requests, tokens_limit, requests_limit}` | customers' spend today against the day's ceilings (2026-11-24) |
 
 A new optional field bumps the minor; removing, renaming or changing the
 meaning of a field bumps the major. `tests/server.rs` holds the answer to
@@ -281,9 +301,12 @@ crates/itsaresume-router/
   src/claude_code.rs    classify(), ClaudeCodeBackend, METERED_ENV
   src/bin/itsaresume-fake-claude.rs   test double of the claude CLI
   src/lm_studio.rs      LmStudioBackend (HTTP, no credential field)
+  src/openai.rs         OpenAiBackend: openai, groq, anthropic-api (key from the environment)
+  src/gemini_cli.rs     GeminiCliBackend (the gemini CLI)
+  src/stats.rs          itsaresume stats: the journal summed up
   src/config.rs         TOML configuration, closed kinds, no credentials
   src/server.rs         HTTP endpoint (tiny_http, thread per request)
-  src/main.rs           the itsaresume binary: complete, serve
+  src/main.rs           the itsaresume binary: complete, serve, stats
   tests/fixtures/claude CLI outputs, observed and synthetic
 scripts/
   sabotage.py           break a behaviour, see its tests go red, restore
