@@ -9,7 +9,7 @@ import { request } from 'node:http';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApp, MAX_BODY, MAX_OFFERS, SOURCE_URL } from '../src/server.js';
+import { createApp, MAX_BODY, MAX_OFFERS, MAX_SOURCE_BYTES, SOURCE_URL } from '../src/server.js';
 import { looksLikeOffer } from '../src/intake.js';
 import { jobView } from '../src/view.js';
 
@@ -1397,6 +1397,23 @@ test('without service mode a visitor cannot bring a profile', async (t) => {
   const visitor = await app.visit();
   const sources = [{ name: 'cv.txt', data: Buffer.from('Sam Doe, SRE').toString('base64') }];
   assert.equal((await visitor.post('/api/jobs', { offers: [{ title: 'SRE', text: PUBLIC_OFFER('Senior SRE') }], sources })).status, 403);
+});
+
+// A designed CV or a LinkedIn export zip often weighs more than the 256 KB
+// of an ordinary request: an invited stranger's first try must not end on
+// "request larger than 262144 bytes". Each file has its own cap.
+test('a visitor’s own profile files may weigh up to MAX_SOURCE_BYTES each (service mode)', async (t) => {
+  const app = await startPublic(t, { service: true });
+  const visitor = await app.visit();
+  const offers = [{ title: 'SRE', text: PUBLIC_OFFER('Senior SRE') }];
+  const file = (name, bytes) => ({ name, data: Buffer.alloc(bytes, 'a').toString('base64') });
+  const heavy = await visitor.post('/api/jobs', { offers, sources: [file('cv.pdf', 900 * 1024)] });
+  assert.equal(heavy.status, 202, heavy.text);
+  const over = await visitor.post('/api/jobs', { offers, sources: [file('cv.pdf', MAX_SOURCE_BYTES + 3)] });
+  assert.equal(over.status, 400, over.text);
+  // Without service mode the ordinary cap holds: nothing big is read for nothing.
+  const plain = await startPublic(t);
+  assert.equal((await (await plain.visit()).post('/api/jobs', { offers, sources: [file('cv.pdf', 900 * 1024)] })).status, 413);
 });
 
 // 2026-11-24: people met on LinkedIn get their own CV from the public page,
