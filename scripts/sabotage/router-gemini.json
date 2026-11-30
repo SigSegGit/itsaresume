@@ -17,6 +17,8 @@
     "claude_process",
     "--test",
     "cli",
+    "--test",
+    "check_backoff",
     "--no-fail-fast"
   ],
   "files": [
@@ -267,6 +269,30 @@
       "dead": "            self.overload_retry_secs.unwrap_or(0),",
       "expect": [
         "the_overload_pause_is_fifteen_seconds_unless_set"
+      ]
+    },
+    "Check: quota answers in a row space the checks out": {
+      "file": "crates/itsaresume-router/src/router.rs",
+      "live": "< backed_off(period_of(name), s.quota_strikes).as_secs()",
+      "dead": "< period_of(name).as_secs()",
+      "expect": [
+        "a_backend_that_keeps_answering_quota_exceeded_is_checked_less_and_less_often"
+      ]
+    },
+    "Check: the quota backoff has a ceiling": {
+      "file": "crates/itsaresume-router/src/router.rs",
+      "live": ".min(QUOTA_BACKOFF_MAX);",
+      "dead": ";",
+      "expect": [
+        "the_quota_backoff_stops_at_sixteen_periods"
+      ]
+    },
+    "Check: any other answer ends the quota backoff": {
+      "file": "crates/itsaresume-router/src/router.rs",
+      "live": "_ => 0,",
+      "dead": "_ => seen.get(backend).map_or(0, |before| before.quota_strikes),",
+      "expect": [
+        "an_answer_after_quota_errors_brings_the_ordinary_period_back"
       ]
     }
   }
