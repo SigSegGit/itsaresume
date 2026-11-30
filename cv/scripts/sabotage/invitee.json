@@ -1,0 +1,159 @@
+{
+  "surface": "public",
+  "command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "test/invitee-page.test.js"
+  ],
+  "files": [
+    "web/app.js",
+    "web/i18n.js",
+    "web/index.html",
+    "test/invitee-page.test.js",
+    "test/fixtures/page.js"
+  ],
+  "defences": {
+    "Invitee: the sample shows the stored profile, never a refusal": {
+      "file": "web/app.js",
+      "live": "if (candidate) {\n      tab(false);",
+      "dead": "if (false) {\n      tab(false);",
+      "expect": ["invitee: the sample button shows the demo on the stored profile, never a refusal for a missing file"]
+    },
+    "Public: the model menu out of sight": {
+      "file": "web/app.js",
+      "live": "$('model-row').hidden = true;",
+      "dead": "$('model-row').hidden = false;",
+      "expect": ["public: the model menu never shown; nothing can answer, one plain sentence"]
+    },
+    "Public: nothing can answer, one plain sentence": {
+      "file": "web/app.js",
+      "live": "$('service-note').hidden = ready || local;",
+      "dead": "$('service-note').hidden = true;",
+      "expect": ["public: the model menu never shown; nothing can answer, one plain sentence"]
+    },
+    "Public: the data line where the profile is given": {
+      "file": "web/app.js",
+      "live": "$('sources-privacy').hidden = false;",
+      "dead": "$('sources-privacy').hidden = true;",
+      "expect": ["public: where the visitor gives their profile, a short factual data line links the privacy notice"]
+    },
+    "Public: the footer links the notice and speaks to the visitor": {
+      "file": "web/app.js",
+      "live": "$('foot-profile').replaceChildren(t(",
+      "dead": "[].concat(t(",
+      "expect": [
+        "public: where the visitor gives their profile, a short factual data line links the privacy notice",
+        "public: the footer speaks to the visitor, with no owner vocabulary"
+      ]
+    },
+    "Invitee: the candidate pitch": {
+      "file": "web/app.js",
+      "live": "$('pitch-candidate').hidden = !candidate;",
+      "dead": "$('pitch-candidate').hidden = true;",
+      "expect": ["invitee: a candidate pitch, the recruiter one and the owner pill out of sight"]
+    },
+    "Invitee: no owner pill": {
+      "file": "web/app.js",
+      "live": "$('status-profile').hidden = candidate;",
+      "dead": "$('status-profile').hidden = false;",
+      "expect": ["invitee: a candidate pitch, the recruiter one and the owner pill out of sight"]
+    },
+    "Invitee: the runs left": {
+      "file": "web/app.js",
+      "live": "$('invite-left').hidden = false;",
+      "dead": "$('invite-left').hidden = true;",
+      "expect": ["invitee: the runs left, and a dead invitation link said at once"]
+    },
+    "Invitee: a dead invitation link said at once": {
+      "file": "web/app.js",
+      "live": "$('invite-note').hidden = invite !== 'invalid';",
+      "dead": "$('invite-note').hidden = true;",
+      "expect": ["invitee: the runs left, and a dead invitation link said at once"]
+    },
+    "Public: reading the profile is a step": {
+      "file": "web/app.js",
+      "live": "['sources', t('Lecture de ton profil')],",
+      "dead": "",
+      "expect": ["public: reading the profile, a step of its own, and the wait said"]
+    },
+    "Public: the wait is said": {
+      "file": "web/app.js",
+      "live": "if (!local && (job.status === 'queued'",
+      "dead": "if (false && (job.status === 'queued'",
+      "expect": ["public: reading the profile, a step of its own, and the wait said"]
+    },
+    "Public: the 30-minute deletion is said": {
+      "file": "web/app.js",
+      "live": "if (job.status === 'done' && job.service) children.push(",
+      "dead": "if (false) children.push(",
+      "expect": ["public: a visitor CV says when it goes, and once expired offers no dead download"]
+    },
+    "Public: the page watches a visitor CV until it expires": {
+      "file": "web/app.js",
+      "live": "if (!active && !jobs.some((job) => job.service && job.status === 'done')) break;",
+      "dead": "if (!active) break;",
+      "expect": ["public: a visitor CV says when it goes, and once expired offers no dead download"]
+    },
+    "Public: an expired CV offers no download": {
+      "file": "web/app.js",
+      "live": "if (expired) details.delete(job.id);",
+      "dead": "if (false) details.delete(job.id);",
+      "expect": ["public: a visitor CV says when it goes, and once expired offers no dead download"]
+    },
+    "Public: the expired status in words": {
+      "file": "web/app.js",
+      "live": "expired: ['warn', t('expiré",
+      "dead": "gone: ['warn', t('expiré",
+      "expect": ["public: a visitor CV says when it goes, and once expired offers no dead download"]
+    },
+    "Public: a failure says what next": {
+      "file": "web/app.js",
+      "live": "text: local ? job.error ?? t('échec') : failureText(job)",
+      "dead": "text: job.error ?? t('échec')",
+      "expect": ["public: a failed run says whose fault and what next; the owner keeps the raw error"]
+    },
+    "Public: no threshold to understand": {
+      "file": "web/app.js",
+      "live": "$('threshold-row').hidden = true;",
+      "dead": "$('threshold-row').hidden = false;",
+      "expect": ["public: no score threshold to understand, a CV always made (threshold 0)"]
+    },
+    "Public: always a CV (threshold 0)": {
+      "file": "web/app.js",
+      "live": "threshold: local ? Number($('threshold').value) : 0",
+      "dead": "threshold: Number($('threshold').value)",
+      "expect": ["public: no score threshold to understand, a CV always made (threshold 0)"]
+    },
+    "Public: no file says what to add": {
+      "file": "web/app.js",
+      "live": ": t('Ajoute ton CV ou le PDF de ton profil LinkedIn, puis Générer.'));",
+      "dead": ": t('ajoute au moins un fichier de ton profil'));",
+      "expect": ["public: generating with no file says what to add, in plain words"]
+    },
+    "Web: the server's message in the page's language": {
+      "file": "web/app.js",
+      "live": "data.error ? serverText(data.error) : httpText(response.status)",
+      "dead": "data.error ?? httpText(response.status)",
+      "expect": ["the server’s messages are shown in the page’s language, never a bare HTTP code"]
+    },
+    "Web: never a bare HTTP code": {
+      "file": "web/app.js",
+      "live": "if (status === 413) return t(",
+      "dead": "if (false) return t(",
+      "expect": ["the server’s messages are shown in the page’s language, never a bare HTTP code"]
+    },
+    "Web: the status error through t()": {
+      "file": "web/app.js",
+      "live": "t('Statut indisponible : {v0}', { v0: error.message })",
+      "dead": "`Statut indisponible : ${error.message}`",
+      "expect": ["every French text of the page script goes through t()"]
+    },
+    "Public: a result says how long, not which backend": {
+      "file": "web/app.js",
+      "live": "text: !local ? t('Généré en {v0}.'",
+      "dead": "text: false ? t('Généré en {v0}.'",
+      "expect": ["public: a result says how long it took, never the backend, the VM or the attempts; the owner keeps all"]
+    }
+  }
+}
