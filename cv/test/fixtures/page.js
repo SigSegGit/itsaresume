@@ -56,6 +56,11 @@ class FakeElement extends FakeNode {
     this.childNodes = value === null || value === undefined || value === '' ? [] : [new FakeText(String(value))];
   }
 
+  /** A select's options: its option children. */
+  get options() {
+    return this.childNodes.filter((node) => node.tagName === 'OPTION');
+  }
+
   append(...nodes) {
     this.childNodes.push(...nodes.map(toNode));
   }
@@ -128,7 +133,7 @@ export function loadPage(server, { token = 't'.repeat(48) } = {}) {
     const { status = 200, body = {} } = await server(path, init);
     return { ok: status >= 200 && status < 300, status, json: async () => JSON.parse(JSON.stringify(body)) };
   };
-  const context = createContext({ document, Node: FakeNode, fetch, console, setTimeout: (fn, ms) => { delays.push(ms); timers.push(fn); }, clearTimeout: () => {} });
+  const context = createContext({ document, Node: FakeNode, fetch, console, btoa, setTimeout: (fn, ms) => { delays.push(ms); timers.push(fn); }, clearTimeout: () => {} });
   // 6.7: i18n.js first, as in the page (no browser language: French).
   runInContext(I18N, context, { filename: 'web/i18n.js' });
   runInContext(`'use strict';\n${SOURCE}`, context, { filename: 'web/app.js' });
