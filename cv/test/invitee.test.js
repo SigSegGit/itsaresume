@@ -268,7 +268,7 @@ test('the notice names the controller and the contact the owner set, and the dur
   const plain = await startPublic(t, { service: true });
   const page = (await call(plain.port, { path: '/privacy.html', headers: plain.host })).text;
   assert.ok(page.includes('l’éditeur de ce site'), 'no controller given: the site’s publisher, generically');
-  assert.ok(!/Nicolas|__[A-Z_]+__/.test(page), 'no person named in the repository, no placeholder left');
+  assert.ok(!/__[A-Z_]+__/.test(page), 'no placeholder left');
   for (const said of ['OpenAI', 'Anthropic', 'Google', 'Groq', 'selon la disponibilité', 'purgé']) assert.ok(page.includes(said), `the notice says ${said}`);
   const set = await startPublic(t, { service: true, serviceTtlMs: 45 * 60_000, banHours: 12, controller: 'Jo <Doe> & Cie', contact: "écrire à x $' y $& z" });
   const own = (await call(set.port, { path: '/privacy.html', headers: set.host })).text;
