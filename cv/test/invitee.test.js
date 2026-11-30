@@ -253,7 +253,8 @@ test('a run keeps none of the visitor’s files once over, and after expiry the 
   await finished(guest, bad.id, 'failed');
   assert.equal(app.jobs.get(bad.id).sources, undefined, 'a failed run keeps no file either');
   await finished(guest, job.id, 'expired');
-  await new Promise((resolve) => setTimeout(resolve, 200));
+  // The failed run ended after the first: its time to live runs a little later.
+  for (let i = 0; i < 200 && app.jobs.get(bad.id).text !== undefined; i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
   for (const id of [job.id, bad.id]) {
     const kept = app.jobs.get(id);
     assert.equal(kept.text, undefined, 'the offer goes with the CV');
