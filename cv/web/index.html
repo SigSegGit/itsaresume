@@ -41,7 +41,7 @@
 
   <section class="pitch card" id="pitch" hidden aria-labelledby="pitch-title">
     <div id="pitch-candidate" hidden>
-      <h2 id="pitch-candidate-title" data-i18n>Ton CV d’une page, adapté à une offre, sans rien inventer. 3 CV offerts, environ 2 minutes chacun.</h2>
+      <h2 id="pitch-candidate-title"><span data-i18n>Ton CV d’une page, adapté à une offre, sans rien inventer.</span> <span id="pitch-quota" data-i18n>Environ 2 minutes par CV.</span></h2>
       <ol class="pitch-points">
         <li data-i18n>Ton CV actuel ou le PDF de ton profil LinkedIn.</li>
         <li data-i18n>Le texte de l’offre qui t’intéresse.</li>
@@ -74,7 +74,7 @@
       <div id="sources-panel" hidden>
         <p class="meta" id="sources-help" data-i18n>Fichiers du candidat pour ce run seulement (rien n’est conservé) : export LinkedIn (.zip ou ses .csv), JSON Resume, ancien CV (.docx, .pdf), profil rédigé par une IA (.txt, .md).</p>
         <input type="file" id="source-files" multiple accept=".zip,.csv,.json,.docx,.pdf,.txt,.md">
-        <p class="meta" id="sources-privacy" hidden><span data-i18n>Ton fichier est lu puis effacé ; le CV généré est supprimé au bout de 30 min. Le temps du calcul, l’offre et ton profil sont transmis à un fournisseur d’IA (Anthropic en principe, sinon un autre, listé dans la notice).</span> <a href="/privacy.html" data-i18n>Données personnelles</a></p>
+        <p class="meta" id="sources-privacy" hidden><span data-i18n>Ton fichier est lu puis effacé ; le CV généré est supprimé peu après. Le temps du calcul, l’offre et ton profil sont transmis à un fournisseur d’IA (Anthropic en principe, sinon un autre, listé dans la notice).</span> <a href="/privacy.html" data-i18n>Données personnelles</a></p>
         <div id="links-row">
           <label for="source-links" data-i18n>Liens (un par ligne)</label>
           <textarea id="source-links" rows="2" placeholder="https://…"></textarea>

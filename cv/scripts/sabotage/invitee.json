@@ -11,7 +11,8 @@
     "web/i18n.js",
     "web/index.html",
     "test/invitee-page.test.js",
-    "test/fixtures/page.js"
+    "test/fixtures/page.js",
+    "src/invitee.js"
   ],
   "defences": {
     "Invitee: the sample shows the stored profile, never a refusal": {
@@ -40,8 +41,8 @@
     },
     "Public: the footer links the notice and speaks to the visitor": {
       "file": "web/app.js",
-      "live": "$('foot-profile').replaceChildren(t(",
-      "dead": "[].concat(t(",
+      "live": "$('foot-profile').replaceChildren(candidate ? t(",
+      "dead": "[].concat(candidate ? t(",
       "expect": [
         "public: where the visitor gives their profile, a short factual data line links the privacy notice",
         "public: the footer speaks to the visitor, with no owner vocabulary"
@@ -83,7 +84,7 @@
       "dead": "if (false && (job.status === 'queued'",
       "expect": ["public: reading the profile, a step of its own, and the wait said"]
     },
-    "Public: the 30-minute deletion is said": {
+    "Public: the deletion is said": {
       "file": "web/app.js",
       "live": "if (job.status === 'done' && job.service) children.push(",
       "dead": "if (false) children.push(",
@@ -133,7 +134,7 @@
     },
     "Web: the server's message in the page's language": {
       "file": "web/app.js",
-      "live": "data.error ? serverText(data.error) : httpText(response.status)",
+      "live": "data.error ? serverMessage(data.error) : httpText(response.status)",
       "dead": "data.error ?? httpText(response.status)",
       "expect": ["the server’s messages are shown in the page’s language, never a bare HTTP code"]
     },
@@ -148,6 +149,66 @@
       "live": "t('Statut indisponible : {v0}', { v0: error.message })",
       "dead": "`Statut indisponible : ${error.message}`",
       "expect": ["every French text of the page script goes through t()"]
+    },
+    "Public: a failure reads the server's category": {
+      "file": "web/app.js",
+      "live": "const kind = job.failure?.kind ?? job.error_kind ?? job.error;",
+      "dead": "const kind = job.error_kind ?? job.error;",
+      "expect": ["public: a failed run says whose fault and what next; the owner keeps the raw error"]
+    },
+    "Public: a refunded failure says the free CV is not counted": {
+      "file": "web/app.js",
+      "live": "return job.failure?.refunded ? `${text} ${t('Ce CV offert n’est pas décompté.')}` : text;",
+      "dead": "return text;",
+      "expect": ["public: a failed run says whose fault and what next; the owner keeps the raw error"]
+    },
+    "Public: the wait from the server's estimate": {
+      "file": "web/app.js",
+      "live": "const wait = waitSeconds ? t(",
+      "dead": "const wait = false ? t(",
+      "expect": ["public: reading the profile, a step of its own, and the wait said"]
+    },
+    "Public: the waking model's wait when no run was measured": {
+      "file": "web/app.js",
+      "live": "waitSeconds = Number.isFinite(eta) && eta > 0 ? eta : Number.isFinite(wake) && wake > 0 ? wake : null;",
+      "dead": "waitSeconds = Number.isFinite(eta) && eta > 0 ? eta : null;",
+      "expect": ["public: reading the profile, a step of its own, and the wait said"]
+    },
+    "Invitee: the pitch counts the invitation's CVs": {
+      "file": "web/app.js",
+      "live": "if (Number.isInteger(quota)) $('pitch-quota').textContent",
+      "dead": "if (false) $('pitch-quota').textContent",
+      "expect": ["invitee: the runs left, and a dead invitation link said at once"]
+    },
+    "Public: no time to live written in the page": {
+      "file": "web/app.js",
+      "live": "if (!Number.isFinite(at)) return t('Télécharge-le maintenant : il sera effacé sous peu pour ta confidentialité.');",
+      "dead": "if (!Number.isFinite(at)) return t('Télécharge-le maintenant : il est effacé dans 30 min.');",
+      "expect": ["public: a visitor CV says when it goes, and once expired offers no dead download"]
+    },
+    "Public: a recruiter reads the candidate's profile, not his own": {
+      "file": "web/app.js",
+      "live": "candidate ? t('Chaque ligne du CV vient de ton profil, rien n’est inventé') : t('Chaque ligne du CV vient du profil du candidat, rien n’est inventé')",
+      "dead": "t('Chaque ligne du CV vient de ton profil, rien n’est inventé')",
+      "expect": ["public: the footer speaks to the visitor, with no owner vocabulary"]
+    },
+    "Invitee: a dead link names the channel, never a first name": {
+      "file": "web/app.js",
+      "live": "t('Ce lien d’invitation n’est plus valable : pour en avoir un nouveau, réponds au message LinkedIn qui t’a envoyé le lien.')",
+      "dead": "t('Ce lien d’invitation n’est plus valable : demande-en un nouveau à {v0} sur LinkedIn.', { v0: profile.name?.split(/\\s+/)[0] || t('ce candidat') })",
+      "expect": ["invitee: the runs left, and a dead invitation link said at once"]
+    },
+    "Web: the public server's refusals with a number, by their pattern": {
+      "file": "web/app.js",
+      "live": "if (match) return t(key, { v0: match[1], v1: match[2] });",
+      "dead": "if (false) return t(key, { v0: match[1], v1: match[2] });",
+      "expect": ["the English page shows in English every refusal the public server writes in French"]
+    },
+    "Web: the public server's fixed refusals in English": {
+      "file": "web/i18n.js",
+      "live": "\"Session expirée : recharge la page.\": \"Session expired: reload the page.\",",
+      "dead": "",
+      "expect": ["the English page shows in English every refusal the public server writes in French"]
     },
     "Public: a result says how long, not which backend": {
       "file": "web/app.js",

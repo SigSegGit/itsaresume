@@ -29,6 +29,24 @@ const NOTE_PATTERNS = [
   [/^limite d’usage atteinte à (.+)$/, 'limite d’usage atteinte à {at}'], // i18n: key
   [/^limite atteinte à (.+), peut-être levée$/, 'limite atteinte à {at}, peut-être levée'], // i18n: key
 ];
+// 2026-11-30: the public server's French refusals with a number in them, read
+// through their pattern (the English page translates them too).
+const SERVER_PATTERNS = [
+  [/^Colle le texte de l’offre \((.+) caractères au plus\)\.$/, 'Colle le texte de l’offre ({v0} caractères au plus).'], // i18n: key
+  [/^Tes (\d+) CV offerts sont utilisés\. Pour en avoir d’autres, réponds au message LinkedIn qui t’a envoyé le lien\.$/, 'Tes {v0} CV offerts sont utilisés. Pour en avoir d’autres, réponds au message LinkedIn qui t’a envoyé le lien.'], // i18n: key
+  [/^CV supprimé au bout de (\d+) min pour ta confidentialité : relance la génération \(sans décompter de crédit\)\.$/, 'CV supprimé au bout de {v0} min pour ta confidentialité : relance la génération (sans décompter de crédit).'], // i18n: key
+  [/^Ce texte ne ressemble pas à une offre d’emploi \(entre (\d+) et (\d+) caractères\) : colle le texte d’une offre\.$/, 'Ce texte ne ressemble pas à une offre d’emploi (entre {v0} et {v1} caractères) : colle le texte d’une offre.'], // i18n: key
+  [/^Trop de demandes : accès suspendu pour (\d+) h\.$/, 'Trop de demandes : accès suspendu pour {v0} h.'], // i18n: key
+  [/^Au plus (\d+) CV par heure et par visiteur : réessaie plus tard\.$/, 'Au plus {v0} CV par heure et par visiteur : réessaie plus tard.'], // i18n: key
+  [/^Le plafond de (\d+) CV par jour est atteint aujourd’hui : réessaie demain\.$/, 'Le plafond de {v0} CV par jour est atteint aujourd’hui : réessaie demain.'], // i18n: key
+];
+function serverMessage(message) {
+  for (const [pattern, key] of SERVER_PATTERNS) {
+    const match = pattern.exec(message);
+    if (match) return t(key, { v0: match[1], v1: match[2] });
+  }
+  return serverText(message);
+}
 function noteText(note) {
   for (const [pattern, key] of NOTE_PATTERNS) {
     const match = pattern.exec(note);
@@ -62,7 +80,7 @@ async function api(path, body) {
   const response = await fetch(path, { ...options, credentials: 'same-origin' });
   const data = await response.json().catch(() => ({}));
   // 2026-11-30: the server's message in the page's language, never a bare HTTP code.
-  if (!response.ok) throw new Error(data.error ? serverText(data.error) : httpText(response.status));
+  if (!response.ok) throw new Error(data.error ? serverMessage(data.error) : httpText(response.status));
   return data;
 }
 
@@ -227,9 +245,12 @@ async function showFeedback() {
 }
 
 let ownTabOffered = false;
+// 2026-11-30: the server's estimate of a visitor's wait (eta_s, else wait_s), in seconds; null when unknown.
+let waitSeconds = null;
 async function refreshStatus() {
   try {
-    const { profile, profiles, router, models, layout, public: open, styles, service, invited, customer_budget: budget, can_generate: canGenerate, invite, invite_left: left, invite_quota: quota } = await api('/api/status');
+    const { profile, profiles, router, models, layout, public: open, styles, service, invited, customer_budget: budget, can_generate: canGenerate, invite, invite_left: left, invite_quota: quota, eta_s: eta, wait_s: wake } = await api('/api/status');
+    waitSeconds = Number.isFinite(eta) && eta > 0 ? eta : Number.isFinite(wake) && wake > 0 ? wake : null;
     // 4.12: the CV's template and palette, the default selected.
     if (styles) {
       const fill = (id, names, chosen) => $(id).replaceChildren(...names.map((name) => h('option', { value: name, text: STYLE_LABELS[name] ?? name, ...(name === chosen ? { selected: true } : {}) })));
@@ -260,15 +281,18 @@ async function refreshStatus() {
       $('model-row').hidden = true;
       $('status-profile').hidden = candidate;
       if (canGenerate !== undefined) setReady(canGenerate !== false);
+      // The count is the invitation's (--per-invite), never written in the page.
+      if (Number.isInteger(quota)) $('pitch-quota').textContent = t('{v0} CV offerts, environ 2 minutes chacun.', { v0: quota });
       if (Number.isInteger(left) && Number.isInteger(quota)) {
         $('invite-left').textContent = t('{v0} CV offerts · {v1} restants', { v0: quota, v1: left });
         $('invite-left').hidden = false;
       }
       $('invite-note').hidden = invite !== 'invalid';
-      $('invite-note').textContent = invite === 'invalid' ? t('Ce lien d’invitation n’est plus valable : demande-en un nouveau à {v0} sur LinkedIn.', { v0: profile.name?.split(/\s+/)[0] || t('ce candidat') }) : '';
+      $('invite-note').textContent = invite === 'invalid' ? t('Ce lien d’invitation n’est plus valable : pour en avoir un nouveau, réponds au message LinkedIn qui t’a envoyé le lien.') : '';
       $('sources-privacy').hidden = false;
       $('threshold-row').hidden = true;
-      $('foot-profile').replaceChildren(t('Chaque ligne du CV vient de ton profil, rien n’est inventé'), ' · ', h('a', { href: '/privacy.html', text: t('Données personnelles') }));
+      // A recruiter reads the owner's CV: the candidate's profile; an invitee, their own.
+      $('foot-profile').replaceChildren(candidate ? t('Chaque ligne du CV vient de ton profil, rien n’est inventé') : t('Chaque ligne du CV vient du profil du candidat, rien n’est inventé'), ' · ', h('a', { href: '/privacy.html', text: t('Données personnelles') }));
       $('split').hidden = true;
       $('add').hidden = true;
       $('status-router').hidden = true;
@@ -670,19 +694,23 @@ function resultOf(job, detail) {
   ];
 }
 
-/* 2026-11-30: a visitor's failed run says whose fault and what next (the server's public category). */
+/* 2026-11-30: a visitor's failed run says whose fault and what next: the
+   server's public category (failure.kind, src/view.js), and whether its free
+   CV came back (failure.refunded: any failed counted run, not only 'service'). */
 function failureText(job) {
-  const kind = job.error_kind ?? job.error;
-  if (kind === 'service') return job.service ? t('Service IA indisponible, ton CV offert n’est pas décompté : réessaie dans 5 min.') : t('Service IA indisponible : réessaie dans 5 min.');
-  if (kind === 'source') return t('Ton fichier n’a pas pu être lu : essaie le PDF LinkedIn (Plus → Enregistrer au format PDF).');
-  if (kind === 'offer') return t('L’offre n’a pas pu être lue : colle le texte complet de l’annonce, puis relance.');
-  return t('La génération a échoué : réessaie dans quelques minutes. Si cela se reproduit, essaie le PDF de ton profil LinkedIn.');
+  const kind = job.failure?.kind ?? job.error_kind ?? job.error;
+  const text = {
+    service: t('Service IA indisponible : réessaie dans 5 min.'),
+    source: t('Ton fichier n’a pas pu être lu : essaie le PDF LinkedIn (Plus → Enregistrer au format PDF).'),
+    offer: t('L’offre n’a pas pu être lue : colle le texte complet de l’annonce, puis relance.'),
+  }[kind] ?? t('La génération a échoué : réessaie dans quelques minutes. Si cela se reproduit, essaie le PDF de ton profil LinkedIn.');
+  return job.failure?.refunded ? `${text} ${t('Ce CV offert n’est pas décompté.')}` : text;
 }
 
-/** When a visitor's CV goes (the server's expires_at, else its 30 min). */
+/** When a visitor's CV goes (the server's expires_at; its time to live is the server's, never written here). */
 function deletionNotice(job) {
   const at = Date.parse(job.expires_at ?? '');
-  if (!Number.isFinite(at)) return t('Télécharge-le maintenant : il est effacé dans 30 min.');
+  if (!Number.isFinite(at)) return t('Télécharge-le maintenant : il sera effacé sous peu pour ta confidentialité.');
   return t('Télécharge-le maintenant : il est effacé à {v0}.', { v0: new Date(at).toTimeString().slice(0, 5) });
 }
 
@@ -712,9 +740,12 @@ function renderJob(job) {
   rename.addEventListener('click', () => renameJob(job));
   const children = [h('div', { class: 'job-head' }, h('h3', { text: job.title }), rename, h('span', { class: `chip ${status[0]}`, text: status[1] + elapsed }))];
   if (job.status !== 'done' && !expired) children.push(stepsOf(job));
-  if (!local && (job.status === 'queued' || job.status === 'running')) children.push(h('p', { class: 'help', text: t('Compte 1 à 3 minutes ; tu peux laisser l’onglet ouvert.') }));
+  if (!local && (job.status === 'queued' || job.status === 'running')) {
+    const wait = waitSeconds ? t('Compte environ {v0} min ; tu peux laisser l’onglet ouvert.', { v0: Math.max(1, Math.ceil(waitSeconds / 60)) }) : t('Compte 1 à 3 minutes ; tu peux laisser l’onglet ouvert.');
+    children.push(h('p', { class: 'help', text: wait }));
+  }
   if (job.status === 'failed') children.push(h('p', { class: 'error', text: local ? job.error ?? t('échec') : failureText(job) }));
-  if (expired) children.push(h('p', { class: 'help', text: t('Ce CV a été supprimé au bout de 30 min pour ta confidentialité : relance la génération pour en refaire un.') }));
+  if (expired) children.push(h('p', { class: 'help', text: t('Ce CV a été supprimé pour ta confidentialité : relance la génération pour en refaire un.') }));
   if (job.status === 'done' && job.service) children.push(h('p', { class: 'gaps', text: deletionNotice(job) }));
   const detail = details.get(job.id);
   if (detail) children.push(...resultOf(job, detail).filter(Boolean));
@@ -803,7 +834,7 @@ async function poll() {
         renderJob(job);
       }
       for (const id of new Set(jobs.map((job) => job.group).filter(Boolean))) await renderGroup(id);
-      // 2026-11-30: a visitor's CV is deleted after 30 min; the page keeps asking, slowly, to say so.
+      // 2026-11-30: a visitor's CV is deleted after the server's time to live; the page keeps asking, slowly, to say so.
       const active = jobs.some((job) => job.status === 'queued' || job.status === 'running');
       if (!active && !jobs.some((job) => job.service && job.status === 'done')) break;
       await new Promise((resolve) => setTimeout(resolve, active ? POLL_MS : EXPIRY_POLL_MS));
