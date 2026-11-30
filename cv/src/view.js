@@ -3,6 +3,7 @@
 
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { publicMenu } from './models.js';
 
 export const FILES = ['cv.pdf', 'cv.docx', 'report.md'];
 
@@ -72,12 +73,26 @@ export const PUBLIC_FILES = new Set(['cv.pdf', 'cv.docx']);
 export function publicStatus(status, service = false) {
   // The other profiles' names (4.1) are people's: never listed publicly.
   // 2026-11-24: what customers cost the owner is his alone.
-  const { profile = {}, profiles: _others, customer_budget: _spend, ...rest } = status;
+  const { profile = {}, profiles: _others, customer_budget: _spend, models, router, layout, ...rest } = status;
   const shown = profile.error !== undefined
     ? { error: 'profil indisponible' }
     : { name: profile.name, title: profile.title, skills: profile.skills, lab: profile.lab, never: profile.never };
-  // 2026-11-24: whether a visitor may bring their own profile (service mode).
-  return { ...rest, profile: shown, public: true, service: Boolean(service) };
+  // 2026-11-30: what can answer and the wait, never why the rest cannot
+  // (the owner's billing, his laptop); the router and layout as booleans.
+  const menu = publicMenu(models);
+  const up = Boolean(router?.up);
+  return {
+    ...rest,
+    profile: shown,
+    router: { up },
+    layout: { word: Boolean(layout?.word), libre: Boolean(layout?.libre) },
+    ...menu,
+    can_generate: up && (models === undefined || menu.can_generate),
+    wait: models === undefined ? 'unknown' : menu.wait,
+    public: true,
+    // 2026-11-24: whether a visitor may bring their own profile (service mode).
+    service: Boolean(service),
+  };
 }
 
 /** A job as the page sees it. */
@@ -85,6 +100,10 @@ export function view(job, { detail = false, publicMode = null, position } = {}) 
   // Router text and paths are the owner's: a visitor only learns that it failed.
   const error = publicMode && job.status === 'failed' ? 'échec' : job.error ?? null;
   const base = { id: job.id, title: job.title, status: job.status, steps: job.steps, error, elapsed_ms: job.elapsed?.() ?? null, model: job.model, via: job.via, ...(job.group ? { group: job.group } : {}), ...(job.service ? { service: true } : {}), ...(position ? { position } : {}) };
+  // 2026-11-30: a visitor's own CV says when it goes; a failed run, which
+  // part failed ('source', 'offer', 'service') and whether its credit came back.
+  if (job.expiresAt != null) base.expires_at = new Date(job.expiresAt).toISOString();
+  if (job.status === 'failed' && job.failure) base.failure = { kind: job.failure, refunded: Boolean(job.refunded) };
   if (!job.result) return base;
   const { fit } = job.result.view;
   base.fit = { score: fit.score, verdict: fit.verdict, qualification: fit.qualification?.level ?? null };

@@ -156,8 +156,8 @@
     },
     "Invite: a page opened with a live code binds its visitor": {
       "file": "src/server.js",
-      "live": "    if (live) invited.set(fresh, live);",
-      "dead": "    if (live && false) invited.set(fresh, live);",
+      "live": "    presented(fresh, code, live);\n",
+      "dead": "    presented(fresh, code, null);\n",
       "expect": [
         "an invitation link names its visitor in every log line, and a reload keeps the name",
         "with --invite-only a job needs a live invitation: none, or a revoked one, is 403"
@@ -198,8 +198,8 @@
     },
     "Profile: public status lists no profiles": {
       "file": "src/view.js",
-      "live": "const { profile = {}, profiles: _others, customer_budget: _spend, ...rest } = status;",
-      "dead": "const { profile = {}, customer_budget: _spend, ...rest } = status;",
+      "live": "const { profile = {}, profiles: _others, customer_budget: _spend, models, router, layout, ...rest } = status;",
+      "dead": "const { profile = {}, customer_budget: _spend, models, router, layout, ...rest } = status;",
       "expect": [
         "in public mode the profiles are neither listed nor chosen: another than the default is 400"
       ]
@@ -655,8 +655,8 @@
     },
     "Web: public status hides the assessment": {
       "file": "src/server.js",
-      "live": "publicMode ? { ...publicStatus(status, publicMode.service), invited:",
-      "dead": "publicMode ? { ...status, invited:",
+      "live": "const shown = publicStatus(status, publicMode.service);",
+      "dead": "const shown = { ...status };",
       "expect": [
         "in public mode the status carries no verdicts, truth document or raw error"
       ]
@@ -1232,8 +1232,8 @@
     },
     "Public state: a new visitor is written down": {
       "file": "src/server.js",
-      "live": "    if (live) invited.set(fresh, live);\n    persist();",
-      "dead": "    if (live) invited.set(fresh, live);",
+      "live": "    presented(fresh, code, live);\n    persist();",
+      "dead": "    presented(fresh, code, live);",
       "expect": [
         "the public caps, bans and visitors survive a restart"
       ]
@@ -1378,8 +1378,8 @@
     },
     "Service (6.1): a service CV expires": {
       "file": "src/server.js",
-      "live": "        if (job.service) expire(job);\n",
-      "dead": "",
+      "live": "        if (job.service) {\n          expire(job);",
+      "dead": "        if (job.service) {",
       "expect": [
         "service mode: a visitor brings a profile, the CV is served then removed, nothing kept"
       ]

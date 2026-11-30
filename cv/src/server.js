@@ -28,8 +28,9 @@ import { MODELS } from './qa.js';
 import { compareRuns, compareMarkdown, publicComparison } from './compare.js';
 import { addTokens } from './llm.js';
 import { invitationOf } from './invites.js';
-import { decoded, HEADERS, HttpError, MAX_BODY, readBody, sameToken, send } from './http.js';
+import { decoded, escapeHtml, HEADERS, HttpError, MAX_BODY, readBody, sameToken, send } from './http.js';
 import { PUBLIC_FILES, publicStatus, view } from './view.js';
+import { ASK, etaSeconds, failureKind, inviteStatus, PUBLIC_TEXT, serviceEntry } from './invitee.js';
 
 export { HEADERS, MAX_BODY };
 
@@ -71,6 +72,10 @@ const STATIC = {
   '/icon-180.png': ['icon-180.png', 'image/png'],
   '/banner.png': ['banner.png', 'image/png'],
 };
+/** 2026-11-30: the privacy notice of the invite flow (the server's own: web/ is the page's). */
+const PRIVACY = fileURLToPath(new URL('./privacy.html', import.meta.url));
+/** Service runs whose durations make the wait a visitor is promised. */
+const MEASURED = 20;
 const LOCAL_ONLY = new Set(['/questions.html', '/questions.js', '/api/questions', '/api/answers']);
 /** 2026-11-24: own-profile CVs an invitation gives (publicMode.perInvite overrides). */
 const DEFAULT_PER_INVITE = 3;
@@ -135,6 +140,11 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
   };
   // 2026-11-24: own-profile CVs given per invitation label (kept across a deploy).
   const inviteRuns = new Map();
+  // 2026-11-30: visitors whose page came with a code that names no live
+  // invitation (revoked, mistyped, cut): told at once, not after their upload.
+  const deadLinks = new Set();
+  // The last service runs' durations (ms), for the wait promised in the status.
+  const durations = [];
   const inviteOf = (visitor) => {
     const code = invited.get(visitor);
     return code ? invitationOf(invites(), code) : null;
@@ -163,6 +173,16 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
       gone ??= visitors.keys().next().value;
       visitors.delete(gone);
       invited.delete(gone);
+      deadLinks.delete(gone);
+    }
+  };
+  /** A code presented with the page: live, it names the visitor's invitation; dead, it is flagged (unless one already does). */
+  const presented = (visitor, code, live) => {
+    if (live) {
+      invited.set(visitor, live);
+      deadLinks.delete(visitor);
+    } else if (code && !inviteOf(visitor)) {
+      deadLinks.add(visitor);
     }
   };
   const pageToken = (request, code) => {
@@ -170,15 +190,13 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
     const live = code && invitationOf(invites(), code) ? code : null;
     const kept = cookieOf(request);
     if (kept) {
-      if (live) {
-        invited.set(kept, live);
-        persist();
-      }
+      presented(kept, code, live);
+      if (live) persist();
       return { value: kept };
     }
     const fresh = randomBytes(24).toString('hex');
     remember(fresh);
-    if (live) invited.set(fresh, live);
+    presented(fresh, code, live);
     persist();
     return { value: fresh, cookie: `itsacv_visitor=${fresh}; Path=/; Max-Age=${VISITOR_DAYS * 24 * 3600}; HttpOnly; Secure; SameSite=Strict` };
   };
@@ -298,12 +316,23 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
 
   // 6.1: a service CV is the visitor's: its folder goes after serviceTtlMs.
   const SERVICE_TTL_MS = 30 * 60 * 1000;
+  const serviceTtl = publicMode?.serviceTtlMs ?? SERVICE_TTL_MS;
   function expire(job) {
+    // 2026-11-30: the deadline rides in the view, so the page warns in time.
+    job.expiresAt = job.endedAt + serviceTtl;
     setTimeout(() => {
       if (job.result?.dir) rmSync(job.result.dir, { recursive: true, force: true });
       job.result = null;
       job.status = 'expired';
-    }, publicMode?.serviceTtlMs ?? SERVICE_TTL_MS).unref?.();
+    }, serviceTtl).unref?.();
+  }
+  /** 2026-11-30: a visitor's run that made no CV (it failed, or the fit was under their threshold) gives its credit back. */
+  function refund(job) {
+    if (!job.counted) return;
+    job.counted = false;
+    job.refunded = true;
+    inviteRuns.set(job.invite, Math.max(0, (inviteRuns.get(job.invite) ?? 0) - 1));
+    persist();
   }
 
   /** Manual QA: one line per run, kept by the owner (deps.log), never shown to visitors. */
@@ -339,7 +368,9 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
   function log(job) {
     if (!deps.log) return;
     try {
-      deps.log(entryOf(job));
+      // 2026-11-30: a visitor's own profile is personal data: how the run
+      // went is kept, never what it says of them (src/invitee.js).
+      deps.log(job.service ? serviceEntry({ ...entryOf(job), failure: job.failure ?? null }) : entryOf(job));
     } catch (error) {
       process.stderr.write(`itsacv serve: the QA log failed: ${error.message ?? error}\n`);
     }
@@ -379,11 +410,20 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
         job.status = 'done';
         job.endedAt = clock();
         persist();
-        if (job.service) expire(job);
+        if (job.service) {
+          expire(job);
+          durations.push(job.endedAt - job.startedAt);
+          if (durations.length > MEASURED) durations.shift();
+          if (!job.result.view?.files?.some((name) => name.startsWith('cv.'))) refund(job);
+        }
       } catch (error) {
         job.status = 'failed';
         job.endedAt = clock();
         job.error = String(error.message ?? error).slice(0, 2000);
+        if (job.service) {
+          job.failure = failureKind(job.error, job.steps);
+          refund(job);
+        }
       }
       log(job);
       finishGroup(job);
@@ -432,6 +472,11 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
             .replace('__ORIGIN__', publicMode ? `https://${publicMode.host}` : '');
           return send(response, 200, html, 'text/html; charset=utf-8', issued.cookie ? { 'Set-Cookie': issued.cookie } : {});
         }
+        if (path === '/privacy.html') {
+          // The owner's contact, given at start (--contact), else the LinkedIn message the invitation came with.
+          const contact = publicMode?.contact ? escapeHtml(publicMode.contact) : `${ASK}`;
+          return send(response, 200, readFileSync(PRIVACY, 'utf8').replaceAll('__CONTACT__', contact), 'text/html; charset=utf-8');
+        }
         if (STATIC[path]) return send(response, 200, readFileSync(join(WEB, STATIC[path][0])), STATIC[path][1]);
         // 2026-11-24: an application's follow-up draft (no model), the owner's page only.
         const draftOf = path.match(/^\/api\/applications\/([^/]+)\/follow-up$/);
@@ -463,8 +508,16 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
           const status = await deps.status();
           // busy: jobs running or queued, so the VM's auto-deploy waits for none.
           const busy = inFlight();
-          // 2026-11-24: an invited visitor (LinkedIn outreach) is told so, never the label.
-          return send(response, 200, publicMode ? { ...publicStatus(status, publicMode.service), invited: Boolean(inviteOf(visitorOf(request))), busy } : { ...status, ...(deps.profiles ? { profiles: deps.profiles() } : {}), busy });
+          if (!publicMode) return send(response, 200, { ...status, ...(deps.profiles ? { profiles: deps.profiles() } : {}), busy });
+          // 2026-11-24: an invited visitor (LinkedIn outreach) is told so, never
+          // the label; 2026-11-30: a dead link, the CVs left, and the wait.
+          const reader = visitorOf(request);
+          const label = inviteOf(reader);
+          const quota = publicMode.perInvite ?? DEFAULT_PER_INVITE;
+          const shown = publicStatus(status, publicMode.service);
+          const measured = etaSeconds(durations, queues.claude.length + Number(running.claude));
+          const eta = shown.wait === 'minutes' ? Math.max(measured ?? 0, shown.wait_s) : measured;
+          return send(response, 200, { ...shown, ...inviteStatus({ label, presented: deadLinks.has(reader) || invited.has(reader), quota, used: label ? inviteRuns.get(label) ?? 0 : 0 }), eta_s: eta, busy });
         }
         if (path === '/api/jobs') {
           const mine = publicMode ? visitors.get(visitorOf(request)) ?? new Set() : null;
@@ -484,6 +537,8 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
         // Public: a job is its visitor's alone; to anyone else it does not exist.
         const job = match && (!publicMode || visitors.get(readerOf(request))?.has(match[1])) && jobs.get(match[1]);
         if (!job) throw new HttpError(404, 'not found');
+        // 2026-11-30: a visitor's CV removed after its time says so, and how to get it again.
+        if ((match[2] || match[3]) && job.status === 'expired') throw new HttpError(410, PUBLIC_TEXT.expired(serviceTtl));
         // 2.24a: the CV as ranked data, for the browser's A4 page.
         if (match[3]) {
           if (!job.result?.page) throw new HttpError(404, 'not found');
@@ -510,7 +565,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
       // 4.7: from the add-on, its key and job creation alone.
       const fromAddon = Boolean(addon) && !publicMode && request.headers.origin === addon.origin;
       if (fromAddon && (path !== '/api/jobs' || !sameToken(request.headers['x-csrf-token'], addon.key))) throw new HttpError(403, 'the add-on may only create jobs, with its key');
-      if (!fromAddon && (publicMode ? !visitor : !sameToken(request.headers['x-csrf-token'], token))) throw new HttpError(403, 'a missing or wrong CSRF token');
+      if (!fromAddon && (publicMode ? !visitor : !sameToken(request.headers['x-csrf-token'], token))) throw new HttpError(403, publicMode ? PUBLIC_TEXT.session : 'a missing or wrong CSRF token');
       if (!/^application\/json\b/.test(request.headers['content-type'] ?? '')) throw new HttpError(415, 'JSON only');
       // A job may bring its own profile files: the owner's, or a visitor's in service mode.
       const files = path === '/api/jobs' && (!publicMode || publicMode.service);
@@ -665,18 +720,24 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
         // 2026-11-24, red team of the free trials: an own-profile CV is for
         // invited visitors when the owner says so, and an invitation gives a
         // fixed number of them, whoever opens the link.
+        // 2026-11-30: the same offer again after its CV was removed (30 min) costs no credit, once.
+        const reruns = new Map();
         if (sources !== undefined && publicMode) {
-          if (publicMode.serviceInviteOnly && !invite) throw new HttpError(403, 'Un CV sur ton propre profil se fait sur invitation : demande un lien.');
+          if (publicMode.serviceInviteOnly && !invite) throw new HttpError(403, PUBLIC_TEXT.invite);
+          // A comparison would keep each model's analysis of a stranger's profile.
+          if (compared) throw new HttpError(400, 'Une comparaison porte sur le profil du propriétaire, pas sur le tien.');
           const quota = publicMode.perInvite ?? DEFAULT_PER_INVITE;
-          if (invite && (inviteRuns.get(invite) ?? 0) + offers.length > quota) {
-            throw new HttpError(429, `Cette invitation donne ${quota} CV sur ton propre profil, déjà utilisés.`);
+          for (const [index, offer] of offers.entries()) {
+            const gone = [...(visitors.get(visitor) ?? [])].map((id) => jobs.get(id)).find((old) => old?.service && old.status === 'expired' && !old.rerun && old.text === offer?.text && ![...reruns.values()].includes(old));
+            if (gone) reruns.set(index, gone);
           }
+          if (invite && (inviteRuns.get(invite) ?? 0) + offers.length - reruns.size > quota) throw new HttpError(429, PUBLIC_TEXT.used(quota));
         }
         if (sources !== undefined && (!Array.isArray(sources) || sources.length > 10 || !sources.every((file) => typeof file?.name === 'string' && /^[^\\/:*?"<>|]{1,120}$/.test(file.name) && !file.name.startsWith('.') && typeof file.data === 'string' && file.data.length <= MAX_SOURCE_BASE64))) {
-          throw new HttpError(400, 'sources: at most 10 files { name, data (base64) }');
+          throw new HttpError(400, publicMode ? PUBLIC_TEXT.sources : 'sources: at most 10 files { name, data (base64) }');
         }
         if (links !== undefined && (!Array.isArray(links) || links.length > 5 || !links.every((link) => typeof link === 'string' && /^https?:\/\/\S+$/.test(link)))) throw new HttpError(400, 'links: at most 5 http(s) links');
-        if (threshold !== undefined && (!Number.isInteger(threshold) || threshold < 0 || threshold > 100)) throw new HttpError(400, 'threshold: a whole number from 0 to 100');
+        if (threshold !== undefined && (!Number.isInteger(threshold) || threshold < 0 || threshold > 100)) throw new HttpError(400, publicMode ? PUBLIC_TEXT.threshold : 'threshold: a whole number from 0 to 100');
         // 4.12: the CV's template and palette, the defaults when none.
         let style;
         try {
@@ -684,10 +745,12 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
         } catch (error) {
           throw new HttpError(400, error.message);
         }
-        const own = sources?.length || links?.length ? { sources: sources ?? [], links: links ?? [], threshold: threshold ?? 75, ...(publicMode ? { service: true } : {}) } : {};
+        // 2026-11-30: a visitor's own CV whatever the fit (an honest score and
+        // its gaps) unless they set a threshold; the owner keeps his 75.
+        const own = sources?.length || links?.length ? { sources: sources ?? [], links: links ?? [], threshold: threshold ?? (publicMode ? 0 : 75), ...(publicMode ? { service: true } : {}) } : {};
         const created = offers.flatMap((offer) => {
           if (typeof offer?.text !== 'string' || !offer.text.trim() || offer.text.length > MAX_TEXT) {
-            throw new HttpError(400, `offer text: a non-empty string of at most ${MAX_TEXT} characters`);
+            throw new HttpError(400, publicMode ? PUBLIC_TEXT.offer(MAX_TEXT) : `offer text: a non-empty string of at most ${MAX_TEXT} characters`);
           }
           if (publicMode && !looksLikeOffer(offer.text)) {
             throw new HttpError(400, `Ce texte ne ressemble pas à une offre d’emploi (entre ${OFFER_CHARS.min} et ${OFFER_CHARS.max} caractères) : colle le texte d’une offre.`);
@@ -706,7 +769,12 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
         const fresh = reused.filter((result) => !result).length;
         if (publicMode) admit(request, fresh, group ? Math.min(fresh, 1) : fresh);
         if (publicMode && sources !== undefined && invite) {
-          inviteRuns.set(invite, (inviteRuns.get(invite) ?? 0) + created.length);
+          created.forEach((job, index) => {
+            const gone = reruns.get(index);
+            if (gone) gone.rerun = true;
+            else job.counted = true;
+          });
+          inviteRuns.set(invite, (inviteRuns.get(invite) ?? 0) + created.length - reruns.size);
           persist();
         }
         if (group) groups.set(group, { id: group, title: cleanName(offers[0].title ?? '') ?? 'Offre', visitor, jobs: created, comparison: null });

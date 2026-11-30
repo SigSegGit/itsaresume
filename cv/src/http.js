@@ -14,6 +14,10 @@ export const HEADERS = {
   'Cache-Control': 'no-store',
 };
 
+/** A plain value set into an HTML page the server sends: never read as markup. */
+const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ENTITIES[char]);
+
 export class HttpError extends Error {
   constructor(status, message, { close = false } = {}) {
     super(message);

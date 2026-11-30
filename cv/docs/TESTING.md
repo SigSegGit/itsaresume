@@ -538,6 +538,21 @@ property it proves.
 | a reusable run is the closest well-rated one; a run rated below 3 is never reused | Intake: only close offers are the same; Intake: a run rated below 3 is never reused; Intake: the best rated run first |
 | a reused run is one of the same profile; a run without one is the owner's | Profile: a reuse never crosses profiles; Profile: a run without run.json is the owner's |
 
+## `test/invitee.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| a service run logs only operational fields: nothing from the visitor’s profile or offer reaches the QA log | Invitee: the QA log keeps nothing of a visitor’s profile; Invitee: no comparison on a visitor’s profile |
+| the public host serves the privacy notice of the invite flow, with the contact the owner set | Invitee: the privacy notice is served; Invitee: the owner’s contact is escaped in the notice |
+| a failed service run gives its credit back and says what failed, never the raw error | Invitee: a failed run gives its credit back; Invitee: an AI that did not answer is the service; Invitee: a failure past the profile is the offer |
+| the public status shows what can answer and the wait, never the owner’s billing or machines | Invitee: the public menu carries no reason; Invitee: the public router is a boolean; Invitee: only a waking model makes a wait of minutes |
+| an invited visitor sees how many own-profile CVs are left, and the last refusal says whom to ask | Invitee: the CVs left of an invitation; Invitee: the last refusal says whom to ask |
+| a revoked or mistyped invitation link is flagged at once, and the refusal names the contact | Invitee: a dead invitation link is flagged; Invitee: the invitation refusal names the contact |
+| an own-profile run makes a CV whatever the fit unless the visitor sets a threshold; a run with no CV gives its credit back | Invitee: a visitor’s CV whatever the fit by default; Invitee: a run with no CV gives its credit back |
+| a service CV says when it is deleted; once deleted a download says why (410), and the same offer runs again for free | Invitee: a visitor’s CV says when it goes; Invitee: a removed CV answers 410; Invitee: the same offer again after removal is free |
+| the refusals a public visitor can trigger are written in French | Invitee: an expired session is said in French; Invitee: the sources refusal in French |
+| the public status estimates the wait from the last service runs | Invitee: the wait is measured on the service runs |
+
 ## `test/invites.test.js`
 
 | Property (the test name) | Sabotage defences |
@@ -1296,6 +1311,6 @@ property it proves.
 | 2.40: a yes is never lowered by the count (an umbrella skill no bullet cites counts 0) | — |
 | 2.40: a requirement stating no number of years is left to the other rules | — |
 
-**857 tests, 679 of them covered by at least one sabotage defence.**
+**867 tests, 689 of them covered by at least one sabotage defence.**
 
 Defences naming a test that does not exist: "Anglais professionnel" is met by the profile's "Anglais — bilingue", and counts, "Compétences obligatoires : Ansible, DevOps.": DevOps is must, "Conteneurisation" marked no by the model comes out yes through Docker, "Cycle de delivery" marked no by the model comes out yes through Jenkins, "Expérience SQL" marked no is met through the profile's expert PostgreSQL, "Idéalement, une première expérience GCP.": GCP is nice, "Il y a plus de 10 serveurs Linux à administrer.": Linux is left to the model, "It would be a big plus to know Sigstore.": Sigstore is nice, "Kafka serait un plus. | Compétences requises : Kafka, Linux.": Kafka is must, "Kubernetes is not required for this role.": Kubernetes is left to the model, "La connaissance d'Ansible n'est pas obligatoire mais sera appréciée.": Ansible is nice, "Maîtrise du SQL" marked no is met through the profile's expert PostgreSQL, "Nice to have: | - Kafka | - Terraform | ": Terraform is nice, "Profil souhaité : | - PostgreSQL | ": PostgreSQL is left to the model, "Scrum Master" asks for no degree, "Un plus grand nombre de clusters PostgreSQL.": PostgreSQL is left to the model, "Une certification AWS est un atout.": AWS is left to the model, "Une connaissance de Kafka, Terraform et Ansible serait appréciée.": Kafka is nice, a Bac+5 in the education meets "Diplôme ingénieur ou Master informatique", a Bac+5 in the education meets "école d'ingénieurs ou équivalent", stem: automation and automated are one word, stem: process and processes are one word, stem: product and production are two words

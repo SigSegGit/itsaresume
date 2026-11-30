@@ -1,0 +1,55 @@
+// 2026-11-30: what the server keeps of, and tells, a stranger invited from
+// LinkedIn who brings their own profile (service mode). Plain data, no I/O.
+
+/** Whom a visitor asks for an invitation or more CVs (no address in the code). */
+export const ASK = 'réponds au message LinkedIn qui t’a envoyé le lien';
+
+/** The refusals a public visitor can meet, in French for a non-developer. */
+export const PUBLIC_TEXT = {
+  session: 'Session expirée : recharge la page.',
+  sources: '10 fichiers au plus, 3 Mo chacun, au nom de fichier ordinaire (ton CV en .docx ou .pdf, ton PDF ou ton export LinkedIn).',
+  threshold: 'Le score minimal est un nombre entier de 0 à 100.',
+  offer: (max) => `Colle le texte de l’offre (${max.toLocaleString('fr-FR')} caractères au plus).`,
+  invite: `Un CV sur ton propre profil se fait sur invitation : pour en avoir une, ${ASK}.`,
+  used: (quota) => `Tes ${quota} CV offerts sont utilisés. Pour en avoir d’autres, ${ASK}.`,
+  expired: (ms) => `CV supprimé au bout de ${Math.max(1, Math.round(ms / 60_000))} min pour ta confidentialité : relance la génération (sans décompter de crédit).`,
+};
+
+/**
+ * What the owner's QA log keeps of a run on a visitor's own profile: how it
+ * went, never what it says of the person (headline, summary, the mapping of
+ * requirements to their skills), nor the offer they applied to.
+ */
+export function serviceEntry(entry) {
+  const { at, id, invite, status, model, via, backend, tokens, elapsed_ms: elapsed, steps, attempts, fit } = entry;
+  return { at, id, service: true, invite, status, model, via, reused: false, backend, tokens, attempts, elapsed_ms: elapsed, steps, score: fit?.score ?? null, failure: entry.failure ?? null, analysis: null, listed: null, dir: null };
+}
+
+// An answer from the router or a model that did not come: the service, not the visitor.
+const SERVICE = /router|itsaresume|refused|ECONN|socket|timed? ?out|timeout|unreachable|unavailable|overloaded|quota|rate.?limit|usage limit|credits? remaining|budget|HTTP (?:4(?:03|29)|5\d\d)|not allowed|no backend/i;
+
+/**
+ * Why a visitor's run failed, as a category the page can act on: 'service'
+ * (the AI did not answer: retry later), 'source' (their files made no
+ * profile: another file), 'offer' (the offer could not be analysed).
+ */
+export function failureKind(message, steps = []) {
+  if (SERVICE.test(String(message ?? ''))) return 'service';
+  const last = steps.at(-1)?.step;
+  return last === 'sources' || last === undefined ? 'source' : 'offer';
+}
+
+/** The median of the last runs' durations, in seconds, times the runs ahead and this one; null when none was measured. */
+export function etaSeconds(durations, ahead = 0) {
+  if (!durations.length) return null;
+  const sorted = [...durations].sort((a, b) => a - b);
+  const middle = sorted.length >> 1;
+  const median = sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+  return Math.max(1, Math.ceil((median * (ahead + 1)) / 1000));
+}
+
+/** An invitation as its visitor reads it: valid, dead (revoked or mistyped), or none; and the CVs it has left. */
+export function inviteStatus({ label, presented, quota, used }) {
+  const invite = label ? 'valid' : presented ? 'invalid' : 'none';
+  return { invited: Boolean(label), invite, invite_quota: label ? quota : null, invite_left: label ? Math.max(0, quota - used) : null };
+}
