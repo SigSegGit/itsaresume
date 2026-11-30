@@ -9,6 +9,48 @@
 (function () {
   const LANGS = ['fr', 'en'];
   const EN = {
+    // 2026-11-30: the public page as an invited visitor reads it.
+    "Ton CV d’une page, adapté à une offre, sans rien inventer. 3 CV offerts, environ 2 minutes chacun.": "Your one-page CV, tailored to a job offer, with nothing made up. 3 free CVs, about 2 minutes each.",
+    "Ton CV actuel ou le PDF de ton profil LinkedIn.": "Your current CV or your LinkedIn profile as a PDF.",
+    "Le texte de l’offre qui t’intéresse.": "The text of the job offer you want.",
+    "Générer : tu reçois le CV en Word et PDF, un score d’adéquation et ce qui manque pour le poste.": "Generate: you get the CV in Word and PDF, a fit score and what the job asks that your profile lacks.",
+    "Ton fichier est lu puis effacé ; le CV généré est supprimé au bout de 30 min. Le temps du calcul, l’offre et ton profil sont transmis à un fournisseur d’IA (Anthropic en principe, sinon un autre, listé dans la notice).": "Your file is read, then erased; the generated CV is deleted after 30 min. While it is computed, the offer and your profile go to an AI provider (Anthropic as a rule, otherwise another one, named in the notice).",
+    "Données personnelles": "Personal data",
+    "Fichiers trop volumineux : 3 Mo au plus chacun, 5 Mo en tout.": "Files too large: 3 MB at most each, 5 MB in all.",
+    "Le serveur n’a pas pu répondre ({v0}) : réessaie dans un instant.": "The server could not answer ({v0}): try again in a moment.",
+    "Service momentanément saturé, réessaie dans quelques minutes.": "The service is busy right now, try again in a few minutes.",
+    "Exemple sur le profil de {v0} : ajoute ton CV dans « Mon propre profil » pour le tien.": "Sample on {v0}’s profile: add your CV under “My own profile” for yours.",
+    "Exemple indisponible : recharge la page.": "Sample unavailable: reload the page.",
+    "{v0} CV offerts · {v1} restants": "{v0} free CVs · {v1} left",
+    "Ce lien d’invitation n’est plus valable : demande-en un nouveau à {v0} sur LinkedIn.": "This invitation link is no longer valid: ask {v0} for a new one on LinkedIn.",
+    "Chaque ligne du CV vient de ton profil, rien n’est inventé": "Every line of the CV comes from your profile, nothing is made up",
+    "Aucune candidature envoyée · l’offre est analysée par une IA, sous le contrôle du code": "No application is sent · the offer is analysed by an AI, under the code’s control",
+    "Voir un exemple (profil de {v0})": "See a sample ({v0}’s profile)",
+    "Ton CV actuel (.docx, .pdf), le PDF de ton profil LinkedIn (Plus → Enregistrer au format PDF) ou ton export LinkedIn (.zip), 3 Mo au plus chacun.": "Your current CV (.docx, .pdf), your LinkedIn profile as a PDF (More → Save to PDF) or your LinkedIn export (.zip), 3 MB at most each.",
+    "Statut indisponible : {v0}": "Status unavailable: {v0}",
+    "Classement…": "Ranking…",
+    "Import…": "Importing…",
+    "Ajoute ton CV ou le PDF de ton profil LinkedIn, puis Générer.": "Add your CV or your LinkedIn profile as a PDF, then Generate.",
+    "Lecture de ton profil": "Reading your profile",
+    "Qualification inconnue": "Unknown qualification",
+    "{v0} page(s)": "{v0} page(s)",
+    "Non fait : {v0}": "Not done: {v0}",
+    "Généré en {v0}.": "Generated in {v0}.",
+    "Service IA indisponible, ton CV offert n’est pas décompté : réessaie dans 5 min.": "AI service unavailable, this free CV is not counted: try again in 5 min.",
+    "Service IA indisponible : réessaie dans 5 min.": "AI service unavailable: try again in 5 min.",
+    "Ton fichier n’a pas pu être lu : essaie le PDF LinkedIn (Plus → Enregistrer au format PDF).": "Your file could not be read: try the LinkedIn PDF (More → Save to PDF).",
+    "L’offre n’a pas pu être lue : colle le texte complet de l’annonce, puis relance.": "The offer could not be read: paste the full text of the ad, then try again.",
+    "La génération a échoué : réessaie dans quelques minutes. Si cela se reproduit, essaie le PDF de ton profil LinkedIn.": "Generation failed: try again in a few minutes. If it happens again, try your LinkedIn profile as a PDF.",
+    "Télécharge-le maintenant : il est effacé dans 30 min.": "Download it now: it is erased in 30 min.",
+    "Télécharge-le maintenant : il est effacé à {v0}.": "Download it now: it is erased at {v0}.",
+    "expiré : CV supprimé pour ta confidentialité": "expired: CV deleted for your privacy",
+    "Compte 1 à 3 minutes ; tu peux laisser l’onglet ouvert.": "Allow 1 to 3 minutes; you can leave the tab open.",
+    "Ce CV a été supprimé au bout de 30 min pour ta confidentialité : relance la génération pour en refaire un.": "This CV was deleted after 30 min for your privacy: generate again to make a new one.",
+    "Nouveau nom du run :": "New name for the run:",
+    "Suivi interrompu : {v0}": "Tracking stopped: {v0}",
+    "les liens ne sont pas lus en accès public : joins des fichiers": "links are not read on the public page: attach files",
+    "Un CV sur ton propre profil se fait sur invitation : demande un lien.": "A CV on your own profile is by invitation: ask for a link.",
+    "une image d’offre n’est pas lue en accès public : colle le texte de l’offre": "an image of an offer is not read on the public page: paste the offer’s text",
     // Shared.
     'Français': 'French',
     'English': 'English',
@@ -544,6 +586,16 @@
 
   // 6.9: the premium server answers in English; a French page says it in French.
   const SERVER_FR = {
+    // 2026-11-30: the cv server's messages a public visitor can meet.
+    "a missing or wrong CSRF token": "Session expirée : recharge la page",
+    "sources: at most 10 files { name, data (base64) }": "10 fichiers au plus, 3 Mo chacun",
+    "threshold: a whole number from 0 to 100": "seuil : un nombre entier de 0 à 100",
+    "offer text: a non-empty string of at most 60000 characters": "offre : un texte non vide de 60 000 caractères au plus",
+    "the body is not JSON": "requête illisible : recharge la page",
+    "a request from another origin": "requête venue d’un autre site : ouvre la page depuis son adresse",
+    "data: the file, base64": "fichier illisible : réessaie",
+    "title: a plain name on one line": "nom : du texte simple, sur une ligne",
+    "rating: a whole number from 1 to 5": "note : de 1 à 5",
     "JSON only": "requête JSON attendue",
     "accept the privacy notice first": "acceptez d’abord la politique de confidentialité",
     "admins only": "réservé aux administrateurs",
@@ -586,9 +638,10 @@
     "internal error": "erreur interne",
     "confirm your e-mail address first": "confirmez d’abord votre adresse e-mail (lien envoyé par e-mail)",
   };
-  /** A server's error message in the page's language (unknown ones as they are). */
+  /** A server's error message in the page's language (unknown ones as they are):
+      an English one in French, and a French one (the cv server's) in English. */
   function serverText(message) {
-    return lang === 'fr' ? SERVER_FR[message] ?? message : message;
+    return lang === 'fr' ? SERVER_FR[message] ?? message : EN[message] ?? message;
   }
 
   /** A price written as the page's language writes it: €1.49 in English, 1,49 € in French. */

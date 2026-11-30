@@ -3,7 +3,7 @@
 // code (test/web.test.js keeps every such sink out of this file).
 
 // 6.7: every text through t() (web/i18n.js, loaded first); the French is the key.
-const { t } = globalThis.i18n;
+const { t, serverText } = globalThis.i18n;
 const token = document.querySelector('meta[name="csrf-token"]').content;
 const $ = (id) => document.getElementById(id);
 const MAX_TEXT = 60000;
@@ -20,6 +20,7 @@ async function base64Of(file) {
 // A job's progress seen 5 s late costs nothing (a local model runs for
 // minutes); a tab out of sight asks nothing until it is back.
 const POLL_MS = 5000;
+const EXPIRY_POLL_MS = 60000;
 const MODEL_NAMES = { auto: 'auto', claude: t('Claude seul'), local: t('IA locale seule') };
 // 6.7: the server's notes on a model (src/models.js) are French; those with a
 // time in them are read through their pattern.
@@ -60,8 +61,15 @@ async function api(path, body) {
     : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token }, body: JSON.stringify(body) };
   const response = await fetch(path, { ...options, credentials: 'same-origin' });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? `HTTP ${response.status}`);
+  // 2026-11-30: the server's message in the page's language, never a bare HTTP code.
+  if (!response.ok) throw new Error(data.error ? serverText(data.error) : httpText(response.status));
   return data;
+}
+
+/** What an answer with no message means to a visitor. */
+function httpText(status) {
+  if (status === 413) return t('Fichiers trop volumineux : 3 Mo au plus chacun, 5 Mo en tout.');
+  return t('Le serveur n’a pas pu répondre ({v0}) : réessaie dans un instant.', { v0: status });
 }
 
 /* ---------- Status ---------- */
@@ -91,25 +99,54 @@ function applyModels(models) {
     option.textContent = state.note ? `${option.dataset.label} (${noteText(state.note)})` : option.dataset.label;
   }
   if ((!modelChosen || !models.options[select.value]?.available) && models.default) select.value = models.default;
-  modelsReady = models.default !== null;
+  setReady(models.default !== null);
+}
+
+/* 2026-11-30: a visitor never sees the menu; nothing can answer, one plain sentence. */
+function setReady(ready) {
+  modelsReady = ready;
+  $('service-note').hidden = ready || local;
+  $('service-note').textContent = ready ? '' : t('Service momentanément saturé, réessaie dans quelques minutes.');
   renderOffers();
+}
+
+/* 4.11: two tabs: the stored profile, or this run's own sources. */
+function tab(sources) {
+  $('tab-stored').setAttribute('aria-selected', String(!sources));
+  $('tab-sources').setAttribute('aria-selected', String(sources));
+  $('sources-panel').hidden = !sources;
 }
 
 /** 4.12: the templates and palettes as a person reads them. */
 const STYLE_LABELS = { 'two-column': t('Deux colonnes'), linear: t('Linéaire'), marine: t('Marine'), bordeaux: 'Bordeaux', foret: t('Forêt'), ardoise: t('Ardoise'), graphite: 'Graphite' };
 
-/** 2.47: the public page's pitch to a recruiter: whose CV, his role, a sample. */
-function showPitch(profile) {
+/** 2.47: the public page's pitch to a recruiter: whose CV, his role, a sample;
+    2026-11-30: to an invited candidate, what they get and how. */
+function showPitch(profile, candidate) {
   if (!$('pitch').hidden) return;
   $('pitch').hidden = false;
+  $('pitch-recruiter').hidden = candidate;
+  $('pitch-candidate').hidden = !candidate;
+  if (candidate) $('pitch').setAttribute('aria-labelledby', 'pitch-candidate-title');
   if (profile?.name) $('pitch-name').textContent = profile.name;
   if (profile?.title) {
     $('pitch-role').textContent = profile.title;
     $('pitch-role').hidden = false;
   }
   $('sample').addEventListener('click', async () => {
-    const { SAMPLE_OFFER } = await import('/sample-offer.js');
-    $('paste').value = SAMPLE_OFFER;
+    // A candidate's own-profile tab waits for their file: the sample shows the stored profile, said so.
+    if (candidate) {
+      tab(false);
+      $('sample-note').textContent = t('Exemple sur le profil de {v0} : ajoute ton CV dans « Mon propre profil » pour le tien.', { v0: profile?.name ?? t('ce candidat') });
+      $('sample-note').hidden = false;
+    }
+    let sample;
+    try {
+      sample = await import('/sample-offer.js');
+    } catch {
+      return showError(t('Exemple indisponible : recharge la page.'));
+    }
+    $('paste').value = sample.SAMPLE_OFFER;
     // "auto" answers it from its past run: no model call after the first one.
     if (!$('model').querySelector('option[value="auto"]')?.disabled) $('model').value = 'auto';
     renderOffers();
@@ -192,7 +229,7 @@ async function showFeedback() {
 let ownTabOffered = false;
 async function refreshStatus() {
   try {
-    const { profile, profiles, router, models, layout, public: open, styles, service, invited, customer_budget: budget } = await api('/api/status');
+    const { profile, profiles, router, models, layout, public: open, styles, service, invited, customer_budget: budget, can_generate: canGenerate, invite, invite_left: left, invite_quota: quota } = await api('/api/status');
     // 4.12: the CV's template and palette, the default selected.
     if (styles) {
       const fill = (id, names, chosen) => $(id).replaceChildren(...names.map((name) => h('option', { value: name, text: STYLE_LABELS[name] ?? name, ...(name === chosen ? { selected: true } : {}) })));
@@ -217,21 +254,35 @@ async function refreshStatus() {
     }
     // Public mode: a recruiter pastes one offer; splitting an email is the owner's.
     if (open) {
-      showPitch(profile);
+      const candidate = Boolean(service && invited);
+      showPitch(profile, candidate);
+      // 2026-11-30: no menu, no owner pill; whether anything can answer, in one sentence.
+      $('model-row').hidden = true;
+      $('status-profile').hidden = candidate;
+      if (canGenerate !== undefined) setReady(canGenerate !== false);
+      if (Number.isInteger(left) && Number.isInteger(quota)) {
+        $('invite-left').textContent = t('{v0} CV offerts · {v1} restants', { v0: quota, v1: left });
+        $('invite-left').hidden = false;
+      }
+      $('invite-note').hidden = invite !== 'invalid';
+      $('invite-note').textContent = invite === 'invalid' ? t('Ce lien d’invitation n’est plus valable : demande-en un nouveau à {v0} sur LinkedIn.', { v0: profile.name?.split(/\s+/)[0] || t('ce candidat') }) : '';
+      $('sources-privacy').hidden = false;
+      $('threshold-row').hidden = true;
+      $('foot-profile').replaceChildren(t('Chaque ligne du CV vient de ton profil, rien n’est inventé'), ' · ', h('a', { href: '/privacy.html', text: t('Données personnelles') }));
       $('split').hidden = true;
       $('add').hidden = true;
       $('status-router').hidden = true;
       $('status-layout').hidden = true;
-      $('foot-owner').textContent = t('Aucune candidature envoyée, rien de conservé hors du CV généré · l’offre est analysée par une IA sous contrôle du code · zéro facturation au token');
+      $('foot-owner').textContent = t('Aucune candidature envoyée · l’offre est analysée par une IA, sous le contrôle du code');
       rankAllowed = false;
       $('import-row').hidden = true;
       // 2026-11-24: in service mode a visitor brings their own profile (files only).
       $('sources-card').hidden = !service;
       $('links-row').hidden = true;
-      $('tab-stored').textContent = t('CV de {v0}', { v0: profile.name ?? t('ce candidat') });
+      $('tab-stored').textContent = candidate ? t('Voir un exemple (profil de {v0})', { v0: profile.name ?? t('ce candidat') }) : t('CV de {v0}', { v0: profile.name ?? t('ce candidat') });
       $('tab-sources').textContent = t('Mon propre profil');
-      // A stranger reads what to bring, the size cap, and what a low score gives.
-      $('sources-help').textContent = t('Tes fichiers, pour ce CV seulement (rien n’est conservé) : ton profil LinkedIn en PDF (Plus → Enregistrer au format PDF), ton export LinkedIn (.zip) ou ton CV actuel (.docx, .pdf), 3 Mo au plus chacun. Sous le score choisi, tu reçois l’évaluation sans CV.');
+      // A stranger reads what to bring and the size cap; what happens to it is #sources-privacy.
+      $('sources-help').textContent = t('Ton CV actuel (.docx, .pdf), le PDF de ton profil LinkedIn (Plus → Enregistrer au format PDF) ou ton export LinkedIn (.zip), 3 Mo au plus chacun.');
       // A person invited from LinkedIn came for their own CV: that tab first, once.
       if (service && invited && !ownTabOffered) {
         ownTabOffered = true;
@@ -257,7 +308,7 @@ async function refreshStatus() {
     }
     setPill('status-layout', layout.word || layout.libre ? 'ok' : 'warn', layout.word ? t('Word : PDF et page pleine') : layout.libre ? t('LibreOffice : PDF et page pleine') : t('Sans moteur de mise en page : DOCX seul'));
   } catch (error) {
-    setPill('status-profile', 'bad', `Statut indisponible : ${error.message}`);
+    setPill('status-profile', 'bad', t('Statut indisponible : {v0}', { v0: error.message }));
   }
 }
 
@@ -423,12 +474,12 @@ function setupOffers() {
     readFiles(event.dataTransfer.files);
   });
   // 4.5: the employer's side, the profiles ranked for the one waiting offer.
-  $('match').addEventListener('click', () => withButton('match', 'Classement…', async () => {
+  $('match').addEventListener('click', () => withButton('match', t('Classement…'), async () => {
     const { rows } = await api('/api/match', { offer: { title: offers[0].title, text: offers[0].text }, top: RANK_TOP });
     showRanking('profils', rows);
   }));
   // 4.5: a JSON Resume file, or the CSV files of a LinkedIn export.
-  $('import').addEventListener('click', () => withButton('import', 'Import…', async () => {
+  $('import').addEventListener('click', () => withButton('import', t('Import…'), async () => {
     const files = [...$('import-files').files];
     if (!files.length) throw new Error(t('choisis un fichier .json ou les .csv de l’export LinkedIn'));
     const json = files.find((file) => file.name.toLowerCase().endsWith('.json'));
@@ -437,19 +488,13 @@ function setupOffers() {
     $('rank-result').textContent = t('Profil « {v0} » importé ; à confirmer : {v1} ligne(s). Recharge la page pour le choisir.', { v0: done.id, v1: done.to_confirm.length });
     $('rank-result').hidden = false;
   }));
-  $('rank').addEventListener('click', () => withButton('rank', 'Classement…', async () => {
+  $('rank').addEventListener('click', () => withButton('rank', t('Classement…'), async () => {
     const { rows } = await api('/api/rank', { offers: offers.map(({ title, text }) => ({ title, text })), top: RANK_TOP });
     const kept = rows.filter((row) => row.chosen).map((row) => offers[row.index]);
     offers.splice(0, offers.length, ...kept);
     renderOffers();
     showRanking('offres', rows);
   }));
-  // 4.11: two tabs: the stored profile, or this run's own sources (nothing kept).
-  const tab = (sources) => {
-    $('tab-stored').setAttribute('aria-selected', String(!sources));
-    $('tab-sources').setAttribute('aria-selected', String(sources));
-    $('sources-panel').hidden = !sources;
-  };
   $('tab-stored').addEventListener('click', () => tab(false));
   $('tab-sources').addEventListener('click', () => tab(true));
   /** The sources tab's files (base64), links and threshold, or nothing on the stored-profile tab. */
@@ -462,9 +507,13 @@ function setupOffers() {
     if (chosen.reduce((sum, file) => sum + file.size, 0) > MAX_SOURCES_BYTES) throw new Error(t('Tes fichiers dépassent 5 Mo à eux tous : garde les plus utiles.'));
     const files = await Promise.all(chosen.map(async (file) => ({ name: file.name, data: await base64Of(file) })));
     const links = local ? $('source-links').value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean) : [];
-    if (!files.length && !links.length) throw new Error(local ? t('ajoute au moins un fichier ou un lien du candidat') : t('ajoute au moins un fichier de ton profil'));
-    // Public: no link is ever fetched for a visitor; files only.
-    return { sources: files, ...(local ? { links } : {}), threshold: Number($('threshold').value) };
+    if (!files.length && !links.length) {
+      $('source-files').focus?.();
+      throw new Error(local ? t('ajoute au moins un fichier ou un lien du candidat') : t('Ajoute ton CV ou le PDF de ton profil LinkedIn, puis Générer.'));
+    }
+    // Public: no link is ever fetched for a visitor; files only. 2026-11-30: and
+    // no threshold to understand: always a CV, with its honest score.
+    return { sources: files, ...(local ? { links } : {}), threshold: local ? Number($('threshold').value) : 0 };
   };
   $('generate').addEventListener('click', async () => {
     showError(null);
@@ -488,6 +537,7 @@ function setupOffers() {
 /* ---------- Jobs ---------- */
 
 const STEPS = [
+  ['sources', t('Lecture de ton profil')],
   ['wake', t('Réveil de l’IA locale')],
   ['listing', t('Lecture de l’offre')],
   ['analysis', t('Analyse')],
@@ -577,13 +627,13 @@ function resultOf(job, detail) {
   const scored = detail.requirements.filter((r) => r.kind !== 'quality' && r.kind !== 'condition');
   const conditions = detail.requirements.filter((r) => r.kind === 'condition');
   const qualities = detail.requirements.filter((r) => r.kind === 'quality');
-  const [qTone, qLabel] = QUALIFICATION[fit.qualification?.level] ?? ['', 'Qualification inconnue'];
+  const [qTone, qLabel] = QUALIFICATION[fit.qualification?.level] ?? ['', t('Qualification inconnue')];
   const gaps = fit.qualification?.gaps ?? [];
   const toConfirm = [
     ...detail.older.map((o) => t('{v0} : cité par {v1}, absent du profil — à confirmer, puis ajouter au profil si vrai', { v0: o.requirement, v1: o.sources.join(', ') })),
     ...detail.flags,
   ];
-  const layout = detail.layout ? `${detail.layout.pages.toFixed(2)} page(s)` : t('mise en page non mesurée');
+  const layout = detail.layout ? t('{v0} page(s)', { v0: detail.layout.pages.toFixed(2) }) : t('mise en page non mesurée');
   const ats = detail.ats ? (detail.ats.problems.length ? t('ATS : {v0} problème(s)', { v0: detail.ats.problems.length }) : t('ATS : texte lisible, dans l’ordre')) : '';
   const downloads = detail.files.map((name) => h('a', {
     class: name === 'cv.pdf' ? 'main' : '',
@@ -605,7 +655,7 @@ function resultOf(job, detail) {
       // 2.45: why the score is capped (score.js capOf).
       fit.cap ? h('p', { class: 'gaps', text: capLabel(fit.cap) }) : null,
       detail.offer_instructions ? h('p', { class: 'gaps', text: t("Cette offre contient des consignes adressées au candidat ou à une IA : elles n'ont pas été appliquées.") }) : null,
-      detail.skipped ? h('p', { class: 'gaps', text: `Non fait : ${detail.skipped.reason}` }) : null)),
+      detail.skipped ? h('p', { class: 'gaps', text: t('Non fait : {v0}', { v0: detail.skipped.reason }) }) : null)),
     h('div', { class: 'downloads' }, downloads),
     h('details', {}, h('summary', { text: t('Exigences de l’offre ({v0})', { v0: scored.length }) }), requirementsTable(scored)),
     qualities.length ? h('details', {}, h('summary', { text: t('Savoir-être, non notés ({v0})', { v0: qualities.length }) }), qualitiesList(qualities)) : null,
@@ -615,12 +665,32 @@ function resultOf(job, detail) {
       h('ul', { class: 'list' }, toConfirm.map((line) => h('li', { text: line })))) : null,
     h('details', {}, h('summary', { text: t('Preuves des compétences affichées ({v0})', { v0: detail.verification.length }) }), verification(detail.verification)),
     detail.fit.rationale ? h('details', {}, h('summary', { text: t('Commentaire du modèle (non vérifié)') }), h('p', { class: 'quote', text: detail.fit.rationale })) : null,
-    h('p', { class: 'help', text: t('Modèle demandé : {v0}, via {v1} · répondu par {v2} en {v3} essai(s), {v4}.', { v0: MODEL_NAMES[detail.model] ?? detail.model, v1: detail.via === 'vm' ? t('la VM') : t('le portable'), v2: detail.backend, v3: detail.attempts, v4: seconds(detail.elapsed_ms) }) }),
+    // 2026-11-30: a visitor learns how long, not which backend or machine answered.
+    h('p', { class: 'help', text: !local ? t('Généré en {v0}.', { v0: seconds(detail.elapsed_ms) }) : t('Modèle demandé : {v0}, via {v1} · répondu par {v2} en {v3} essai(s), {v4}.', { v0: MODEL_NAMES[detail.model] ?? detail.model, v1: detail.via === 'vm' ? t('la VM') : t('le portable'), v2: detail.backend, v3: detail.attempts, v4: seconds(detail.elapsed_ms) }) }),
   ];
+}
+
+/* 2026-11-30: a visitor's failed run says whose fault and what next (the server's public category). */
+function failureText(job) {
+  const kind = job.error_kind ?? job.error;
+  if (kind === 'service') return job.service ? t('Service IA indisponible, ton CV offert n’est pas décompté : réessaie dans 5 min.') : t('Service IA indisponible : réessaie dans 5 min.');
+  if (kind === 'source') return t('Ton fichier n’a pas pu être lu : essaie le PDF LinkedIn (Plus → Enregistrer au format PDF).');
+  if (kind === 'offer') return t('L’offre n’a pas pu être lue : colle le texte complet de l’annonce, puis relance.');
+  return t('La génération a échoué : réessaie dans quelques minutes. Si cela se reproduit, essaie le PDF de ton profil LinkedIn.');
+}
+
+/** When a visitor's CV goes (the server's expires_at, else its 30 min). */
+function deletionNotice(job) {
+  const at = Date.parse(job.expires_at ?? '');
+  if (!Number.isFinite(at)) return t('Télécharge-le maintenant : il est effacé dans 30 min.');
+  return t('Télécharge-le maintenant : il est effacé à {v0}.', { v0: new Date(at).toTimeString().slice(0, 5) });
 }
 
 function renderJob(job) {
   let card = cards.get(job.id);
+  // A finished card is rebuilt only when it changes: an opened section or a comment being typed stays.
+  const key = `${job.status}|${job.title}|${details.has(job.id)}`;
+  if (card?.dataset.key === key && job.status !== 'queued' && job.status !== 'running') return;
   if (!card) {
     card = h('article', { class: 'job', 'aria-label': job.title });
     cards.set(job.id, card);
@@ -631,19 +701,26 @@ function renderJob(job) {
     running: ['info', t('en cours')],
     done: ['ok', t('prêt')],
     failed: ['bad', t('échec')],
+    expired: ['warn', t('expiré : CV supprimé pour ta confidentialité')],
   }[job.status] ?? ['', job.status];
+  const expired = job.status === 'expired';
+  if (expired) details.delete(job.id);
   // The server's clock (audit 2026-09-27): running, it grows; done, it stays.
   const elapsed = Number.isFinite(job.elapsed_ms) ? ` · ${Math.round(job.elapsed_ms / 1000)} s` : '';
   // 2.31a: a run can be renamed at any time, to be found again.
   const rename = h('button', { type: 'button', class: 'link rename', text: t('Renommer'), 'aria-label': t('Renommer « {v0} »', { v0: job.title }) });
   rename.addEventListener('click', () => renameJob(job));
   const children = [h('div', { class: 'job-head' }, h('h3', { text: job.title }), rename, h('span', { class: `chip ${status[0]}`, text: status[1] + elapsed }))];
-  if (job.status !== 'done') children.push(stepsOf(job));
-  if (job.status === 'failed') children.push(h('p', { class: 'error', text: job.error ?? t('échec') }));
+  if (job.status !== 'done' && !expired) children.push(stepsOf(job));
+  if (!local && (job.status === 'queued' || job.status === 'running')) children.push(h('p', { class: 'help', text: t('Compte 1 à 3 minutes ; tu peux laisser l’onglet ouvert.') }));
+  if (job.status === 'failed') children.push(h('p', { class: 'error', text: local ? job.error ?? t('échec') : failureText(job) }));
+  if (expired) children.push(h('p', { class: 'help', text: t('Ce CV a été supprimé au bout de 30 min pour ta confidentialité : relance la génération pour en refaire un.') }));
+  if (job.status === 'done' && job.service) children.push(h('p', { class: 'gaps', text: deletionNotice(job) }));
   const detail = details.get(job.id);
   if (detail) children.push(...resultOf(job, detail).filter(Boolean));
   if (job.status === 'done') children.push(opinionOf(job));
   card.replaceChildren(...children);
+  card.dataset.key = key;
   $('jobs-empty').hidden = true;
 }
 
@@ -700,7 +777,7 @@ function opinionOf(job) {
 }
 
 async function renameJob(job) {
-  const title = window.prompt('Nouveau nom du run :', job.title);
+  const title = window.prompt(t('Nouveau nom du run :'), job.title);
   if (title === null || !title.trim() || title.trim() === job.title) return;
   try {
     job.title = (await api(`/api/jobs/${job.id}/title`, { title: title.trim() })).title;
@@ -726,11 +803,13 @@ async function poll() {
         renderJob(job);
       }
       for (const id of new Set(jobs.map((job) => job.group).filter(Boolean))) await renderGroup(id);
-      if (!jobs.some((job) => job.status === 'queued' || job.status === 'running')) break;
-      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+      // 2026-11-30: a visitor's CV is deleted after 30 min; the page keeps asking, slowly, to say so.
+      const active = jobs.some((job) => job.status === 'queued' || job.status === 'running');
+      if (!active && !jobs.some((job) => job.service && job.status === 'done')) break;
+      await new Promise((resolve) => setTimeout(resolve, active ? POLL_MS : EXPIRY_POLL_MS));
     }
   } catch (error) {
-    showError(`Suivi interrompu : ${error.message}`);
+    showError(t('Suivi interrompu : {v0}', { v0: error.message }));
   } finally {
     polling = false;
   }

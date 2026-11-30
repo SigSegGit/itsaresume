@@ -15,6 +15,8 @@ const INVITED = { ...BASE, service: true, invited: true };
 const OFFER = 'Ingénieur SRE\nContexte\nPlateforme de paiement.\nMissions principales\nExploiter Kubernetes.';
 
 const walk = (node) => [node, ...(node.childNodes ?? []).flatMap(walk)];
+// The minimal DOM knows elements by id, not the page's static text: that is read from the HTML.
+const staticOf = (id) => web('index.html').match(new RegExp(`<(\\w+)[^>]*id="${id}"[^>]*>([\\s\\S]*?)</\\1>`))?.[2] ?? '';
 const links = (root) => walk(root).filter((node) => node.tagName === 'A').map((node) => node.attributes.href ?? node.href);
 
 /** A finished job as GET /api/jobs/:id returns it. */
@@ -79,12 +81,12 @@ test('public: the model menu is never shown; nothing can answer, one plain sente
 test('public: where the visitor gives their profile, a short factual data line links the privacy notice', async () => {
   const page = pageWith(INVITED);
   await page.settle();
-  const line = page.$('sources-privacy');
-  assert.equal(line.hidden, false);
-  assert.match(line.textContent, /Ton fichier est lu puis effacé/);
-  assert.match(line.textContent, /supprimé au bout de 30 min/);
-  assert.match(line.textContent, /fournisseur d’IA/);
-  assert.ok(links(line).includes('/privacy.html'));
+  assert.equal(page.$('sources-privacy').hidden, false);
+  const line = staticOf('sources-privacy');
+  assert.match(line, /Ton fichier est lu puis effacé/);
+  assert.match(line, /supprimé au bout de 30 min/);
+  assert.match(line, /fournisseur d’IA/);
+  assert.match(line, /<a href="\/privacy\.html"/);
   assert.ok(links(page.$('foot-profile')).includes('/privacy.html'), 'the footer links it too');
   for (const id of ['sources-help', 'foot-owner']) assert.doesNotMatch(page.$(id).textContent, /rien n’est conservé|rien de conservé|facturation au token/, id);
   page.close();
@@ -97,7 +99,7 @@ test('invitee: a candidate pitch, the recruiter one and the owner pill out of si
   assert.equal(page.$('pitch-candidate').hidden, false);
   assert.equal(page.$('pitch-recruiter').hidden, true);
   assert.equal(page.$('status-profile').hidden, true);
-  assert.match(page.$('pitch-candidate').textContent, /3 CV offerts, environ 2 minutes chacun/);
+  assert.match(staticOf('pitch-candidate'), /3 CV offerts, environ 2 minutes chacun/);
   assert.match(page.$('tab-stored').textContent, /Voir un exemple \(profil de Alex Martin\)/);
   page.close();
   const recruiter = pageWith(BASE);
@@ -169,6 +171,7 @@ test('public: no score threshold to understand, a CV is always made (threshold 0
   await page.settle();
   assert.equal(page.$('threshold-row').hidden, true);
   assert.doesNotMatch(page.$('sources-help').textContent, /score/);
+  page.$('threshold').value = '75';
   page.$('source-files').files = [{ name: 'cv.pdf', size: 3, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer }];
   page.$('paste').value = OFFER;
   page.$('generate').click();
@@ -209,7 +212,7 @@ test('the server’s messages are shown in the page’s language, never a bare H
 test('every French text of the page script goes through t()', () => {
   const app = web('app.js');
   for (const bare of ['`Statut indisponible', '`Suivi interrompu', '`Non fait', "'Qualification inconnue'", ' page(s)`', "prompt('Nouveau nom", "'Classement…'", "'Import…'"]) {
-    assert.ok(!app.includes(bare), bare);
+    assert.ok(!app.split(`t(${bare}`).join('').includes(bare), bare);
   }
 });
 

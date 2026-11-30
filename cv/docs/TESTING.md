@@ -538,6 +538,25 @@ property it proves.
 | a reusable run is the closest well-rated one; a run rated below 3 is never reused | Intake: only close offers are the same; Intake: a run rated below 3 is never reused; Intake: the best rated run first |
 | a reused run is one of the same profile; a run without one is the owner's | Profile: a reuse never crosses profiles; Profile: a run without run.json is the owner's |
 
+## `test/invitee.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| invitee: the sample button shows the demo on the stored profile, never a refusal for a missing file | Invitee: the sample shows the stored profile, never a refusal |
+| public: the model menu is never shown; nothing can answer, one plain sentence | Public: the model menu out of sight; Public: nothing can answer, one plain sentence |
+| public: where the visitor gives their profile, a short factual data line links the privacy notice | Public: the data line where the profile is given; Public: the footer links the notice and speaks to the visitor |
+| invitee: a candidate pitch, the recruiter one and the owner pill out of sight | Invitee: the candidate pitch; Invitee: no owner pill |
+| invitee: the runs left, and a dead invitation link said at once | Invitee: the runs left; Invitee: a dead invitation link said at once |
+| public: reading the profile is a step of its own, and the wait is said | Public: reading the profile is a step; Public: the wait is said |
+| public: a visitor CV says it is deleted in 30 min, and once expired offers no dead download | Public: the 30-minute deletion is said; Public: the page watches a visitor CV until it expires; Public: an expired CV offers no download; Public: the expired status in words |
+| public: a failed run says whose fault and what next; the owner keeps the raw error | Public: a failure says what next |
+| public: no score threshold to understand, a CV is always made (threshold 0) | Public: no threshold to understand; Public: always a CV (threshold 0) |
+| public: generating with no file says what to add, in plain words | Public: no file says what to add |
+| the server’s messages are shown in the page’s language, never a bare HTTP code | Web: the server's message in the page's language; Web: never a bare HTTP code |
+| every French text of the page script goes through t() | Web: the status error through t() |
+| public: a result says how long it took, never the backend, the VM or the attempts; the owner keeps all | Public: a result says how long, not which backend |
+| public: the footer speaks to the visitor, with no owner vocabulary | Public: the footer links the notice and speaks to the visitor |
+
 ## `test/invites.test.js`
 
 | Property (the test name) | Sabotage defences |
@@ -1296,6 +1315,6 @@ property it proves.
 | 2.40: a yes is never lowered by the count (an umbrella skill no bullet cites counts 0) | — |
 | 2.40: a requirement stating no number of years is left to the other rules | — |
 
-**857 tests, 679 of them covered by at least one sabotage defence.**
+**871 tests, 693 of them covered by at least one sabotage defence.**
 
 Defences naming a test that does not exist: "Anglais professionnel" is met by the profile's "Anglais — bilingue", and counts, "Compétences obligatoires : Ansible, DevOps.": DevOps is must, "Conteneurisation" marked no by the model comes out yes through Docker, "Cycle de delivery" marked no by the model comes out yes through Jenkins, "Expérience SQL" marked no is met through the profile's expert PostgreSQL, "Idéalement, une première expérience GCP.": GCP is nice, "Il y a plus de 10 serveurs Linux à administrer.": Linux is left to the model, "It would be a big plus to know Sigstore.": Sigstore is nice, "Kafka serait un plus. | Compétences requises : Kafka, Linux.": Kafka is must, "Kubernetes is not required for this role.": Kubernetes is left to the model, "La connaissance d'Ansible n'est pas obligatoire mais sera appréciée.": Ansible is nice, "Maîtrise du SQL" marked no is met through the profile's expert PostgreSQL, "Nice to have: | - Kafka | - Terraform | ": Terraform is nice, "Profil souhaité : | - PostgreSQL | ": PostgreSQL is left to the model, "Scrum Master" asks for no degree, "Un plus grand nombre de clusters PostgreSQL.": PostgreSQL is left to the model, "Une certification AWS est un atout.": AWS is left to the model, "Une connaissance de Kafka, Terraform et Ansible serait appréciée.": Kafka is nice, a Bac+5 in the education meets "Diplôme ingénieur ou Master informatique", a Bac+5 in the education meets "école d'ingénieurs ou équivalent", stem: automation and automated are one word, stem: process and processes are one word, stem: product and production are two words

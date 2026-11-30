@@ -287,8 +287,8 @@
     },
     "Web: the card says what was not done": {
       "file": "web/app.js",
-      "live": "detail.skipped ? h('p', { class: 'gaps', text: `Non fait",
-      "dead": "null ? h('p', { class: 'gaps', text: `Non fait",
+      "live": "detail.skipped ? h('p', { class: 'gaps', text: t('Non fait",
+      "dead": "null ? h('p', { class: 'gaps', text: t('Non fait",
       "expect": [
         "a card whose layout was skipped says what was not done, and why"
       ]
