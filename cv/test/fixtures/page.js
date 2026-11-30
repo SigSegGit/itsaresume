@@ -107,7 +107,7 @@ class FakeElement extends FakeNode {
  * play a background tab), `settle()` to let pending work finish, `tick()` to fire
  * the timers due, and `close()` to leave every later fetch pending.
  */
-export function loadPage(server, { token = 't'.repeat(48) } = {}) {
+export function loadPage(server, { token = 't'.repeat(48), lang } = {}) {
   const byId = new Map();
   // An element written with the hidden attribute starts hidden, as in a browser.
   for (const match of HTML.matchAll(/<(\w+)([^>]*)>/g)) {
@@ -133,8 +133,8 @@ export function loadPage(server, { token = 't'.repeat(48) } = {}) {
     const { status = 200, body = {} } = await server(path, init);
     return { ok: status >= 200 && status < 300, status, json: async () => JSON.parse(JSON.stringify(body)) };
   };
-  const context = createContext({ document, Node: FakeNode, fetch, console, btoa, setTimeout: (fn, ms) => { delays.push(ms); timers.push(fn); }, clearTimeout: () => {} });
-  // 6.7: i18n.js first, as in the page (no browser language: French).
+  const context = createContext({ document, Node: FakeNode, fetch, console, btoa, setTimeout: (fn, ms) => { delays.push(ms); timers.push(fn); }, clearTimeout: () => {}, ...(lang ? { navigator: { languages: [lang] } } : {}) });
+  // 6.7: i18n.js first, as in the page (no browser language: French; `lang`, the browser's).
   runInContext(I18N, context, { filename: 'web/i18n.js' });
   runInContext(`'use strict';\n${SOURCE}`, context, { filename: 'web/app.js' });
   const settle = async () => {
