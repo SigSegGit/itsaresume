@@ -83,7 +83,8 @@
     "src/feedback.js",
     "src/applications.js",
     "src/image.js",
-    "src/contract.js"
+    "src/contract.js",
+    "src/invitee.js"
   ],
   "defences": {
     "Column: a met skill comes into it": {

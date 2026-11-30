@@ -70,7 +70,8 @@
     "test/server-harness.js",
     "test/client.test.js",
     "web/sample-offer.js",
-    "src/contract.js"
+    "src/contract.js",
+    "src/invitee.js"
   ],
   "defences": {
     "Injection: the analysis prompt fences the offer": {

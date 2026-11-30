@@ -41,7 +41,8 @@
     "crates/itsaresume-router/tests/config.rs",
     "crates/itsaresume-router/tests/gemini_cli.rs",
     "crates/itsaresume-router/tests/openai.rs",
-    "crates/itsaresume-router/tests/router.rs"
+    "crates/itsaresume-router/tests/router.rs",
+    "crates/itsaresume-router/tests/check_backoff.rs"
   ],
   "defences": {
     "Gemini accepts only a Google account login": {

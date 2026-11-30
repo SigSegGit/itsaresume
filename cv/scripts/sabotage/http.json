@@ -79,7 +79,8 @@
     "src/feedback.js",
     "src/applications.js",
     "src/image.js",
-    "src/contract.js"
+    "src/contract.js",
+    "src/invitee.js"
   ],
   "defences": {
     "Menu (2.34): an unavailable model stays in sight": {
