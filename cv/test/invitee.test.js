@@ -5,11 +5,14 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fakeResult, call, PUBLIC_OFFER, startPublic, finished, logged, MENU, statusWith } from './server-harness.js';
 import { modelMenu } from '../src/models.js';
+
+const CLI = new URL('../bin/itsacv.js', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
 
 const SOURCES = [{ name: 'cv.txt', data: Buffer.from('Sam Doe, SRE confirmé').toString('base64') }];
 const offer = (role) => ({ offers: [{ title: role, text: PUBLIC_OFFER(role) }], sources: SOURCES });
@@ -232,4 +235,88 @@ test('the public status estimates the wait from the last service runs', async (t
   await finished(guest, job.id, 'done');
   const { eta_s: eta } = JSON.parse((await guest.get('/api/status')).text);
   assert.ok(Number.isInteger(eta) && eta >= 1, `seconds, from the runs measured (${eta})`);
+});
+
+// 2026-11-30, review of the notice: what it promises, the code does.
+test('a run keeps none of the visitor’s files once over, and after expiry the offer only as a fingerprint that still finds the free rerun', async (t) => {
+  const { code, invites } = await invitation();
+  const tailor = async ({ offer: text }) => {
+    if (text.includes('SRE KO')) throw new Error('the sources do not make a usable profile');
+    return ownRun(text);
+  };
+  const app = await startPublic(t, { ...roomy, perInvite: 2, invites, serviceTtlMs: 150, tailor });
+  const guest = await app.visit('203.0.113.51', `/?i=${code}`);
+  const [job] = JSON.parse((await guest.post('/api/jobs', offer('SRE A'))).text);
+  await finished(guest, job.id, 'done');
+  assert.equal(app.jobs.get(job.id).sources, undefined, 'the files (base64) go when the run ends');
+  const [bad] = JSON.parse((await guest.post('/api/jobs', offer('SRE KO'))).text);
+  await finished(guest, bad.id, 'failed');
+  assert.equal(app.jobs.get(bad.id).sources, undefined, 'a failed run keeps no file either');
+  await finished(guest, job.id, 'expired');
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  for (const id of [job.id, bad.id]) {
+    const kept = app.jobs.get(id);
+    assert.equal(kept.text, undefined, 'the offer goes with the CV');
+    assert.ok(!JSON.stringify(kept).includes('Missions'), 'nothing of the offer’s text is left');
+    assert.match(kept.textHash, /^[0-9a-f]{64}$/, 'a sha256 of the offer, for the free rerun');
+  }
+  assert.equal((await guest.post('/api/jobs', offer('SRE A'))).status, 202, 'the same offer again, matched on its fingerprint: no credit spent');
+  assert.equal(JSON.parse((await guest.get('/api/status')).text).invite_left, 1, 'the rerun was free');
+});
+
+test('the notice names the controller and the contact the owner set, and the durations and AI providers the server really uses', async (t) => {
+  const plain = await startPublic(t, { service: true });
+  const page = (await call(plain.port, { path: '/privacy.html', headers: plain.host })).text;
+  assert.ok(page.includes('l’éditeur de ce site'), 'no controller given: the site’s publisher, generically');
+  assert.ok(!/Nicolas|__[A-Z_]+__/.test(page), 'no person named in the repository, no placeholder left');
+  for (const said of ['OpenAI', 'Anthropic', 'Google', 'Groq', 'selon la disponibilité', 'purgé']) assert.ok(page.includes(said), `the notice says ${said}`);
+  const set = await startPublic(t, { service: true, serviceTtlMs: 45 * 60_000, banHours: 12, controller: 'Jo <Doe> & Cie', contact: "écrire à x $' y $& z" });
+  const own = (await call(set.port, { path: '/privacy.html', headers: set.host })).text;
+  assert.ok(own.includes('Jo &lt;Doe&gt; &amp; Cie'), 'the controller, escaped');
+  assert.ok(own.includes('écrire à x $&#39; y $&amp; z'), 'the contact as written, escaped: $ is no replacement pattern');
+  assert.equal(own.split('</html>').length, 2, 'the page is not copied into itself');
+  assert.ok(own.includes('45 min') && !own.includes('30 min'), 'the time to live the server uses');
+  assert.ok(own.includes('12 h') && !own.includes('24 h de plus'), 'the ban the server uses');
+  assert.match(readFileSync(new URL('../web/style.css', import.meta.url), 'utf8'), /main\.legal \{[^}]*max-width/, 'the notice’s class is styled');
+});
+
+test('the QA log and the opinions lose their lines older than 12 months, at start and every day', async () => {
+  const { purgeLogs, everyDay, RETENTION_MS, DAY_MS } = await import('../src/retention.js');
+  const out = mkdtempSync(join(tmpdir(), 'itsacv-purge-'));
+  const now = Date.parse('2027-12-01T00:00:00Z');
+  const old = new Date(now - RETENTION_MS - DAY_MS).toISOString();
+  const recent = new Date(now - DAY_MS).toISOString();
+  const lines = (file) => readFileSync(join(out, file), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
+  writeFileSync(join(out, 'qa-log.jsonl'), `${JSON.stringify({ at: old, id: 'old' })}\n${JSON.stringify({ at: recent, id: 'new' })}\n`);
+  writeFileSync(join(out, 'feedback.jsonl'), `${JSON.stringify({ at: old, job: 'old' })}\n${JSON.stringify({ at: recent, job: 'new' })}\n`);
+  assert.equal(purgeLogs(out, now), 2);
+  assert.deepEqual(lines('qa-log.jsonl').map((entry) => entry.id), ['new']);
+  assert.deepEqual(lines('feedback.jsonl').map((entry) => entry.job), ['new']);
+  assert.equal(purgeLogs(mkdtempSync(join(tmpdir(), 'itsacv-purge-')), now), 0, 'no log yet: nothing to do, no error');
+  const runs = [];
+  const timers = [];
+  everyDay(() => runs.push('run'), { setInterval: (fn, ms) => { timers.push(ms); return { unref() {} }; } });
+  assert.deepEqual(runs, ['run'], 'once at start');
+  assert.deepEqual(timers, [DAY_MS], 'then every day');
+});
+
+test('a failed service run removes its temporary output folder; a finished one keeps it for its download', async () => {
+  const { removedOnFailure } = await import('../src/retention.js');
+  const failing = mkdtempSync(join(tmpdir(), 'itsacv-service-'));
+  writeFileSync(join(failing, 'analysis.json'), '{}');
+  await assert.rejects(removedOnFailure(failing, async () => { throw new Error('the model failed'); }), /the model failed/);
+  assert.equal(existsSync(failing), false);
+  const done = mkdtempSync(join(tmpdir(), 'itsacv-service-'));
+  assert.equal(await removedOnFailure(done, async (dir) => dir), done);
+  assert.equal(existsSync(done), true);
+});
+
+test('itsacv serve --controller goes with --public-host, on one line', () => {
+  const run = (args) => spawnSync(process.execPath, [CLI, 'serve', ...args], { encoding: 'utf8', timeout: 10000 });
+  const alone = run(['--controller', 'Jo Doe']);
+  assert.equal(alone.status, 2);
+  assert.match(alone.stderr, /--controller: one line/, 'a known flag, refused for its use');
+  const broken = run(['--public-host', 'cv.example.org', '--controller', 'Jo\nDoe']);
+  assert.equal(broken.status, 2);
+  assert.match(broken.stderr, /--controller: one line/);
 });
