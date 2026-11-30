@@ -13,26 +13,26 @@
     <p>Cette page couvre le générateur de CV de ce site, en particulier le CV fait sur ton propre profil avec un lien d’invitation. Version du 2026-11-30.</p>
 
     <h2>Qui en est responsable</h2>
-    <p>Nicolas, l’éditeur de ce site, à titre personnel (le profil LinkedIn qui t’a envoyé l’invitation). Le site est hébergé sous le domaine ngas.fr, sur une machine qu’il administre lui-même.</p>
+    <p>Le responsable du traitement est <b>__CONTROLLER__</b>, qui édite ce site à titre personnel (c’est son profil LinkedIn qui t’a envoyé l’invitation). Le site est hébergé sous le domaine ngas.fr, sur une machine que l’éditeur administre lui-même.</p>
     <p>Contact pour toute question ou demande : <b>__CONTACT__</b>.</p>
 
     <h2>Ce qui est traité, et combien de temps</h2>
     <table>
       <tr><th>Donnée</th><th>Pourquoi</th><th>Durée</th></tr>
-      <tr><td>Tes fichiers (CV, PDF ou export LinkedIn)</td><td>Construire ton profil pour ce CV</td><td>Lus puis effacés à la fin de la génération ; jamais enregistrés ailleurs</td></tr>
-      <tr><td>Le CV généré, son analyse et l’offre</td><td>Te rendre ton CV</td><td>Effacés 30 min après la génération</td></tr>
-      <tr><td>Le suivi de la génération (date, durée, statut, score, modèle, nombre de jetons, code d’invitation)</td><td>Vérifier que le service marche et compter les CV de chaque invitation</td><td>12 mois ; rien de ton profil ni de l’offre n’y figure</td></tr>
-      <tr><td>Ton avis (note, commentaire, prix), si tu en donnes un</td><td>Améliorer le service</td><td>12 mois, ou effacé plus tôt sur demande</td></tr>
+      <tr><td>Tes fichiers (CV, PDF ou export LinkedIn)</td><td>Construire ton profil pour ce CV</td><td>Lus puis effacés à la fin de la génération, qu’elle réussisse ou non ; jamais enregistrés ailleurs</td></tr>
+      <tr><td>Le CV généré, son analyse et l’offre</td><td>Te rendre ton CV</td><td>Effacés __TTL_MIN__ min après la génération (les fichiers d’une génération échouée, aussitôt). De l’offre ne reste alors qu’une empreinte (sha256), qui ne permet pas de la relire et sert à relancer la même offre sans décompter de crédit</td></tr>
+      <tr><td>Le suivi de la génération (date, durée, statut, score, modèle, nombre de jetons, code d’invitation)</td><td>Vérifier que le service marche et compter les CV de chaque invitation</td><td>12 mois, puis purgé automatiquement ; rien de ton profil ni de l’offre n’y figure</td></tr>
+      <tr><td>Ton avis (note, commentaire, prix), si tu en donnes un</td><td>Améliorer le service</td><td>12 mois, puis purgé automatiquement ; effacé plus tôt sur demande</td></tr>
       <tr><td>Le cookie <code>itsacv_visitor</code> (un identifiant au hasard)</td><td>Retrouver tes CV si tu recharges la page ; strictement nécessaire, sans consentement à donner</td><td>7 jours</td></tr>
-      <tr><td>Ton adresse IP</td><td>Plafonner les générations et bloquer les abus</td><td>24 h ; 24 h de plus en cas de blocage</td></tr>
+      <tr><td>Ton adresse IP</td><td>Plafonner les générations et bloquer les abus</td><td>24 h ; en cas de blocage, __BAN_HOURS__ h à compter du blocage</td></tr>
     </table>
     <p>Le journal du routeur d’IA ne garde que des longueurs (nombre de caractères, de jetons), jamais le texte envoyé ni la réponse.</p>
 
     <h2>Qui reçoit quoi</h2>
-    <p>Pour rédiger le CV, le texte de ton profil et de l’offre est envoyé, le temps du calcul, à l’un de ces fournisseurs d’IA, selon celui qui est disponible : Anthropic (Claude), Google (Gemini), Groq, ou un modèle exécuté sur l’ordinateur de l’éditeur, où rien ne sort. Ces fournisseurs, situés pour certains aux États-Unis, traitent ces données selon leurs propres conditions. Rien n’est vendu ni transmis à qui que ce soit d’autre, et aucune candidature n’est envoyée en ton nom.</p>
+    <p>Pour rédiger le CV, le texte de ton profil et de l’offre est envoyé, le temps du calcul, à l’un de ces fournisseurs d’IA, selon la disponibilité : Anthropic (Claude), Google (Gemini), Groq, OpenAI, ou un modèle exécuté sur un ordinateur de l’éditeur, où rien ne sort. Ces fournisseurs, situés pour certains aux États-Unis, traitent ces données selon leurs propres conditions. Rien n’est vendu ni transmis à qui que ce soit d’autre, et aucune candidature n’est envoyée en ton nom.</p>
 
     <h2>Tes droits</h2>
-    <p>Tu peux demander l’accès à tes données, leur rectification, leur effacement, ou t’opposer à leur traitement, à l’adresse ci-dessus. Comme presque tout est effacé en 30 min, il reste en général ton avis et le suivi sans contenu. Tu peux aussi saisir la CNIL (cnil.fr).</p>
+    <p>Tu peux demander l’accès à tes données, leur rectification, leur effacement, ou t’opposer à leur traitement, à l’adresse ci-dessus. Comme presque tout est effacé en __TTL_MIN__ min, il reste en général ton avis et le suivi sans contenu. Tu peux aussi saisir la CNIL (cnil.fr).</p>
 
     <p><a href="/">Retour au générateur</a></p>
   </main>

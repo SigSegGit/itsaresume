@@ -64,7 +64,16 @@
     "src/invitee.js",
     "src/models.js",
     "test/invitee.test.js",
-    "src/privacy.html"
+    "src/privacy.html",
+    "bin/itsacv.js",
+    "src/matrix.js",
+    "src/questions.js",
+    "src/rank.js",
+    "src/retention.js",
+    "src/serve.js",
+    "src/split.js",
+    "src/wake.js",
+    "web/style.css"
   ],
   "defences": {
     "Intake: an offer holds several offer words": {
@@ -513,7 +522,7 @@
       ]
     },
     "Invitee: the owner’s contact is escaped in the notice": {
-      "file": "src/server.js",
+      "file": "src/invitee.js",
       "live": "escapeHtml(publicMode.contact)",
       "dead": "publicMode.contact",
       "expect": [
@@ -662,6 +671,135 @@
       "dead": "void 0;",
       "expect": [
         "the public status estimates the wait from the last service runs"
+      ]
+    },
+    "Notice: the controller the owner set, escaped": {
+      "file": "src/invitee.js",
+      "live": "escapeHtml(publicMode.controller)",
+      "dead": "publicMode.controller",
+      "expect": [
+        "the notice names the controller and the contact the owner set, and the durations and AI providers the server really uses"
+      ]
+    },
+    "Notice: no controller given, the site's publisher, generically": {
+      "file": "src/invitee.js",
+      "live": ": 'l’éditeur de ce site',",
+      "dead": ": '',",
+      "expect": [
+        "the notice names the controller and the contact the owner set, and the durations and AI providers the server really uses"
+      ]
+    },
+    "Notice: a $ in a value is text, never a replacement pattern": {
+      "file": "src/invitee.js",
+      "live": "page.replaceAll(key, () => value)",
+      "dead": "page.replaceAll(key, value)",
+      "expect": [
+        "the notice names the controller and the contact the owner set, and the durations and AI providers the server really uses"
+      ]
+    },
+    "Notice: the ban the server uses (--ban-hours)": {
+      "file": "src/invitee.js",
+      "live": "__BAN_HOURS__: String(publicMode?.banHours ?? 24),",
+      "dead": "__BAN_HOURS__: '24',",
+      "expect": [
+        "the notice names the controller and the contact the owner set, and the durations and AI providers the server really uses"
+      ]
+    },
+    "Notice: the CV's time to live the server uses": {
+      "file": "src/invitee.js",
+      "live": "__TTL_MIN__: String(Math.max(1, Math.round(ttlMs / 60_000))),",
+      "dead": "__TTL_MIN__: '30',",
+      "expect": [
+        "the notice names the controller and the contact the owner set, and the durations and AI providers the server really uses"
+      ]
+    },
+    "Notice: its page styled": {
+      "file": "web/style.css",
+      "live": "main.legal { max-width: 760px;",
+      "dead": "main.wide { max-width: 760px;",
+      "expect": [
+        "the notice names the controller and the contact the owner set, and the durations and AI providers the server really uses"
+      ]
+    },
+    "Retention: the visitor's files go when the run ends": {
+      "file": "src/server.js",
+      "live": "      job.sources = undefined;",
+      "dead": "      void 0;",
+      "expect": [
+        "a run keeps none of the visitor’s files once over, and after expiry the offer only as a fingerprint that still finds the free rerun"
+      ]
+    },
+    "Retention: the offer goes at expiry": {
+      "file": "src/server.js",
+      "live": "      job.text = undefined;",
+      "dead": "      void 0;",
+      "expect": [
+        "a run keeps none of the visitor’s files once over, and after expiry the offer only as a fingerprint that still finds the free rerun"
+      ]
+    },
+    "Retention: the free rerun matches the offer's fingerprint": {
+      "file": "src/server.js",
+      "live": "old.textHash === asked",
+      "dead": "old.text === offer?.text",
+      "expect": [
+        "a run keeps none of the visitor’s files once over, and after expiry the offer only as a fingerprint that still finds the free rerun",
+        "a service CV says when it is deleted; once deleted a download says why (410), and the same offer runs again for free"
+      ]
+    },
+    "Retention: a failed run's offer goes too": {
+      "file": "src/server.js",
+      "live": "          refund(job);\n          expire(job);",
+      "dead": "          refund(job);",
+      "expect": [
+        "a run keeps none of the visitor’s files once over, and after expiry the offer only as a fingerprint that still finds the free rerun"
+      ]
+    },
+    "Retention: lines past 12 months are purged": {
+      "file": "src/retention.js",
+      "live": "return !Number.isFinite(at) || at >= cutoff;",
+      "dead": "return true;",
+      "expect": [
+        "the QA log and the opinions lose their lines older than 12 months, at start and every day"
+      ]
+    },
+    "Retention: the opinions are purged too": {
+      "file": "src/retention.js",
+      "live": "[QA_LOG, FEEDBACK_FILE]",
+      "dead": "[QA_LOG]",
+      "expect": [
+        "the QA log and the opinions lose their lines older than 12 months, at start and every day"
+      ]
+    },
+    "Retention: the purge runs at start": {
+      "file": "src/retention.js",
+      "live": "  safe();\n  const timer",
+      "dead": "  const timer",
+      "expect": [
+        "the QA log and the opinions lose their lines older than 12 months, at start and every day"
+      ]
+    },
+    "Retention: the purge runs every day": {
+      "file": "src/retention.js",
+      "live": "every(safe, DAY_MS)",
+      "dead": "every(safe, RETENTION_MS)",
+      "expect": [
+        "the QA log and the opinions lose their lines older than 12 months, at start and every day"
+      ]
+    },
+    "Retention: a failed service run's folder goes": {
+      "file": "src/retention.js",
+      "live": "    rmSync(dir, { recursive: true, force: true });\n    throw error;",
+      "dead": "    throw error;",
+      "expect": [
+        "a failed service run removes its temporary output folder; a finished one keeps it for its download"
+      ]
+    },
+    "Notice: --controller is one line, with --public-host": {
+      "file": "bin/itsacv.js",
+      "live": "if (options.controller !== null && (options.publicHost === null || !/^[^\\n\\r]{3,200}$/.test(options.controller))) fail(2,",
+      "dead": "if (options.controller !== null && (options.publicHost === null || false)) fail(2,",
+      "expect": [
+        "itsacv serve --controller goes with --public-host, on one line"
       ]
     }
   }

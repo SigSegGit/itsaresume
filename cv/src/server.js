@@ -12,7 +12,7 @@
 
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, createReadStream, rmSync, writeFileSync } from 'node:fs';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanName } from './guard.js';
@@ -30,7 +30,7 @@ import { addTokens } from './llm.js';
 import { invitationOf } from './invites.js';
 import { decoded, escapeHtml, HEADERS, HttpError, MAX_BODY, readBody, sameToken, send } from './http.js';
 import { PUBLIC_FILES, publicStatus, view } from './view.js';
-import { ASK, etaSeconds, failureKind, inviteStatus, PUBLIC_TEXT, serviceEntry } from './invitee.js';
+import { etaSeconds, failureKind, inviteStatus, privacyPage, PUBLIC_TEXT, serviceEntry } from './invitee.js';
 
 export { HEADERS, MAX_BODY };
 
@@ -142,6 +142,8 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
   const inviteRuns = new Map();
   // 2026-11-30: visitors whose page came with a code that names no live
   // invitation (revoked, mistyped, cut): told at once, not after their upload.
+  // Memory only, on purpose: after a restart (a deploy) a dead link reads
+  // 'none' until the page is opened again with it, or the visitor uploads.
   const deadLinks = new Set();
   // The last service runs' durations (ms), for the wait promised in the status.
   const durations = [];
@@ -317,10 +319,16 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
   // 6.1: a service CV is the visitor's: its folder goes after serviceTtlMs.
   const SERVICE_TTL_MS = 30 * 60 * 1000;
   const serviceTtl = publicMode?.serviceTtlMs ?? SERVICE_TTL_MS;
+  // 2026-11-30: what an offer was, without its text: the free rerun matches on it.
+  const fingerprint = (text) => createHash('sha256').update(String(text)).digest('hex');
   function expire(job) {
     // 2026-11-30: the deadline rides in the view, so the page warns in time.
-    job.expiresAt = job.endedAt + serviceTtl;
+    // A failed run has no CV to remove, but its offer goes at the same time.
+    if (job.status === 'done') job.expiresAt = job.endedAt + serviceTtl;
     setTimeout(() => {
+      job.textHash = fingerprint(job.text);
+      job.text = undefined;
+      if (job.status !== 'done') return;
       if (job.result?.dir) rmSync(job.result.dir, { recursive: true, force: true });
       job.result = null;
       job.status = 'expired';
@@ -423,8 +431,11 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
         if (job.service) {
           job.failure = failureKind(job.error, job.steps);
           refund(job);
+          expire(job);
         }
       }
+      // 2026-11-30: the visitor's files (base64) are read; the run over, they go.
+      job.sources = undefined;
       log(job);
       finishGroup(job);
     }
@@ -473,9 +484,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
           return send(response, 200, html, 'text/html; charset=utf-8', issued.cookie ? { 'Set-Cookie': issued.cookie } : {});
         }
         if (path === '/privacy.html') {
-          // The owner's contact, given at start (--contact), else the LinkedIn message the invitation came with.
-          const contact = publicMode?.contact ? escapeHtml(publicMode.contact) : `${ASK}`;
-          return send(response, 200, readFileSync(PRIVACY, 'utf8').replaceAll('__CONTACT__', contact), 'text/html; charset=utf-8');
+          return send(response, 200, privacyPage(readFileSync(PRIVACY, 'utf8'), publicMode, serviceTtl), 'text/html; charset=utf-8');
         }
         if (STATIC[path]) return send(response, 200, readFileSync(join(WEB, STATIC[path][0])), STATIC[path][1]);
         // 2026-11-24: an application's follow-up draft (no model), the owner's page only.
@@ -728,7 +737,8 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
           if (compared) throw new HttpError(400, 'Une comparaison porte sur le profil du propriétaire, pas sur le tien.');
           const quota = publicMode.perInvite ?? DEFAULT_PER_INVITE;
           for (const [index, offer] of offers.entries()) {
-            const gone = [...(visitors.get(visitor) ?? [])].map((id) => jobs.get(id)).find((old) => old?.service && old.status === 'expired' && !old.rerun && old.text === offer?.text && ![...reruns.values()].includes(old));
+            const asked = fingerprint(offer?.text);
+            const gone = [...(visitors.get(visitor) ?? [])].map((id) => jobs.get(id)).find((old) => old?.service && old.status === 'expired' && !old.rerun && old.textHash === asked && ![...reruns.values()].includes(old));
             if (gone) reruns.set(index, gone);
           }
           if (invite && (inviteRuns.get(invite) ?? 0) + offers.length - reruns.size > quota) throw new HttpError(429, PUBLIC_TEXT.used(quota));

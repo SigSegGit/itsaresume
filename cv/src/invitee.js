@@ -1,6 +1,8 @@
 // 2026-11-30: what the server keeps of, and tells, a stranger invited from
 // LinkedIn who brings their own profile (service mode). Plain data, no I/O.
 
+import { escapeHtml } from './http.js';
+
 /** Whom a visitor asks for an invitation or more CVs (no address in the code). */
 export const ASK = 'réponds au message LinkedIn qui t’a envoyé le lien';
 
@@ -37,6 +39,23 @@ export function failureKind(message, steps = []) {
   if (SERVICE.test(String(message ?? ''))) return 'service';
   const last = steps.at(-1)?.step;
   return last === 'sources' || last === undefined ? 'source' : 'offer';
+}
+
+/**
+ * The privacy notice with what this server really does filled in: the
+ * controller (--controller, else the site's publisher, generically), the
+ * contact (--contact, else the LinkedIn message), the ban (--ban-hours) and
+ * the CV's time to live. HTML-escaped; replaced by a function, so a `$` in a
+ * value is text, never a replacement pattern.
+ */
+export function privacyPage(template, publicMode, ttlMs) {
+  const values = {
+    __CONTROLLER__: publicMode?.controller ? escapeHtml(publicMode.controller) : 'l’éditeur de ce site',
+    __CONTACT__: publicMode?.contact ? escapeHtml(publicMode.contact) : ASK,
+    __BAN_HOURS__: String(publicMode?.banHours ?? 24),
+    __TTL_MIN__: String(Math.max(1, Math.round(ttlMs / 60_000))),
+  };
+  return Object.entries(values).reduce((page, [key, value]) => page.replaceAll(key, () => value), template);
 }
 
 /** The median of the last runs' durations, in seconds, times the runs ahead and this one; null when none was measured. */

@@ -12,7 +12,8 @@
     "web/index.html",
     "test/invitee-page.test.js",
     "test/fixtures/page.js",
-    "src/invitee.js"
+    "src/invitee.js",
+    "src/http.js"
   ],
   "defences": {
     "Invitee: the sample shows the stored profile, never a refusal": {

@@ -68,7 +68,8 @@
     "src/applications.js",
     "src/image.js",
     "src/contract.js",
-    "src/invitee.js"
+    "src/invitee.js",
+    "src/retention.js"
   ],
   "defences": {
     "Wake (2.34): an unloaded model is loaded before the job": {

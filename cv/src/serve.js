@@ -27,6 +27,7 @@ import { DEFAULT_STYLE, PALETTES, listTemplates } from './style.js';
 import { listingOf, rankListed, rankProfiles } from './rank.js';
 import { fromJsonResume, fromLinkedInFiles, writeProfile } from './import.js';
 import { fileListingCache } from './listing.js';
+import { everyDay, purgeLogs, removedOnFailure } from './retention.js';
 
 /** 2.44: the public caps, bans and visitors, beside the runs (the owner's only). */
 const PUBLIC_STATE = '.public-state.json';
@@ -178,7 +179,10 @@ export async function serve({ profile: profilePath, profilesDir, out, url, port,
       }
       // 8.44: the local model asked for while it sleeps is woken; the job waits.
       if (model === 'local') await ensureLocal({ out, backends: () => routerBackends(url), onStep, warm: () => withModel(llm, 'local')({ system: 'Answer with OK.', prompt: 'OK' }) });
-      const result = await tailorOffer({ loaded, offer, llm: counted(withModel(billed, sources && publicMode ? 'auto' : model), onAnswer), listingLlm: counted(withModel(billed, 'auto'), onAnswer), outDir: sources && publicMode ? mkdtempSync(join(tmpdir(), 'itsacv-service-')) : out, useWord, onStep, profileId: sources || links ? 'sources' : profile, title, split: SPLIT.has(model), minScore: threshold, style });
+      const run = (outDir) => tailorOffer({ loaded, offer, llm: counted(withModel(billed, sources && publicMode ? 'auto' : model), onAnswer), listingLlm: counted(withModel(billed, 'auto'), onAnswer), outDir, useWord, onStep, profileId: sources || links ? 'sources' : profile, title, split: SPLIT.has(model), minScore: threshold, style });
+      // 2026-11-30: a visitor's run writes in a folder of its own, removed when
+      // the run fails (the server removes a finished one when its CV expires).
+      const result = sources && publicMode ? await removedOnFailure(mkdtempSync(join(tmpdir(), 'itsacv-service-')), run) : await run(out);
       return { ...result, view: jobView(result, loaded), page: pageData(loaded.profile, result.analysis) };
     },
     // Public mode: the same offer is answered from its best-rated run, with no model call.
@@ -226,6 +230,8 @@ export async function serve({ profile: profilePath, profilesDir, out, url, port,
       : undefined,
   };
   const { server } = createApp({ deps, publicMode, addon });
+  // 2026-11-30: the public host keeps the QA log and the opinions 12 months (src/privacy.html).
+  if (publicMode) everyDay(() => purgeLogs(out));
   await new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, '127.0.0.1', resolve);

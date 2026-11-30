@@ -299,6 +299,7 @@ property it proves.
 
 | Property (the test name) | Sabotage defences |
 |---|---|
+| the VM generator passes the notice’s controller and contact from its .env, as single arguments | Deploy: the notice's controller reaches serve as one argument; Deploy: the notice's contact reaches serve as one argument |
 | the VM router is health-checked on the port it listens on | Deploy: the VM router is health-checked on its own port |
 | the VM queue holds a whole comparison | Deploy: the VM queue holds a whole comparison |
 | the VM generator mounts directories only, never a file alone | Deploy: the VM generator mounts its profile as a folder |
@@ -569,9 +570,14 @@ property it proves.
 | an invited visitor sees how many own-profile CVs are left, and the last refusal says whom to ask | Invitee: the CVs left of an invitation; Invitee: the last refusal says whom to ask |
 | a revoked or mistyped invitation link is flagged at once, and the refusal names the contact | Invitee: a dead invitation link is flagged; Invitee: the invitation refusal names the contact |
 | an own-profile run makes a CV whatever the fit unless the visitor sets a threshold; a run with no CV gives its credit back | Invitee: a visitor’s CV whatever the fit by default; Invitee: a run with no CV gives its credit back |
-| a service CV says when it is deleted; once deleted a download says why (410), and the same offer runs again for free | Invitee: a visitor’s CV says when it goes; Invitee: a removed CV answers 410; Invitee: the same offer again after removal is free |
+| a service CV says when it is deleted; once deleted a download says why (410), and the same offer runs again for free | Invitee: a visitor’s CV says when it goes; Invitee: a removed CV answers 410; Invitee: the same offer again after removal is free; Retention: the free rerun matches the offer's fingerprint |
 | the refusals a public visitor can trigger are written in French | Invitee: an expired session is said in French; Invitee: the sources refusal in French |
 | the public status estimates the wait from the last service runs | Invitee: the wait is measured on the service runs |
+| a run keeps none of the visitor’s files once over, and after expiry the offer only as a fingerprint that still finds the free rerun | Retention: the visitor's files go when the run ends; Retention: the offer goes at expiry; Retention: the free rerun matches the offer's fingerprint; Retention: a failed run's offer goes too |
+| the notice names the controller and the contact the owner set, and the durations and AI providers the server really uses | Notice: the controller the owner set, escaped; Notice: no controller given, the site's publisher, generically; Notice: a $ in a value is text, never a replacement pattern; Notice: the ban the server uses (--ban-hours); Notice: the CV's time to live the server uses; Notice: its page styled |
+| the QA log and the opinions lose their lines older than 12 months, at start and every day | Retention: lines past 12 months are purged; Retention: the opinions are purged too; Retention: the purge runs at start; Retention: the purge runs every day |
+| a failed service run removes its temporary output folder; a finished one keeps it for its download | Retention: a failed service run's folder goes |
+| itsacv serve --controller goes with --public-host, on one line | Notice: --controller is one line, with --public-host |
 
 ## `test/invites.test.js`
 
@@ -1331,6 +1337,6 @@ property it proves.
 | 2.40: a yes is never lowered by the count (an umbrella skill no bullet cites counts 0) | — |
 | 2.40: a requirement stating no number of years is left to the other rules | — |
 
-**882 tests, 704 of them covered by at least one sabotage defence.**
+**888 tests, 710 of them covered by at least one sabotage defence.**
 
 Defences naming a test that does not exist: "Anglais professionnel" is met by the profile's "Anglais — bilingue", and counts, "Compétences obligatoires : Ansible, DevOps.": DevOps is must, "Conteneurisation" marked no by the model comes out yes through Docker, "Cycle de delivery" marked no by the model comes out yes through Jenkins, "Expérience SQL" marked no is met through the profile's expert PostgreSQL, "Idéalement, une première expérience GCP.": GCP is nice, "Il y a plus de 10 serveurs Linux à administrer.": Linux is left to the model, "It would be a big plus to know Sigstore.": Sigstore is nice, "Kafka serait un plus. | Compétences requises : Kafka, Linux.": Kafka is must, "Kubernetes is not required for this role.": Kubernetes is left to the model, "La connaissance d'Ansible n'est pas obligatoire mais sera appréciée.": Ansible is nice, "Maîtrise du SQL" marked no is met through the profile's expert PostgreSQL, "Nice to have: | - Kafka | - Terraform | ": Terraform is nice, "Profil souhaité : | - PostgreSQL | ": PostgreSQL is left to the model, "Scrum Master" asks for no degree, "Un plus grand nombre de clusters PostgreSQL.": PostgreSQL is left to the model, "Une certification AWS est un atout.": AWS is left to the model, "Une connaissance de Kafka, Terraform et Ansible serait appréciée.": Kafka is nice, a Bac+5 in the education meets "Diplôme ingénieur ou Master informatique", a Bac+5 in the education meets "école d'ingénieurs ou équivalent", stem: automation and automated are one word, stem: process and processes are one word, stem: product and production are two words

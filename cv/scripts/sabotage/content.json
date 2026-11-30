@@ -116,7 +116,8 @@
     "web/app.js",
     "src/contract.js",
     "test/contract.test.js",
-    "src/invitee.js"
+    "src/invitee.js",
+    "src/retention.js"
   ],
   "defences": {
     "Groq (2.37): a split model's analysis is two calls": {

@@ -293,6 +293,12 @@ button.link.rename:hover { color: var(--text); }
 details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
 summary { cursor: pointer; font-weight: 600; font-size: 13.5px; }
 .table-wrap { overflow-x: auto; margin-top: 10px; }
+/* 2026-11-30: the privacy notice (src/privacy.html), a page of text with one table. */
+main.legal { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; line-height: 1.55; }
+main.legal h1 { font-size: 24px; margin: 0 0 12px; }
+main.legal h2 { font-size: 17px; margin: 28px 0 8px; }
+main.legal table { margin: 8px 0 12px; }
+main.legal td:last-child { white-space: normal; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
