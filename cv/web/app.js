@@ -155,7 +155,7 @@ function showPitch(profile, candidate) {
     // A candidate's own-profile tab waits for their file: the sample shows the stored profile, said so.
     if (candidate) {
       tab(false);
-      $('sample-note').textContent = t('Exemple sur le profil de {v0} : ajoute ton CV dans « Mon propre profil » pour le tien.', { v0: profile?.name ?? t('ce candidat') });
+      $('sample-note').textContent = profile?.name ? t('Exemple sur le profil de {v0} : choisis « Mon CV » pour le tien.', { v0: profile.name }) : t('Exemple sur un profil de démonstration : choisis « Mon CV » pour le tien.');
       $('sample-note').hidden = false;
     }
     let sample;
@@ -303,8 +303,9 @@ async function refreshStatus() {
       // 2026-11-24: in service mode a visitor brings their own profile (files only).
       $('sources-card').hidden = !service;
       $('links-row').hidden = true;
-      $('tab-stored').textContent = candidate ? t('Voir un exemple (profil de {v0})', { v0: profile.name ?? t('ce candidat') }) : t('CV de {v0}', { v0: profile.name ?? t('ce candidat') });
-      $('tab-sources').textContent = t('Mon propre profil');
+      // 2026-12-01: what each choice gives, in two plain lines.
+      $('tab-sources').replaceChildren(h('strong', { text: t('Mon CV') }), h('span', { class: 'sub', text: t('à partir de ton CV ou de ton profil LinkedIn') }));
+      $('tab-stored').replaceChildren(h('strong', { text: t('Un exemple') }), h('span', { class: 'sub', text: profile.name ? t('sur le profil de {v0}, pour voir le résultat', { v0: profile.name }) : t('sur un profil de démonstration, pour voir le résultat') }));
       // A stranger reads what to bring and the size cap; what happens to it is #sources-privacy.
       $('sources-help').textContent = t('Ton CV actuel (.docx, .pdf), le PDF de ton profil LinkedIn (Plus → Enregistrer au format PDF) ou ton export LinkedIn (.zip), 3 Mo au plus chacun.');
       // A person invited from LinkedIn came for their own CV: that tab first, once.
@@ -313,7 +314,7 @@ async function refreshStatus() {
         $('tab-sources').click();
       }
       $('drop-help').textContent = service
-        ? t('Colle le texte d’une offre d’emploi : tu obtiens le CV adapté à l’offre (le tien avec l’onglet « Mon propre profil »), et une évaluation honnête de l’adéquation. Une offre à la fois.')
+        ? t('Colle le texte d’une offre d’emploi : tu obtiens le CV adapté à l’offre (le tien avec « Mon CV »), et une évaluation honnête de l’adéquation. Une offre à la fois.')
         : t('Colle le texte d’une offre d’emploi : tu obtiens le CV de {v0} adapté à l’offre, et une évaluation honnête de l’adéquation. Une offre à la fois ; une offre déjà traitée est servie aussitôt.', { v0: profile.name ?? t('ce candidat') });
     }
     if (profile.error) setPill('status-profile', 'bad', t('Profil invalide'));
@@ -746,6 +747,8 @@ function renderJob(job) {
   }
   if (job.status === 'failed') children.push(h('p', { class: 'error', text: local ? job.error ?? t('échec') : failureText(job) }));
   if (expired) children.push(h('p', { class: 'help', text: t('Ce CV a été supprimé pour ta confidentialité : relance la génération pour en refaire un.') }));
+  // 2026-12-01: a thin offer ran; its result is said to rest on little.
+  if (job.thin) children.push(h('p', { class: 'gaps', text: t('Offre succincte : le CV et le score s’appuient sur peu d’éléments. Colle l’offre complète si tu l’as.') }));
   if (job.status === 'done' && job.service) children.push(h('p', { class: 'gaps', text: deletionNotice(job) }));
   const detail = details.get(job.id);
   if (detail) children.push(...resultOf(job, detail).filter(Boolean));

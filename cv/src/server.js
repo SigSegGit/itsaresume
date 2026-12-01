@@ -21,7 +21,7 @@ import { DEFAULT_PROFILE, ID } from './profiles.js';
 import { resolveStyle } from './style.js';
 import { COMMENT_MAX, PRICES } from './feedback.js';
 import { applicationsCsv, followUp, STATUSES, summary, weekly } from './applications.js';
-import { looksLikeOffer, OFFER_CHARS } from './intake.js';
+import { offerQuality, OFFER_CHARS } from './intake.js';
 import { OFFER_FILES } from './sources.js';
 import { isImageFile } from './image.js';
 import { MODELS } from './qa.js';
@@ -762,12 +762,15 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
           if (typeof offer?.text !== 'string' || !offer.text.trim() || offer.text.length > MAX_TEXT) {
             throw new HttpError(400, publicMode ? PUBLIC_TEXT.offer(MAX_TEXT) : `offer text: a non-empty string of at most ${MAX_TEXT} characters`);
           }
-          if (publicMode && !looksLikeOffer(offer.text)) {
+          // 2026-12-01: a thin offer runs, its result warned about; only what
+          // reads as no offer is refused (in public mode).
+          const quality = offerQuality(offer.text);
+          if (publicMode && quality === 'no') {
             throw new HttpError(400, `Ce texte ne ressemble pas à une offre d’emploi (entre ${OFFER_CHARS.min} et ${OFFER_CHARS.max} caractères) : colle le texte d’une offre.`);
           }
           // 2.31a: the name typed for the offer, if any, also names its run.
           const named = cleanName(offer.title ?? '') ?? undefined;
-          const job = { text: offer.text, status: 'queued', steps: [], times: [], via, visitor, invite, profile, style, ...own };
+          const job = { text: offer.text, status: 'queued', steps: [], times: [], via, visitor, invite, profile, style, ...(quality === 'thin' ? { thin: true } : {}), ...own };
           if (!compared) return [{ ...job, id: randomUUID(), title: named ?? 'Offre', named, model }];
           // The model leads the folder's name: two lanes may start in the same second.
           return compared.map((name) => ({ ...job, id: randomUUID(), title: `${named ?? 'Offre'} — ${name}`, named: `${name} ${named ?? 'offre'}`, model: name, group }));

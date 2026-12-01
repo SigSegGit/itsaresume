@@ -736,3 +736,19 @@ test('service mode: the add-on may create a job with a profile, and only that', 
   const other = await closed.visit();
   assert.equal((await fromAddon(closed, other, '/api/jobs', { offers, sources })).status, 403, 'not without service mode');
 });
+
+test('in public mode a short but real offer runs, its job marked thin (2026-12-01)', async (t) => {
+  const app = await startPublic(t);
+  const visitor = await app.visit();
+  const text = `Vous rejoignez une société de services en CDI pour intervenir chez une grande banque, dans une équipe SRE dédiée aux applications critiques des marchés financiers.
+
+Le quotidien : le Run (incidents N3, continuité de service, astreintes) et le Build (automatisation des déploiements sous Jenkins et GitLab CI, fiabilisation des serveurs Linux et OpenShift, exploitation Oracle et PostgreSQL).`;
+  const answer = await visitor.post('/api/jobs', { offers: [{ text }] });
+  assert.equal(answer.status, 202, answer.text);
+  const listed = JSON.parse((await visitor.get('/api/jobs')).text);
+  assert.equal((listed.jobs ?? listed)[0].thin, true);
+  const full = await visitor.post('/api/jobs', { offers: [{ text: PUBLIC_OFFER('Data') }] });
+  assert.equal(full.status, 202, full.text);
+  const both = JSON.parse((await visitor.get('/api/jobs')).text);
+  assert.equal((both.jobs ?? both).filter((job) => job.thin).length, 1, 'a full offer is not thin');
+});

@@ -134,7 +134,7 @@
     },
     "Server: public admits offers only": {
       "file": "src/server.js",
-      "live": "if (publicMode && !looksLikeOffer(offer.text)) {",
+      "live": "if (publicMode && quality === 'no') {",
       "dead": "if (false) {",
       "expect": [
         "in public mode only a job offer of a reasonable size is admitted"
@@ -1396,8 +1396,8 @@
     },
     "Service (6.1): the view says it is a service run": {
       "file": "src/view.js",
-      "live": "...(job.service ? { service: true } : {}), ...(position",
-      "dead": "...(position",
+      "live": "...(job.service ? { service: true } : {}), ...(job.thin",
+      "dead": "...(job.thin",
       "expect": [
         "service mode: a visitor brings a profile, the CV is served then removed, nothing kept"
       ]

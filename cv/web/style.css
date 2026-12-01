@@ -114,7 +114,15 @@ h1 .accent { color: var(--accent); }
   max-width: 1280px;
   margin: 0 auto;
   padding: 12px 24px 24px;
+  align-items: start;
 }
+/* 2026-12-01: the profile is step 1, across the page; the offer and the CVs below. */
+#sources-card { grid-column: 1 / -1; }
+.choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 4px 0 14px; }
+.choice [role="tab"] { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.choice [role="tab"][aria-selected="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.choice [role="tab"] .sub { font-size: .85em; color: var(--muted); font-weight: normal; }
+@media (max-width: 520px) { .choice { grid-template-columns: 1fr; } }
 @media (max-width: 900px) {
   .grid { grid-template-columns: 1fr; padding: 8px 16px 16px; }
   .top { padding: 20px 16px 8px; }

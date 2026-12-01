@@ -538,6 +538,7 @@ property it proves.
 | the owner rates a run by its directory name, .q0 to .q5 | — |
 | a reusable run is the closest well-rated one; a run rated below 3 is never reused | Intake: only close offers are the same; Intake: a run rated below 3 is never reused; Intake: the best rated run first |
 | a reused run is one of the same profile; a run without one is the owner's | Profile: a reuse never crosses profiles; Profile: a run without run.json is the owner's |
+| a short but real offer is admitted as thin, never refused (2026-12-01) | Intake: an offer with few offer words is thin, a full one is not; Intake: a thin offer is admitted, not refused |
 
 ## `test/invitee-page.test.js`
 
@@ -558,6 +559,8 @@ property it proves.
 | public: a result says how long it took, never the backend, the VM or the attempts; the owner keeps all | Public: a result says how long, not which backend |
 | public: the footer speaks to the visitor, with no owner vocabulary | Public: the footer links the notice and speaks to the visitor; Public: a recruiter reads the candidate's profile, not his own |
 | the English page shows in English every refusal the public server writes in French | Web: the public server's refusals with a number, by their pattern; Web: the public server's fixed refusals in English |
+| a thin offer is said with its result, as a warning, never a refusal (2026-12-01) | Web: a thin offer is warned about with its result |
+| the profile is step 1, a plain choice between my CV and a sample, then the offer and the CVs (2026-12-01) | Web: the profile card spans the page, step 1 above the others; Web: a card is as tall as its content; Web: the choice says what each option gives |
 
 ## `test/invitee.test.js`
 
@@ -1184,6 +1187,7 @@ property it proves.
 | the public status never shows what customers cost the owner | API spend: never on the public status |
 | red team: the add-on carries its invitation code; it counts on that invitation, a wrong one is nobody | Add-on invite: a code in the body names its invitation |
 | service mode: the add-on may create a job with a profile, and only that | Service (6.2): the add-on only creates jobs; Service (6.2): the add-on brings its own profile; Service (6.2): an extension origin, no other site |
+| in public mode a short but real offer runs, its job marked thin (2026-12-01) | Server: a thin offer runs, its job marked thin; View: a thin job says so |
 
 ## `test/server.test.js`
 
@@ -1337,6 +1341,6 @@ property it proves.
 | 2.40: a yes is never lowered by the count (an umbrella skill no bullet cites counts 0) | — |
 | 2.40: a requirement stating no number of years is left to the other rules | — |
 
-**888 tests, 710 of them covered by at least one sabotage defence.**
+**892 tests, 714 of them covered by at least one sabotage defence.**
 
 Defences naming a test that does not exist: "Anglais professionnel" is met by the profile's "Anglais — bilingue", and counts, "Compétences obligatoires : Ansible, DevOps.": DevOps is must, "Conteneurisation" marked no by the model comes out yes through Docker, "Cycle de delivery" marked no by the model comes out yes through Jenkins, "Expérience SQL" marked no is met through the profile's expert PostgreSQL, "Idéalement, une première expérience GCP.": GCP is nice, "Il y a plus de 10 serveurs Linux à administrer.": Linux is left to the model, "It would be a big plus to know Sigstore.": Sigstore is nice, "Kafka serait un plus. | Compétences requises : Kafka, Linux.": Kafka is must, "Kubernetes is not required for this role.": Kubernetes is left to the model, "La connaissance d'Ansible n'est pas obligatoire mais sera appréciée.": Ansible is nice, "Maîtrise du SQL" marked no is met through the profile's expert PostgreSQL, "Nice to have: | - Kafka | - Terraform | ": Terraform is nice, "Profil souhaité : | - PostgreSQL | ": PostgreSQL is left to the model, "Scrum Master" asks for no degree, "Un plus grand nombre de clusters PostgreSQL.": PostgreSQL is left to the model, "Une certification AWS est un atout.": AWS is left to the model, "Une connaissance de Kafka, Terraform et Ansible serait appréciée.": Kafka is nice, a Bac+5 in the education meets "Diplôme ingénieur ou Master informatique", a Bac+5 in the education meets "école d'ingénieurs ou équivalent", stem: automation and automated are one word, stem: process and processes are one word, stem: product and production are two words

@@ -67,9 +67,10 @@
 
   <main class="grid">
     <section class="card" id="sources-card" aria-label="Profil du candidat" data-i18n-attr="aria-label">
-      <div role="tablist">
-        <button type="button" role="tab" id="tab-stored" aria-selected="true" data-i18n>Mon profil</button>
+      <h2 id="profile-title"><span class="step">1</span> <span data-i18n>Quel profil ?</span></h2>
+      <div role="tablist" class="choice" aria-labelledby="profile-title">
         <button type="button" role="tab" id="tab-sources" aria-selected="false" data-i18n>Sources du run</button>
+        <button type="button" role="tab" id="tab-stored" aria-selected="true" data-i18n>Mon profil</button>
       </div>
       <div id="sources-panel" hidden>
         <p class="meta" id="sources-help" data-i18n>Fichiers du candidat pour ce run seulement (rien n’est conservé) : export LinkedIn (.zip ou ses .csv), JSON Resume, ancien CV (.docx, .pdf), profil rédigé par une IA (.txt, .md).</p>
@@ -83,7 +84,7 @@
       </div>
     </section>
     <section class="card" aria-labelledby="offers-title">
-      <h2 id="offers-title"><span class="step">1</span> <span data-i18n>Offres</span></h2>
+      <h2 id="offers-title"><span class="step">2</span> <span data-i18n>Offres</span></h2>
       <label class="label" for="paste" data-i18n>Colle une offre, ou un mail d'ESN qui en contient plusieurs</label>
       <textarea id="paste" rows="10" spellcheck="false" placeholder="Architecte Solutions Infrastructure…" data-i18n-attr="placeholder"></textarea>
       <div class="drop" id="drop" tabindex="0" role="button" aria-describedby="drop-help">
@@ -139,7 +140,7 @@
     </section>
 
     <section class="card" aria-labelledby="jobs-title">
-      <h2 id="jobs-title"><span class="step">2</span> <span data-i18n>CV générés</span></h2>
+      <h2 id="jobs-title"><span class="step">3</span> <span data-i18n>CV générés</span></h2>
       <p class="empty" id="jobs-empty" data-i18n>Les CV apparaîtront ici, un par offre, avec leur rapport : qualification, exigences couvertes, preuves.</p>
       <div class="jobs" id="jobs" aria-live="polite"></div>
     </section>
