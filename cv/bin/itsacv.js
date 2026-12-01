@@ -30,7 +30,7 @@ const USAGE = `usage:
   itsacv transcribe <offer.png|jpg|jpeg|webp> [--url URL] [--timeout SECONDS]
   itsacv serve [--port PORT] [--profile FILE] [--profiles DIR] [--out DIR] [--url URL] [--timeout SECONDS] [--no-layout]
                [--public-host NAME [--per-day N] [--per-hour N] [--max-queued N]
-               [--ban-after N] [--ban-hours N] [--invite-only] [--service [--service-invite-only] [--per-invite N]]]
+               [--ban-after N] [--ban-hours N] [--invite-only] [--service [--service-invite-only] [--per-invite N]] [--contact TEXT] [--controller TEXT]]
   itsacv invite <label> [--out DIR] [--public-host NAME]
   itsacv invite --list | --usage | --feedback | --funnel | --revoke <label|code> | --many FILE [--out DIR]
   itsacv applications [--csv | --week] [--out DIR]
@@ -90,7 +90,9 @@ const USAGE = `usage:
              (default 20), --per-hour per visitor (default 10), --max-queued waiting (default 3),
              --ban-after N requests an hour from one IP or visitor ban both (default 10) for
              --ban-hours hours (default 24); with --invite-only, only a page opened
-             from a live invitation link may generate
+             from a live invitation link may generate; --contact TEXT is the address /privacy.html
+             gives for privacy requests (else: reply to the LinkedIn message of the invitation);
+             --controller TEXT is who the notice names as responsible (else: the site's publisher)
 
 Each run writes <out>/<timestamp>-<offer>/ with cv.docx, report.md and
 analysis.json, and with Word (Windows) cv.pdf, fitted to one full page (two
@@ -102,7 +104,7 @@ failed (the CV is written, the report says what was not done); 1 anything
 else. With several offers, each runs whatever happened to the others, and
 the exit code is the highest.`;
 
-const VALUED = ['--profile', '--profiles', '--out', '--url', '--port', '--timeout', '--public-host', '--per-day', '--per-hour', '--max-queued', '--ban-after', '--ban-hours', '--per-invite', '--revoke', '--many', '--top', '--id', '--addon-origin', '--offer', '--threshold', '--template', '--palette'];
+const VALUED = ['--profile', '--profiles', '--out', '--url', '--port', '--timeout', '--public-host', '--per-day', '--per-hour', '--max-queued', '--ban-after', '--ban-hours', '--per-invite', '--contact', '--controller', '--revoke', '--many', '--top', '--id', '--addon-origin', '--offer', '--threshold', '--template', '--palette'];
 const FLAGS = { '--no-layout': ['layout', false], '--split': ['split', true], '--invite-only': ['inviteOnly', true], '--service': ['service', true], '--service-invite-only': ['serviceInviteOnly', true], '--list': ['list', true], '--usage': ['usage', true], '--feedback': ['feedback', true], '--funnel': ['funnel', true], '--week': ['week', true], '--csv': ['csv', true], '--run': ['run', true] };
 
 function fail(code, message) {
@@ -134,6 +136,8 @@ function parse(argv) {
     service: false,
     serviceInviteOnly: false,
     perInvite: '3',
+    contact: null,
+    controller: null,
     list: false,
     usage: false,
     feedback: false,
@@ -274,11 +278,13 @@ async function main() {
     if (options.service && options.publicHost === null) fail(2, '--service goes with --public-host');
     if (options.serviceInviteOnly && !options.service) fail(2, '--service-invite-only goes with --service');
     if (!/^[1-9]\d*$/.test(options.perInvite)) fail(2, '--per-invite: a whole number, 1 or more');
+    if (options.contact !== null && (options.publicHost === null || !/^[^\n\r]{3,200}$/.test(options.contact))) fail(2, '--contact: one line of 3 to 200 characters, with --public-host');
+    if (options.controller !== null && (options.publicHost === null || !/^[^\n\r]{3,200}$/.test(options.controller))) fail(2, '--controller: one line of 3 to 200 characters, with --public-host');
     for (const key of ['perDay', 'perHour', 'maxQueued', 'banAfter', 'banHours']) {
       if (!/^[1-9]\d*$/.test(options[key])) fail(2, `--${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}: a whole number, 1 or more`);
     }
     if (options.publicHost !== null && !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(options.publicHost)) fail(2, '--public-host: a host name, like cv.ngas.fr');
-    const publicMode = options.publicHost && { host: options.publicHost, perDay: Number(options.perDay), perVisitorPerHour: Number(options.perHour), maxQueued: Number(options.maxQueued), banAfter: Number(options.banAfter), banHours: Number(options.banHours), inviteOnly: options.inviteOnly, service: options.service, serviceInviteOnly: options.serviceInviteOnly, perInvite: Number(options.perInvite), now: Date.now };
+    const publicMode = options.publicHost && { host: options.publicHost, perDay: Number(options.perDay), perVisitorPerHour: Number(options.perHour), maxQueued: Number(options.maxQueued), banAfter: Number(options.banAfter), banHours: Number(options.banHours), inviteOnly: options.inviteOnly, service: options.service, serviceInviteOnly: options.serviceInviteOnly, perInvite: Number(options.perInvite), contact: options.contact, controller: options.controller, now: Date.now };
     // 4.7: the add-on's origin from --addon-origin, its key from $ITSACV_ADDON_KEY (48+ characters).
     let addon = null;
     if (options.addonOrigin) {

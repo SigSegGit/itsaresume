@@ -60,7 +60,20 @@
     "web/index.html",
     "src/applications.js",
     "src/image.js",
-    "src/contract.js"
+    "src/contract.js",
+    "src/invitee.js",
+    "src/models.js",
+    "test/invitee.test.js",
+    "src/privacy.html",
+    "bin/itsacv.js",
+    "src/matrix.js",
+    "src/questions.js",
+    "src/rank.js",
+    "src/retention.js",
+    "src/serve.js",
+    "src/split.js",
+    "src/wake.js",
+    "web/style.css"
   ],
   "defences": {
     "Intake: an offer holds several offer words": {
@@ -390,8 +403,8 @@
     },
     "Service tab: the public status says service mode": {
       "file": "src/view.js",
-      "live": "public: true, service: Boolean(service) };",
-      "dead": "public: true, service: false };",
+      "live": "    service: Boolean(service),\n  };",
+      "dead": "    service: false,\n  };",
       "expect": [
         "the public status says whether a visitor may bring a profile (service mode)"
       ]
@@ -413,9 +426,9 @@
       ]
     },
     "Outreach: an invited visitor is told so": {
-      "file": "src/server.js",
-      "live": "invited: Boolean(inviteOf(visitorOf(request))),",
-      "dead": "invited: false,",
+      "file": "src/invitee.js",
+      "live": "return { invited: Boolean(label), invite",
+      "dead": "return { invited: false, invite",
       "expect": [
         "an invited visitor is told so, and lands on the own-profile tab (service mode)"
       ]
@@ -438,7 +451,7 @@
     },
     "Trials: an invitation gives a fixed number of own-profile CVs": {
       "file": "src/server.js",
-      "live": "inviteRuns.set(invite, (inviteRuns.get(invite) ?? 0) + created.length);",
+      "live": "inviteRuns.set(invite, (inviteRuns.get(invite) ?? 0) + created.length - reruns.size);",
       "dead": "inviteRuns.set(invite, 0);",
       "expect": [
         "red team: an invitation gives a fixed number of own-profile CVs, whoever opens it"
@@ -462,8 +475,8 @@
     },
     "API spend: never on the public status": {
       "file": "src/view.js",
-      "live": "profiles: _others, customer_budget: _spend, ...rest } = status;",
-      "dead": "profiles: _others, ...rest } = status;",
+      "live": "profiles: _others, customer_budget: _spend, models, router, layout, ...rest } = status;",
+      "dead": "profiles: _others, models, router, layout, ...rest } = status;",
       "expect": [
         "the public status never shows what customers cost the owner"
       ]
@@ -482,6 +495,311 @@
       "dead": "true",
       "expect": [
         "a visitor’s own profile files may weigh up to MAX_SOURCE_BYTES each (service mode)"
+      ]
+    },
+    "Invitee: the QA log keeps nothing of a visitor’s profile": {
+      "file": "src/server.js",
+      "live": "deps.log(job.service ? serviceEntry({ ...entryOf(job), failure: job.failure ?? null }) : entryOf(job));",
+      "dead": "deps.log(entryOf(job));",
+      "expect": [
+        "a service run logs only operational fields: nothing from the visitor’s profile or offer reaches the QA log"
+      ]
+    },
+    "Invitee: no comparison on a visitor’s profile": {
+      "file": "src/server.js",
+      "live": "if (compared) throw new HttpError(400, 'Une comparaison porte",
+      "dead": "if (false) throw new HttpError(400, 'Une comparaison porte",
+      "expect": [
+        "a service run logs only operational fields: nothing from the visitor’s profile or offer reaches the QA log"
+      ]
+    },
+    "Invitee: the privacy notice is served": {
+      "file": "src/server.js",
+      "live": "if (path === '/privacy.html') {",
+      "dead": "if (path === '/privacy.html' && false) {",
+      "expect": [
+        "the public host serves the privacy notice of the invite flow, with the contact the owner set"
+      ]
+    },
+    "Invitee: the owner’s contact is escaped in the notice": {
+      "file": "src/invitee.js",
+      "live": "escapeHtml(publicMode.contact)",
+      "dead": "publicMode.contact",
+      "expect": [
+        "the public host serves the privacy notice of the invite flow, with the contact the owner set"
+      ]
+    },
+    "Invitee: a failed run gives its credit back": {
+      "file": "src/server.js",
+      "live": "job.failure = failureKind(job.error, job.steps);\n          refund(job);",
+      "dead": "job.failure = failureKind(job.error, job.steps);",
+      "expect": [
+        "a failed service run gives its credit back and says what failed, never the raw error"
+      ]
+    },
+    "Invitee: an AI that did not answer is the service": {
+      "file": "src/invitee.js",
+      "live": "if (SERVICE.test(String(message ?? ''))) return 'service';",
+      "dead": "if (false) return 'service';",
+      "expect": [
+        "a failed service run gives its credit back and says what failed, never the raw error"
+      ]
+    },
+    "Invitee: a failure past the profile is the offer": {
+      "file": "src/invitee.js",
+      "live": "return last === 'sources' || last === undefined ? 'source' : 'offer';",
+      "dead": "return 'source';",
+      "expect": [
+        "a failed service run gives its credit back and says what failed, never the raw error"
+      ]
+    },
+    "Invitee: the public menu carries no reason": {
+      "file": "src/models.js",
+      "live": "{ available: Boolean(option?.available), note: '' }",
+      "dead": "{ available: Boolean(option?.available), note: option?.note ?? '' }",
+      "expect": [
+        "the public status shows what can answer and the wait, never the owner’s billing or machines"
+      ]
+    },
+    "Invitee: the public router is a boolean": {
+      "file": "src/view.js",
+      "live": "    router: { up },",
+      "dead": "    router,",
+      "expect": [
+        "the public status shows what can answer and the wait, never the owner’s billing or machines"
+      ]
+    },
+    "Invitee: only a waking model makes a wait of minutes": {
+      "file": "src/models.js",
+      "live": "const wait = !can ? 'unknown' : cloud || !local?.wait_s ? 'none' : 'minutes';",
+      "dead": "const wait = !can ? 'unknown' : 'none';",
+      "expect": [
+        "the public status shows what can answer and the wait, never the owner’s billing or machines"
+      ]
+    },
+    "Invitee: the CVs left of an invitation": {
+      "file": "src/invitee.js",
+      "live": "invite_left: label ? Math.max(0, quota - used) : null",
+      "dead": "invite_left: label ? quota : null",
+      "expect": [
+        "an invited visitor sees how many own-profile CVs are left, and the last refusal says whom to ask"
+      ]
+    },
+    "Invitee: the last refusal says whom to ask": {
+      "file": "src/server.js",
+      "live": "throw new HttpError(429, PUBLIC_TEXT.used(quota));",
+      "dead": "throw new HttpError(429, 'quota');",
+      "expect": [
+        "an invited visitor sees how many own-profile CVs are left, and the last refusal says whom to ask"
+      ]
+    },
+    "Invitee: a dead invitation link is flagged": {
+      "file": "src/server.js",
+      "live": "      deadLinks.add(visitor);",
+      "dead": "      deadLinks.delete(visitor);",
+      "expect": [
+        "a revoked or mistyped invitation link is flagged at once, and the refusal names the contact"
+      ]
+    },
+    "Invitee: the invitation refusal names the contact": {
+      "file": "src/invitee.js",
+      "live": "invite: `Un CV sur ton propre profil se fait sur invitation : pour en avoir une, ${ASK}.`,",
+      "dead": "invite: 'Un CV sur ton propre profil se fait sur invitation.',",
+      "expect": [
+        "a revoked or mistyped invitation link is flagged at once, and the refusal names the contact"
+      ]
+    },
+    "Invitee: a visitor’s CV whatever the fit by default": {
+      "file": "src/server.js",
+      "live": "threshold: threshold ?? (publicMode ? 0 : 75)",
+      "dead": "threshold: threshold ?? 75",
+      "expect": [
+        "an own-profile run makes a CV whatever the fit unless the visitor sets a threshold; a run with no CV gives its credit back"
+      ]
+    },
+    "Invitee: a run with no CV gives its credit back": {
+      "file": "src/server.js",
+      "live": "if (!job.result.view?.files?.some((name) => name.startsWith('cv.'))) refund(job);",
+      "dead": "if (false) refund(job);",
+      "expect": [
+        "an own-profile run makes a CV whatever the fit unless the visitor sets a threshold; a run with no CV gives its credit back"
+      ]
+    },
+    "Invitee: a visitor’s CV says when it goes": {
+      "file": "src/view.js",
+      "live": "if (job.expiresAt != null) base.expires_at",
+      "dead": "if (false) base.expires_at",
+      "expect": [
+        "a service CV says when it is deleted; once deleted a download says why (410), and the same offer runs again for free"
+      ]
+    },
+    "Invitee: a removed CV answers 410": {
+      "file": "src/server.js",
+      "live": "if ((match[2] || match[3]) && job.status === 'expired') throw",
+      "dead": "if (false) throw",
+      "expect": [
+        "a service CV says when it is deleted; once deleted a download says why (410), and the same offer runs again for free"
+      ]
+    },
+    "Invitee: the same offer again after removal is free": {
+      "file": "src/server.js",
+      "live": "if (gone) reruns.set(index, gone);",
+      "dead": "if (false) reruns.set(index, gone);",
+      "expect": [
+        "a service CV says when it is deleted; once deleted a download says why (410), and the same offer runs again for free"
+      ]
+    },
+    "Invitee: an expired session is said in French": {
+      "file": "src/server.js",
+      "live": "publicMode ? PUBLIC_TEXT.session : 'a missing or wrong CSRF token'",
+      "dead": "'a missing or wrong CSRF token'",
+      "expect": [
+        "the refusals a public visitor can trigger are written in French"
+      ]
+    },
+    "Invitee: the sources refusal in French": {
+      "file": "src/server.js",
+      "live": "publicMode ? PUBLIC_TEXT.sources : 'sources: at most 10 files { name, data (base64) }'",
+      "dead": "'sources: at most 10 files { name, data (base64) }'",
+      "expect": [
+        "the refusals a public visitor can trigger are written in French"
+      ]
+    },
+    "Invitee: the wait is measured on the service runs": {
+      "file": "src/server.js",
+      "live": "durations.push(job.endedAt - job.startedAt);",
+      "dead": "void 0;",
+      "expect": [
+        "the public status estimates the wait from the last service runs"
+      ]
+    },
+    "Notice: the controller the owner set, escaped": {
+      "file": "src/invitee.js",
+      "live": "escapeHtml(publicMode.controller)",
+      "dead": "publicMode.controller",
+      "expect": [
+        "the notice names the controller and the contact the owner set, and the durations and AI providers the server really uses"
+      ]
+    },
+    "Notice: no controller given, the site's publisher, generically": {
+      "file": "src/invitee.js",
+      "live": ": 'l’éditeur de ce site',",
+      "dead": ": '',",
+      "expect": [
+        "the notice names the controller and the contact the owner set, and the durations and AI providers the server really uses"
+      ]
+    },
+    "Notice: a $ in a value is text, never a replacement pattern": {
+      "file": "src/invitee.js",
+      "live": "page.replaceAll(key, () => value)",
+      "dead": "page.replaceAll(key, value)",
+      "expect": [
+        "the notice names the controller and the contact the owner set, and the durations and AI providers the server really uses"
+      ]
+    },
+    "Notice: the ban the server uses (--ban-hours)": {
+      "file": "src/invitee.js",
+      "live": "__BAN_HOURS__: String(publicMode?.banHours ?? 24),",
+      "dead": "__BAN_HOURS__: '24',",
+      "expect": [
+        "the notice names the controller and the contact the owner set, and the durations and AI providers the server really uses"
+      ]
+    },
+    "Notice: the CV's time to live the server uses": {
+      "file": "src/invitee.js",
+      "live": "__TTL_MIN__: String(Math.max(1, Math.round(ttlMs / 60_000))),",
+      "dead": "__TTL_MIN__: '30',",
+      "expect": [
+        "the notice names the controller and the contact the owner set, and the durations and AI providers the server really uses"
+      ]
+    },
+    "Notice: its page styled": {
+      "file": "web/style.css",
+      "live": "main.legal { max-width: 760px;",
+      "dead": "main.wide { max-width: 760px;",
+      "expect": [
+        "the notice names the controller and the contact the owner set, and the durations and AI providers the server really uses"
+      ]
+    },
+    "Retention: the visitor's files go when the run ends": {
+      "file": "src/server.js",
+      "live": "      job.sources = undefined;",
+      "dead": "      void 0;",
+      "expect": [
+        "a run keeps none of the visitor’s files once over, and after expiry the offer only as a fingerprint that still finds the free rerun"
+      ]
+    },
+    "Retention: the offer goes at expiry": {
+      "file": "src/server.js",
+      "live": "      job.text = undefined;",
+      "dead": "      void 0;",
+      "expect": [
+        "a run keeps none of the visitor’s files once over, and after expiry the offer only as a fingerprint that still finds the free rerun"
+      ]
+    },
+    "Retention: the free rerun matches the offer's fingerprint": {
+      "file": "src/server.js",
+      "live": "old.textHash === asked",
+      "dead": "old.text === offer?.text",
+      "expect": [
+        "a run keeps none of the visitor’s files once over, and after expiry the offer only as a fingerprint that still finds the free rerun",
+        "a service CV says when it is deleted; once deleted a download says why (410), and the same offer runs again for free"
+      ]
+    },
+    "Retention: a failed run's offer goes too": {
+      "file": "src/server.js",
+      "live": "          refund(job);\n          expire(job);",
+      "dead": "          refund(job);",
+      "expect": [
+        "a run keeps none of the visitor’s files once over, and after expiry the offer only as a fingerprint that still finds the free rerun"
+      ]
+    },
+    "Retention: lines past 12 months are purged": {
+      "file": "src/retention.js",
+      "live": "return !Number.isFinite(at) || at >= cutoff;",
+      "dead": "return true;",
+      "expect": [
+        "the QA log and the opinions lose their lines older than 12 months, at start and every day"
+      ]
+    },
+    "Retention: the opinions are purged too": {
+      "file": "src/retention.js",
+      "live": "[QA_LOG, FEEDBACK_FILE]",
+      "dead": "[QA_LOG]",
+      "expect": [
+        "the QA log and the opinions lose their lines older than 12 months, at start and every day"
+      ]
+    },
+    "Retention: the purge runs at start": {
+      "file": "src/retention.js",
+      "live": "  safe();\n  const timer",
+      "dead": "  const timer",
+      "expect": [
+        "the QA log and the opinions lose their lines older than 12 months, at start and every day"
+      ]
+    },
+    "Retention: the purge runs every day": {
+      "file": "src/retention.js",
+      "live": "every(safe, DAY_MS)",
+      "dead": "every(safe, RETENTION_MS)",
+      "expect": [
+        "the QA log and the opinions lose their lines older than 12 months, at start and every day"
+      ]
+    },
+    "Retention: a failed service run's folder goes": {
+      "file": "src/retention.js",
+      "live": "    rmSync(dir, { recursive: true, force: true });\n    throw error;",
+      "dead": "    throw error;",
+      "expect": [
+        "a failed service run removes its temporary output folder; a finished one keeps it for its download"
+      ]
+    },
+    "Notice: --controller is one line, with --public-host": {
+      "file": "bin/itsacv.js",
+      "live": "if (options.controller !== null && (options.publicHost === null || !/^[^\\n\\r]{3,200}$/.test(options.controller))) fail(2,",
+      "dead": "if (options.controller !== null && (options.publicHost === null || false)) fail(2,",
+      "expect": [
+        "itsacv serve --controller goes with --public-host, on one line"
       ]
     }
   }

@@ -55,9 +55,10 @@ function cloudOption(backend, now) {
 function localOption(backend, awake) {
   if (!backend) return { available: false, note: 'non configurée' };
   // 8.44: the laptop is on (its watcher says so) but the model sleeps: woken at sending.
-  if (backend.state === 'down' && awake) return { available: true, wake: true, note: 'en veille : réveil à l’envoi, 2 à 6 min' };
+  // wait_s: the most a run first waits for it, told honestly to a visitor.
+  if (backend.state === 'down' && awake) return { available: true, wake: true, wait_s: 6 * 60, note: 'en veille : réveil à l’envoi, 2 à 6 min' };
   if (backend.state === 'down') return { available: false, note: 'portable éteint ou hors ligne' };
-  if (backend.state === 'up' && backend.loaded === false) return { available: true, note: 'chargé à la demande, 1 à 2 min de plus' };
+  if (backend.state === 'up' && backend.loaded === false) return { available: true, wait_s: 2 * 60, note: 'chargé à la demande, 1 à 2 min de plus' };
   return { available: true, note: '' };
 }
 
@@ -101,4 +102,22 @@ export function modelMenu(backends, now = Date.now() / 1000, { awake = false } =
   // 2.31b: comparing needs two models that can answer.
   const compare = { available: [claude, haiku, gemini, openai, groq, local].filter((model) => model.available).length >= 2, note: '' };
   return { default: chosen, options: { auto, claude, haiku, gemini, openai, groq, local, compare } };
+}
+
+/**
+ * 2026-11-30: the menu as a public visitor sees it: what can answer, and
+ * whether a run waits minutes for a model to wake; never why the rest
+ * cannot (the owner's billing, his laptop off). `wait`: 'none' when a cloud
+ * model can answer, 'minutes' when only the local one can and must load
+ * first (`wait_s`, the most), 'unknown' when nothing can or the router does
+ * not say.
+ */
+export function publicMenu(models) {
+  if (!models?.options) return { models: undefined, can_generate: false, wait: 'unknown', wait_s: null };
+  const options = Object.fromEntries(Object.entries(models.options).map(([name, option]) => [name, { available: Boolean(option?.available), note: '' }]));
+  const can = Boolean(models.options.auto?.available) && models.default !== null;
+  const cloud = Object.entries(models.options).some(([name, option]) => !['auto', 'local', 'compare'].includes(name) && option?.available);
+  const local = models.options.local;
+  const wait = !can ? 'unknown' : cloud || !local?.wait_s ? 'none' : 'minutes';
+  return { models: { default: models.default, options }, can_generate: can, wait, wait_s: wait === 'minutes' ? local.wait_s : null };
 }

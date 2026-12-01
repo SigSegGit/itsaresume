@@ -213,6 +213,23 @@ struct Seen {
     /// The rate limit's `status` of a successful answer (`allowed`,
     /// `allowed_warning`), when the backend reported one (8.44).
     usage: Option<String>,
+    /// Its `quota_exceeded` answers in a row, to space its checks out.
+    quota_strikes: u32,
+}
+
+/// The most a run of `quota_exceeded` answers stretches a backend's check
+/// period: 16 times (15 minutes become 4 hours).
+pub const QUOTA_BACKOFF_MAX: u32 = 16;
+
+/// A backend's check period after `strikes` quota answers in a row: the
+/// period itself for the first, then doubled at each, up to
+/// [`QUOTA_BACKOFF_MAX`] times.
+fn backed_off(period: Duration, strikes: u32) -> Duration {
+    let factor = 1u32
+        .checked_shl(strikes.saturating_sub(1))
+        .unwrap_or(QUOTA_BACKOFF_MAX)
+        .min(QUOTA_BACKOFF_MAX);
+    period.saturating_mul(factor)
 }
 
 /// One backend's state for `GET /status` (8.43).
@@ -413,7 +430,22 @@ impl Router {
             .duration_since(UNIX_EPOCH)
             .map_or(0, |elapsed| elapsed.as_secs());
         if let Ok(mut seen) = self.seen.lock() {
-            seen.insert(backend.to_owned(), Seen { at, error, usage });
+            let quota_strikes = match (&error, seen.get(backend)) {
+                (Some(BackendError::QuotaExceeded(_)), Some(before)) => {
+                    before.quota_strikes.saturating_add(1)
+                }
+                (Some(BackendError::QuotaExceeded(_)), None) => 1,
+                _ => 0,
+            };
+            seen.insert(
+                backend.to_owned(),
+                Seen {
+                    at,
+                    error,
+                    usage,
+                    quota_strikes,
+                },
+            );
         }
     }
 
@@ -425,12 +457,24 @@ impl Router {
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |elapsed| elapsed.as_secs());
+        self.check_at(period, now)
+    }
+
+    /// [`Router::check`] as if it were `now` (Unix seconds). 2026-11-30: a
+    /// backend that keeps answering `quota_exceeded` (no credits, a plan
+    /// limit) is asked less and less often: its period doubles at each
+    /// such answer after the first, up to [`QUOTA_BACKOFF_MAX`] times; any
+    /// other answer brings the ordinary period back.
+    pub fn check_at(&self, period: Duration, now: u64) -> Vec<String> {
         let period_of = |name: &str| self.check_periods.get(name).copied().unwrap_or(period);
         let recent: Vec<String> = self.seen.lock().map_or_else(
             |_| Vec::new(),
             |seen| {
                 seen.iter()
-                    .filter(|(name, s)| now.saturating_sub(s.at) < period_of(name).as_secs())
+                    .filter(|(name, s)| {
+                        now.saturating_sub(s.at)
+                            < backed_off(period_of(name), s.quota_strikes).as_secs()
+                    })
                     .map(|(name, _)| name.clone())
                     .collect()
             },

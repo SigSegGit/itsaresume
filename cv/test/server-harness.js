@@ -101,7 +101,7 @@ Profil recherché : expérience de la production critique, esprit d'équipe.
 Contrat : CDI, télétravail partiel.`;
 /** A public app: its own host name, a clock the test moves, small caps. */
 
-export async function startPublic(t, { perDay = 5, perVisitorPerHour = 2, maxQueued = 3, status, invites, inviteOnly, log, profiles, maxVisitors, maxJobs, state, restore, offerText, service, serviceTtlMs, feedbackList, perInvite, serviceInviteOnly, ...ban } = {}) {
+export async function startPublic(t, { perDay = 5, perVisitorPerHour = 2, maxQueued = 3, status, invites, inviteOnly, log, profiles, maxVisitors, maxJobs, state, restore, offerText, service, serviceTtlMs, feedbackList, perInvite, serviceInviteOnly, tailor: ownTailor, ...ban } = {}) {
   const clock = { now: Date.parse('2026-09-28T10:00:00Z') };
   const calls = { tailored: 0 };
   const dirs = new Map();
@@ -135,6 +135,8 @@ export async function startPublic(t, { perDay = 5, perVisitorPerHour = 2, maxQue
         };
         return result;
       },
+      // A test's own run (a failure, a skipped CV, the threshold it was given).
+      ...(ownTailor ? { tailor: async (args) => { calls.tailored += 1; return ownTailor(args, dirs); } } : {}),
     },
     publicMode: { host: 'cv.example.org', perDay, perVisitorPerHour, maxQueued, ...ban, ...(inviteOnly ? { inviteOnly } : {}), ...(maxVisitors ? { maxVisitors } : {}), ...(maxJobs ? { maxJobs } : {}), ...(service ? { service, serviceTtlMs } : {}), ...(perInvite ? { perInvite } : {}), ...(serviceInviteOnly ? { serviceInviteOnly } : {}), now: () => clock.now },
   });

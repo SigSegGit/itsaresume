@@ -13,6 +13,22 @@
     "deploy/vm/Caddyfile"
   ],
   "defences": {
+    "Deploy: the notice's controller reaches serve as one argument": {
+      "file": "deploy/vm-generator/compose.yaml",
+      "live": "$${CV_CONTROLLER:+--controller \\\"$$CV_CONTROLLER\\\"}",
+      "dead": "$${CV_CONTROLLER:+--controller $$CV_CONTROLLER}",
+      "expect": [
+        "the VM generator passes the notice’s controller and contact from its .env, as single arguments"
+      ]
+    },
+    "Deploy: the notice's contact reaches serve as one argument": {
+      "file": "deploy/vm-generator/compose.yaml",
+      "live": "$${CV_CONTACT:+--contact \\\"$$CV_CONTACT\\\"}",
+      "dead": "$${CV_CONTACT:+--contact $$CV_CONTACT}",
+      "expect": [
+        "the VM generator passes the notice’s controller and contact from its .env, as single arguments"
+      ]
+    },
     "Deploy: the VM router is health-checked on its own port": {
       "file": "deploy/vm-generator/compose.yaml",
       "live": "fetch('http://127.0.0.1:8789/healthz')",

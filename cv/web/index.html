@@ -40,6 +40,16 @@
   </header>
 
   <section class="pitch card" id="pitch" hidden aria-labelledby="pitch-title">
+    <div id="pitch-candidate" hidden>
+      <h2 id="pitch-candidate-title"><span data-i18n>Ton CV d’une page, adapté à une offre, sans rien inventer.</span> <span id="pitch-quota" data-i18n>Environ 2 minutes par CV.</span></h2>
+      <ol class="pitch-points">
+        <li data-i18n>Ton CV actuel ou le PDF de ton profil LinkedIn.</li>
+        <li data-i18n>Le texte de l’offre qui t’intéresse.</li>
+        <li data-i18n>Générer : tu reçois le CV en Word et PDF, un score d’adéquation et ce qui manque pour le poste.</li>
+      </ol>
+      <p class="meta" id="invite-left" hidden></p>
+    </div>
+    <div id="pitch-recruiter">
     <h2 id="pitch-title"><span data-i18n>Recruteur ? Collez votre offre, recevez le CV de</span> <span id="pitch-name" data-i18n>ce candidat</span> <span data-i18n>adapté, en deux minutes.</span></h2>
     <p class="meta" id="pitch-role" hidden></p>
     <ul class="pitch-points">
@@ -48,8 +58,11 @@
       <li><strong data-i18n>Un produit qu’il a conçu, développé et exploite.</strong> <span data-i18n>Architecture, routeur d’IA en Rust qui bascule entre plusieurs modèles sans jamais être facturé au token, générateur en Node.js, serveur et déploiement continu sur sa propre infrastructure.</span></li>
       <li><strong data-i18n>L’IA comme outil d’ingénierie, sous contrôle.</strong> <span data-i18n>Développé avec des assistants IA, encadré par plus de 900 tests écrits avant le code et des tests de sabotage qui prouvent que chaque test détecte bien une régression ; chaque changement passe l’intégration continue (Linux et Windows) avant d’être fusionné puis déployé.</span> <a id="source-link" href="https://github.com/SigSegGit/itsaresume" target="_blank" rel="noopener" data-i18n>Voir le code source</a> · <a id="ci-link" href="https://github.com/SigSegGit/itsaresume/actions" target="_blank" rel="noopener" data-i18n>Voir l’intégration continue</a></li>
     </ul>
-    <button type="button" class="secondary" id="sample" data-i18n>Essayer avec une offre exemple</button>
     <p class="premium-teaser"><span data-i18n>Candidat ? Le même outil, sur votre propre profil LinkedIn, avec un add-on de navigateur :</span> <a id="premium-link" href="/premium/" data-i18n>essayer itsaresume premium</a></p>
+    </div>
+    <p class="error" id="invite-note" role="alert" hidden></p>
+    <button type="button" class="secondary" id="sample" data-i18n>Essayer avec une offre exemple</button>
+    <p class="meta" id="sample-note" hidden></p>
   </section>
 
   <main class="grid">
@@ -61,11 +74,12 @@
       <div id="sources-panel" hidden>
         <p class="meta" id="sources-help" data-i18n>Fichiers du candidat pour ce run seulement (rien n’est conservé) : export LinkedIn (.zip ou ses .csv), JSON Resume, ancien CV (.docx, .pdf), profil rédigé par une IA (.txt, .md).</p>
         <input type="file" id="source-files" multiple accept=".zip,.csv,.json,.docx,.pdf,.txt,.md">
+        <p class="meta" id="sources-privacy" hidden><span data-i18n>Ton fichier est lu puis effacé ; le CV généré est supprimé peu après. Le temps du calcul, l’offre et ton profil sont transmis à un fournisseur d’IA (Anthropic en principe, sinon un autre, listé dans la notice).</span> <a href="/privacy.html" data-i18n>Données personnelles</a></p>
         <div id="links-row">
           <label for="source-links" data-i18n>Liens (un par ligne)</label>
           <textarea id="source-links" rows="2" placeholder="https://…"></textarea>
         </div>
-        <label for="threshold" data-i18n>CV généré à partir du score</label> <input type="number" id="threshold" min="0" max="100" value="75">
+        <p id="threshold-row"><label for="threshold" data-i18n>CV généré à partir du score</label> <input type="number" id="threshold" min="0" max="100" value="75"></p>
       </div>
     </section>
     <section class="card" aria-labelledby="offers-title">
@@ -82,7 +96,7 @@
         <button type="button" class="secondary" id="split" data-i18n>Détecter plusieurs offres</button>
       </div>
       <ol class="offers" id="offers" aria-live="polite"></ol>
-      <label class="model" for="model"><span data-i18n>Modèle</span>
+      <label class="model" for="model" id="model-row"><span data-i18n>Modèle</span>
         <select id="model">
           <option value="auto" data-i18n>Auto : Claude, puis les autres en secours</option>
           <option value="claude" data-i18n>Claude seul</option>
@@ -109,6 +123,7 @@
       <label class="model" for="template" id="style-row" hidden><span data-i18n>Présentation</span>
         <select id="template"></select> <select id="palette" aria-label="Palette de couleurs" data-i18n-attr="aria-label"></select>
       </label>
+      <p class="meta" id="service-note" role="status" hidden></p>
       <button type="button" class="primary" id="generate" disabled data-i18n>Générer les CV</button>
       <p class="error" id="offers-error" role="alert" hidden></p>
     </section>
@@ -137,7 +152,7 @@
 
   <footer class="foot">
     <span id="foot-owner" data-i18n>L'offre est analysée par Claude (forfait Claude Code, donc envoyée à Anthropic), ou par une IA locale en secours · aucune candidature envoyée · zéro facturation au token</span>
-    <span data-i18n>Chaque ligne du CV provient de ton profil v4 ; les compétences lab et jamais sont appliquées par le code.</span>
+    <span id="foot-profile" data-i18n>Chaque ligne du CV provient de ton profil v4 ; les compétences lab et jamais sont appliquées par le code.</span>
   </footer>
 </body>
 </html>

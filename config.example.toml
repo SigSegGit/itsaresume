@@ -32,6 +32,15 @@ customer_billing = ["api"]
 customer_daily_tokens = 2000000
 customer_daily_requests = 300
 
+# `serve` asks each backend without a probe one tiny request this often, so
+# /status says what can answer; a backend's own, longer period below. One that
+# keeps answering quota_exceeded (no credits, a plan limit) is asked less and
+# less often: its period doubles at each such answer after the first, up to
+# 16 times; any other answer brings the period back (2026-11-30).
+# check_every_secs = 900
+# [check_every_backend_secs]
+# openai = 21600
+
 # The API for customers. While ANTHROPIC_API_KEY=fake-key-uses-the-subscription
 # it runs on the subscription's `claude` (tests only, said at start); a real
 # key sends customers' requests to Anthropic's API, billed per token.

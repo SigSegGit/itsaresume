@@ -299,6 +299,7 @@ property it proves.
 
 | Property (the test name) | Sabotage defences |
 |---|---|
+| the VM generator passes the notice’s controller and contact from its .env, as single arguments | Deploy: the notice's controller reaches serve as one argument; Deploy: the notice's contact reaches serve as one argument |
 | the VM router is health-checked on the port it listens on | Deploy: the VM router is health-checked on its own port |
 | the VM queue holds a whole comparison | Deploy: the VM queue holds a whole comparison |
 | the VM generator mounts directories only, never a file alone | Deploy: the VM generator mounts its profile as a folder |
@@ -537,6 +538,46 @@ property it proves.
 | the owner rates a run by its directory name, .q0 to .q5 | — |
 | a reusable run is the closest well-rated one; a run rated below 3 is never reused | Intake: only close offers are the same; Intake: a run rated below 3 is never reused; Intake: the best rated run first |
 | a reused run is one of the same profile; a run without one is the owner's | Profile: a reuse never crosses profiles; Profile: a run without run.json is the owner's |
+
+## `test/invitee-page.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| invitee: the sample button shows the demo on the stored profile, never a refusal for a missing file | Invitee: the sample shows the stored profile, never a refusal |
+| public: the model menu never shown; nothing can answer, one plain sentence | Public: the model menu out of sight; Public: nothing can answer, one plain sentence |
+| public: where the visitor gives their profile, a short factual data line links the privacy notice | Public: the data line where the profile is given; Public: the footer links the notice and speaks to the visitor |
+| invitee: a candidate pitch, the recruiter one and the owner pill out of sight | Invitee: the candidate pitch; Invitee: no owner pill |
+| invitee: the runs left, and a dead invitation link said at once | Invitee: the runs left; Invitee: a dead invitation link said at once; Invitee: the pitch counts the invitation's CVs; Invitee: a dead link names the channel, never a first name |
+| public: reading the profile, a step of its own, and the wait said | Public: reading the profile is a step; Public: the wait is said; Public: the wait from the server's estimate; Public: the waking model's wait when no run was measured |
+| public: a visitor CV says when it goes, and once expired offers no dead download | Public: the deletion is said; Public: the page watches a visitor CV until it expires; Public: an expired CV offers no download; Public: the expired status in words; Public: no time to live written in the page |
+| public: a failed run says whose fault and what next; the owner keeps the raw error | Public: a failure says what next; Public: a failure reads the server's category; Public: a refunded failure says the free CV is not counted |
+| public: no score threshold to understand, a CV always made (threshold 0) | Public: no threshold to understand; Public: always a CV (threshold 0) |
+| public: generating with no file says what to add, in plain words | Public: no file says what to add |
+| the server’s messages are shown in the page’s language, never a bare HTTP code | Web: the server's message in the page's language; Web: never a bare HTTP code |
+| every French text of the page script goes through t() | Web: the status error through t() |
+| public: a result says how long it took, never the backend, the VM or the attempts; the owner keeps all | Public: a result says how long, not which backend |
+| public: the footer speaks to the visitor, with no owner vocabulary | Public: the footer links the notice and speaks to the visitor; Public: a recruiter reads the candidate's profile, not his own |
+| the English page shows in English every refusal the public server writes in French | Web: the public server's refusals with a number, by their pattern; Web: the public server's fixed refusals in English |
+
+## `test/invitee.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| a service run logs only operational fields: nothing from the visitor’s profile or offer reaches the QA log | Invitee: the QA log keeps nothing of a visitor’s profile; Invitee: no comparison on a visitor’s profile |
+| the public host serves the privacy notice of the invite flow, with the contact the owner set | Invitee: the privacy notice is served; Invitee: the owner’s contact is escaped in the notice |
+| a failed service run gives its credit back and says what failed, never the raw error | Invitee: a failed run gives its credit back; Invitee: an AI that did not answer is the service; Invitee: a failure past the profile is the offer |
+| the public status shows what can answer and the wait, never the owner’s billing or machines | Invitee: the public menu carries no reason; Invitee: the public router is a boolean; Invitee: only a waking model makes a wait of minutes |
+| an invited visitor sees how many own-profile CVs are left, and the last refusal says whom to ask | Invitee: the CVs left of an invitation; Invitee: the last refusal says whom to ask |
+| a revoked or mistyped invitation link is flagged at once, and the refusal names the contact | Invitee: a dead invitation link is flagged; Invitee: the invitation refusal names the contact |
+| an own-profile run makes a CV whatever the fit unless the visitor sets a threshold; a run with no CV gives its credit back | Invitee: a visitor’s CV whatever the fit by default; Invitee: a run with no CV gives its credit back |
+| a service CV says when it is deleted; once deleted a download says why (410), and the same offer runs again for free | Invitee: a visitor’s CV says when it goes; Invitee: a removed CV answers 410; Invitee: the same offer again after removal is free; Retention: the free rerun matches the offer's fingerprint |
+| the refusals a public visitor can trigger are written in French | Invitee: an expired session is said in French; Invitee: the sources refusal in French |
+| the public status estimates the wait from the last service runs | Invitee: the wait is measured on the service runs |
+| a run keeps none of the visitor’s files once over, and after expiry the offer only as a fingerprint that still finds the free rerun | Retention: the visitor's files go when the run ends; Retention: the offer goes at expiry; Retention: the free rerun matches the offer's fingerprint; Retention: a failed run's offer goes too |
+| the notice names the controller and the contact the owner set, and the durations and AI providers the server really uses | Notice: the controller the owner set, escaped; Notice: no controller given, the site's publisher, generically; Notice: a $ in a value is text, never a replacement pattern; Notice: the ban the server uses (--ban-hours); Notice: the CV's time to live the server uses; Notice: its page styled |
+| the QA log and the opinions lose their lines older than 12 months, at start and every day | Retention: lines past 12 months are purged; Retention: the opinions are purged too; Retention: the purge runs at start; Retention: the purge runs every day |
+| a failed service run removes its temporary output folder; a finished one keeps it for its download | Retention: a failed service run's folder goes |
+| itsacv serve --controller goes with --public-host, on one line | Notice: --controller is one line, with --public-host |
 
 ## `test/invites.test.js`
 
@@ -1296,6 +1337,6 @@ property it proves.
 | 2.40: a yes is never lowered by the count (an umbrella skill no bullet cites counts 0) | — |
 | 2.40: a requirement stating no number of years is left to the other rules | — |
 
-**857 tests, 679 of them covered by at least one sabotage defence.**
+**888 tests, 710 of them covered by at least one sabotage defence.**
 
 Defences naming a test that does not exist: "Anglais professionnel" is met by the profile's "Anglais — bilingue", and counts, "Compétences obligatoires : Ansible, DevOps.": DevOps is must, "Conteneurisation" marked no by the model comes out yes through Docker, "Cycle de delivery" marked no by the model comes out yes through Jenkins, "Expérience SQL" marked no is met through the profile's expert PostgreSQL, "Idéalement, une première expérience GCP.": GCP is nice, "Il y a plus de 10 serveurs Linux à administrer.": Linux is left to the model, "It would be a big plus to know Sigstore.": Sigstore is nice, "Kafka serait un plus. | Compétences requises : Kafka, Linux.": Kafka is must, "Kubernetes is not required for this role.": Kubernetes is left to the model, "La connaissance d'Ansible n'est pas obligatoire mais sera appréciée.": Ansible is nice, "Maîtrise du SQL" marked no is met through the profile's expert PostgreSQL, "Nice to have: | - Kafka | - Terraform | ": Terraform is nice, "Profil souhaité : | - PostgreSQL | ": PostgreSQL is left to the model, "Scrum Master" asks for no degree, "Un plus grand nombre de clusters PostgreSQL.": PostgreSQL is left to the model, "Une certification AWS est un atout.": AWS is left to the model, "Une connaissance de Kafka, Terraform et Ansible serait appréciée.": Kafka is nice, a Bac+5 in the education meets "Diplôme ingénieur ou Master informatique", a Bac+5 in the education meets "école d'ingénieurs ou équivalent", stem: automation and automated are one word, stem: process and processes are one word, stem: product and production are two words

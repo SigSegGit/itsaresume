@@ -596,7 +596,7 @@ test('service mode: a visitor brings a profile, the CV is served then removed, n
   assert.equal((await visitor.follow(`/api/jobs/${job.id}/files/cv.pdf`)).status, 200, 'served while it lives');
   assert.ok(!(kept?.jobs ?? []).some((saved) => saved.id === job.id), 'never in the public state');
   await new Promise((resolve) => setTimeout(resolve, 300));
-  assert.equal((await visitor.follow(`/api/jobs/${job.id}/files/cv.pdf`)).status, 404, 'removed after its time');
+  assert.equal((await visitor.follow(`/api/jobs/${job.id}/files/cv.pdf`)).status, 410, 'removed after its time, and said so');
   assert.equal(existsSync(app.dirs.get('last')), false, 'its folder is gone');
   assert.equal((await visitor.post('/api/jobs', { offers: [{ title: 'SRE', text: PUBLIC_OFFER('Senior SRE') }], links: ['https://example.org/me'] })).status, 403, 'no link fetched for a visitor');
 });

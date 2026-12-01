@@ -10,6 +10,16 @@ import { MODELS } from '../src/qa.js';
 
 const compose = readFileSync(new URL('../deploy/vm-generator/compose.yaml', import.meta.url), 'utf8');
 
+// 2026-11-30: the notice's controller and contact reach serve from the VM's
+// data .env (CV_CONTROLLER, CV_CONTACT), each one argument even with spaces;
+// no value is written in the repository.
+test('the VM generator passes the notice’s controller and contact from its .env, as single arguments', () => {
+  const generator = compose.slice(compose.indexOf('  generator:'), compose.indexOf('  premium:'));
+  assert.ok(generator.includes('$${CV_CONTROLLER:+--controller \\"$$CV_CONTROLLER\\"}'), 'the controller, quoted');
+  assert.ok(generator.includes('$${CV_CONTACT:+--contact \\"$$CV_CONTACT\\"}'), 'the contact, quoted');
+  assert.doesNotMatch(generator, /--(?:controller|contact) [^\\$]/, 'no value written here');
+});
+
 test('the VM router is health-checked on the port it listens on', () => {
   const router = compose.slice(compose.indexOf('  router:'), compose.indexOf('  generator:'));
   const listen = router.match(/"--listen", "127\.0\.0\.1:(\d+)"/)?.[1];
