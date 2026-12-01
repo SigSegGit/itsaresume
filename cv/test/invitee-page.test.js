@@ -102,7 +102,7 @@ test('invitee: a candidate pitch, the recruiter one and the owner pill out of si
   assert.equal(page.$('pitch-recruiter').hidden, true);
   assert.equal(page.$('status-profile').hidden, true);
   assert.doesNotMatch(staticOf('pitch-candidate'), /\d+ CV offerts/, 'the count is the invitation’s, not written in the page');
-  assert.match(page.$('tab-stored').textContent, /Voir un exemple \(profil de Alex Martin\)/);
+  assert.match(page.$('tab-stored').textContent, /Un exemple.*Alex Martin/);
   page.close();
   const recruiter = pageWith(BASE);
   await recruiter.settle();

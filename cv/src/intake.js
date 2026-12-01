@@ -32,18 +32,34 @@ const OFFER_WORDS = `mission poste profil compétence expérience requis recherc
 const plain = (word) => stem(word).normalize('NFD').replace(/\p{M}/gu, '');
 const OFFER_STEMS = new Set(OFFER_WORDS.map(plain));
 
-/** At least this many distinct offer words, and this share of letters in the text. */
-const MIN_OFFER_WORDS = 4;
+/**
+ * Distinct offer words: this many make a full offer; fewer, down to the
+ * least, a thin one (2026-12-01: two short paragraphs received on LinkedIn
+ * are an offer, warned about, never refused). And this share of letters.
+ */
+const FULL_OFFER_WORDS = 4;
+const LEAST_OFFER_WORDS = 2;
 const MIN_LETTERS = 0.6;
 
-/** Whether a text reads as a job offer of a reasonable size. */
-export function looksLikeOffer(text) {
+/**
+ * How a text reads as a job offer: 'offer', 'thin' (an offer with little in
+ * it: admitted, its result warned about) or 'no' (not an offer, or not of an
+ * offer's size: refused).
+ */
+export function offerQuality(text) {
   const clean = String(text ?? '').trim();
-  if (clean.length < OFFER_CHARS.min || clean.length > OFFER_CHARS.max) return false;
+  if (clean.length < OFFER_CHARS.min || clean.length > OFFER_CHARS.max) return 'no';
   const letters = (clean.match(/\p{L}/gu) ?? []).length;
-  if (letters / clean.replace(/\s/g, '').length < MIN_LETTERS) return false;
+  if (letters / clean.replace(/\s/g, '').length < MIN_LETTERS) return 'no';
   const stems = new Set(wordsOf(clean).map(plain));
-  return [...OFFER_STEMS].filter((word) => stems.has(word)).length >= MIN_OFFER_WORDS;
+  const words = [...OFFER_STEMS].filter((word) => stems.has(word)).length;
+  if (words < LEAST_OFFER_WORDS) return 'no';
+  return words >= FULL_OFFER_WORDS ? 'offer' : 'thin';
+}
+
+/** Whether a text reads as a job offer of a reasonable size, thin or full. */
+export function looksLikeOffer(text) {
+  return offerQuality(text) !== 'no';
 }
 
 /** The content words of a text, as a set. */

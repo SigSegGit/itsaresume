@@ -78,8 +78,8 @@
   "defences": {
     "Intake: an offer holds several offer words": {
       "file": "src/intake.js",
-      "live": "return [...OFFER_STEMS].filter((word) => stems.has(word)).length >= MIN_OFFER_WORDS;",
-      "dead": "return [...OFFER_STEMS].filter((word) => stems.has(word)).length >= 0;",
+      "live": "if (words < LEAST_OFFER_WORDS) return 'no';",
+      "dead": "",
       "expect": [
         "a job offer is accepted; a question, a poem, code or an oversized text is not",
         "a recruiter message is an offer: plurals, accents and a hiring verb count"
@@ -87,7 +87,7 @@
     },
     "Intake: an offer has an offer size": {
       "file": "src/intake.js",
-      "live": "if (clean.length < OFFER_CHARS.min || clean.length > OFFER_CHARS.max) return false;",
+      "live": "if (clean.length < OFFER_CHARS.min || clean.length > OFFER_CHARS.max) return 'no';",
       "dead": "",
       "expect": [
         "a job offer is accepted; a question, a poem, code or an oversized text is not"
@@ -95,7 +95,7 @@
     },
     "Intake: mostly letters": {
       "file": "src/intake.js",
-      "live": "if (letters / clean.replace(/\\s/g, '').length < MIN_LETTERS) return false;",
+      "live": "if (letters / clean.replace(/\\s/g, '').length < MIN_LETTERS) return 'no';",
       "dead": "",
       "expect": [
         "a job offer is accepted; a question, a poem, code or an oversized text is not"
@@ -800,6 +800,38 @@
       "dead": "if (options.controller !== null && (options.publicHost === null || false)) fail(2,",
       "expect": [
         "itsacv serve --controller goes with --public-host, on one line"
+      ]
+    },
+    "Intake: an offer with few offer words is thin, a full one is not": {
+      "file": "src/intake.js",
+      "live": "return words >= FULL_OFFER_WORDS ? 'offer' : 'thin';",
+      "dead": "return 'offer';",
+      "expect": [
+        "a short but real offer is admitted as thin, never refused (2026-12-01)"
+      ]
+    },
+    "Intake: a thin offer is admitted, not refused": {
+      "file": "src/intake.js",
+      "live": "return offerQuality(text) !== 'no';",
+      "dead": "return offerQuality(text) === 'offer';",
+      "expect": [
+        "a short but real offer is admitted as thin, never refused (2026-12-01)"
+      ]
+    },
+    "Server: a thin offer runs, its job marked thin": {
+      "file": "src/server.js",
+      "live": "...(quality === 'thin' ? { thin: true } : {}), ",
+      "dead": "",
+      "expect": [
+        "in public mode a short but real offer runs, its job marked thin (2026-12-01)"
+      ]
+    },
+    "View: a thin job says so": {
+      "file": "src/view.js",
+      "live": "...(job.thin ? { thin: true } : {}), ...(position",
+      "dead": "...(position",
+      "expect": [
+        "in public mode a short but real offer runs, its job marked thin (2026-12-01)"
       ]
     }
   }
