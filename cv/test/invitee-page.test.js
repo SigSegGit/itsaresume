@@ -296,3 +296,38 @@ test('the English page shows in English every refusal the public server writes i
     page.close();
   }
 });
+
+test('a thin offer is said with its result, as a warning, never a refusal (2026-12-01)', async () => {
+  const thin = { id: 'j1', title: 'SRE', status: 'done', steps: [], error: null, thin: true };
+  const page = pageWith(BASE, { jobs: [thin], details: { j1: detail({ thin: true }) } });
+  await page.settle();
+  assert.match(page.$('jobs').textContent, /Offre succincte : le CV et le score s’appuient sur peu d’éléments/);
+  page.close();
+  const full = pageWith(BASE, { jobs: [{ ...thin, thin: undefined }], details: { j1: detail() } });
+  await full.settle();
+  assert.doesNotMatch(full.$('jobs').textContent, /Offre succincte/);
+  full.close();
+});
+
+test('the profile is step 1, a plain choice between my CV and a sample, then the offer and the CVs (2026-12-01)', async () => {
+  const html = web('index.html');
+  assert.match(staticOf('profile-title'), /class="step">1</);
+  assert.match(staticOf('offers-title'), /class="step">2</);
+  assert.match(staticOf('jobs-title'), /class="step">3</);
+  assert.ok(html.indexOf('id="tab-sources"') < html.indexOf('id="tab-stored"'), 'my own CV comes first');
+  const css = web('style.css');
+  assert.match(css, /#sources-card\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/, 'the profile card spans the page, the steps below it');
+  assert.match(css, /\.grid\s*\{[^}]*align-items:\s*start/, 'a card is as tall as its content');
+  const page = pageWith(INVITED);
+  await page.settle();
+  assert.match(page.$('tab-sources').textContent, /Mon CV/);
+  assert.match(page.$('tab-stored').textContent, /Un exemple/);
+  assert.match(page.$('tab-stored').textContent, /Alex Martin/);
+  assert.doesNotMatch(page.$('tab-stored').textContent + page.$('tab-sources').textContent, /ce candidat|Mon propre profil/);
+  page.close();
+  const nameless = pageWith({ ...INVITED, profile: { skills: 3 } });
+  await nameless.settle();
+  assert.doesNotMatch(nameless.$('tab-stored').textContent, /ce candidat|undefined/);
+  assert.match(nameless.$('tab-stored').textContent, /Un exemple/);
+  nameless.close();
+});
