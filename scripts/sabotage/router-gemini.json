@@ -275,7 +275,7 @@
     "Check: quota answers in a row space the checks out": {
       "file": "crates/itsaresume-router/src/router.rs",
       "live": "< backed_off(period_of(name), s.quota_strikes).as_secs()",
-      "dead": "< period_of(name).as_secs()",
+      "dead": "< backed_off(period_of(name), 0).as_secs()",
       "expect": [
         "a_backend_that_keeps_answering_quota_exceeded_is_checked_less_and_less_often"
       ]
