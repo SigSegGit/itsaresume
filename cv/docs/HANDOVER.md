@@ -242,9 +242,9 @@ finished step (1.1 to 6.14) are in `HANDOVER-ARCHIVE.md`.
 
 - **Before the next deploy (2026-11-29 audit)**: an admin address now has
   to be confirmed, or its account loses the admin page; the owner confirms
-  his with the resend link. The premium container now runs read-only with
-  every capability dropped, and Caddy is pinned to 2.10.0: after the deploy,
-  check that the containers start (`docker compose ps` on the VM).
+  his with the resend link. (Deployed 2026-12-02: premium read-only, Caddy
+  2.10.0 hardened in `~/cv-front`, which never follows `main` by itself —
+  copy `cv/deploy/vm/{compose.yaml,Caddyfile}` there when they change.)
 
 - **6.5d (2026-12-02)**: one Haiku call of 5k tokens under 10 s is not
   reachable without losing honest "yes" (§8 6.5). Drop it, or name a new
