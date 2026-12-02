@@ -73,7 +73,8 @@
     "src/serve.js",
     "src/split.js",
     "src/wake.js",
-    "web/style.css"
+    "web/style.css",
+    "test/pipeline.test.js"
   ],
   "defences": {
     "Intake: an offer holds several offer words": {
@@ -101,12 +102,12 @@
         "a job offer is accepted; a question, a poem, code or an oversized text is not"
       ]
     },
-    "Intake: only close offers are the same": {
+    "Intake: only the same text is the same offer": {
       "file": "src/intake.js",
-      "live": ".filter((run) => similarity(offer, run.offer) >= SAME_OFFER);",
+      "live": ".filter((run) => sameOffer(offer, run.offer));",
       "dead": ".filter(() => true);",
       "expect": [
-        "a reusable run is the closest well-rated one; a run rated below 3 is never reused"
+        "a reusable run is the best rated of the same offer; a run rated below 3 is never reused"
       ]
     },
     "Intake: a run rated below 3 is never reused": {
@@ -114,7 +115,7 @@
       "live": ".filter((run) => (run.quality ?? MIN_REUSED_QUALITY) >= MIN_REUSED_QUALITY)",
       "dead": ".filter(() => true)",
       "expect": [
-        "a reusable run is the closest well-rated one; a run rated below 3 is never reused"
+        "a reusable run is the best rated of the same offer; a run rated below 3 is never reused"
       ]
     },
     "Intake: the best rated run first": {
@@ -122,15 +123,15 @@
       "live": "candidates.sort((a, b) => (b.quality ?? MIN_REUSED_QUALITY) - (a.quality ?? MIN_REUSED_QUALITY) || b.name.localeCompare(a.name));",
       "dead": "",
       "expect": [
-        "a reusable run is the closest well-rated one; a run rated below 3 is never reused"
+        "a reusable run is the best rated of the same offer; a run rated below 3 is never reused"
       ]
     },
-    "Intake: similarity counts shared words": {
+    "Intake: spacing is not a difference": {
       "file": "src/intake.js",
-      "live": "return shared / (left.size + right.size - shared);",
-      "dead": "return 1;",
+      "live": "spaced(a) === spaced(b)",
+      "dead": "a === b",
       "expect": [
-        "the same offer, reformatted or with a changed date, is recognised; another offer is not"
+        "the same offer is the same text, spacing aside; one changed word is another offer"
       ]
     },
     "Intake: offer words compared by stem, without accents": {
@@ -211,18 +212,27 @@
     },
     "Profile: a reuse never crosses profiles": {
       "file": "src/intake.js",
-      "live": ".filter((run) => (run.profile ?? DEFAULT_PROFILE) === profile)",
-      "dead": ".filter((run) => (run.profile ?? DEFAULT_PROFILE) === profile || true)",
+      "live": ".filter((run) => run.profile === profile)",
+      "dead": ".filter(() => true)",
       "expect": [
-        "a reused run is one of the same profile; a run without one is the owner's"
+        "a reused run is one of the same profile, by name and by content"
       ]
     },
-    "Profile: a run without run.json is the owner's": {
+    "Profile: an older profile is never an answer": {
       "file": "src/intake.js",
-      "live": "  } catch {\n    return DEFAULT_PROFILE;\n  }",
-      "dead": "  } catch {\n    return 'nobody';\n  }",
+      "live": ".filter((run) => run.sha && run.sha === sha)",
+      "dead": ".filter((run) => run.sha)",
       "expect": [
-        "a reused run is one of the same profile; a run without one is the owner's"
+        "a reused run is one of the same profile, by name and by content",
+        "an answered offer is reused until the profile file changes"
+      ]
+    },
+    "Profile: a run that does not say its content is never an answer": {
+      "file": "src/intake.js",
+      "live": ".filter((run) => run.sha && run.sha === sha)",
+      "dead": ".filter((run) => !run.sha || run.sha === sha)",
+      "expect": [
+        "a reused run is one of the same profile, by name and by content"
       ]
     },
     "QA: every call of a run goes to the chosen backend": {

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { findReusable, loadRuns, looksLikeOffer, offerQuality, qualityOf, similarity } from '../src/intake.js';
+import { findReusable, loadRuns, looksLikeOffer, offerQuality, qualityOf, sameOffer } from '../src/intake.js';
 
 const OFFER = `Architecte Solutions Infrastructure
 Contexte
@@ -51,11 +51,12 @@ test('a recruiter message is an offer: plurals, accents and a hiring verb count'
   assert.equal(looksLikeOffer('Bonjour, je cherche une recette de gâteau au chocolat pour l’anniversaire de mon fils, quelque chose de simple, sans four si possible, que je puisse préparer la veille au soir avec lui, puis décorer le lendemain matin avant que ses amis arrivent.'), false);
 });
 
-test('the same offer, reformatted or with a changed date, is recognised; another offer is not', () => {
-  const again = `${OFFER.replace(/\n/g, '\n\n')}\nDate de démarrage : ASAP`;
-  assert.ok(similarity(OFFER, again) >= 0.9, String(similarity(OFFER, again)));
-  const other = 'AI Tech Lead GenAI\nContexte\nDéploiement de GitHub Copilot et Speckit dans les équipes.\nProfil\nPédagogie, communication, product engineering.';
-  assert.ok(similarity(OFFER, other) < 0.5, String(similarity(OFFER, other)));
+// 2026-12-02, the owner: an answer is reused when the offer and the profile
+// are the same; if either differs, the CV is generated again.
+test('the same offer is the same text, spacing aside; one changed word is another offer', () => {
+  assert.equal(sameOffer(OFFER, `  ${OFFER.replace(/\n/g, '\r\n\r\n')}\n`), true, 'a paste changes spaces and line ends');
+  assert.equal(sameOffer(OFFER, `${OFFER}\nDate de démarrage : ASAP`), false);
+  assert.equal(sameOffer(OFFER, OFFER.replace('Terraform', 'Puppet')), false);
 });
 
 test('the owner rates a run by its directory name, .q0 to .q5', () => {
@@ -64,43 +65,48 @@ test('the owner rates a run by its directory name, .q0 to .q5', () => {
   assert.equal(qualityOf('20260928-113813-ai-tech-lead.q9'), null);
 });
 
-test('a reusable run is the closest well-rated one; a run rated below 3 is never reused', () => {
+const SHA = 'a'.repeat(64);
+const runsOf = (...entries) => {
   const out = mkdtempSync(join(tmpdir(), 'itsacv-intake-'));
-  const run = (name, offer) => {
+  for (const [name, offer, meta] of entries) {
     mkdirSync(join(out, name));
     writeFileSync(join(out, name, 'offer.txt'), offer);
     writeFileSync(join(out, name, 'analysis.json'), '{}');
     writeFileSync(join(out, name, 'cv.pdf'), '%PDF');
-  };
-  run('20260901-000000-archi.q2', OFFER);
-  run('20260902-000000-archi', OFFER);
-  run('20260903-000000-archi.q5', `${OFFER}\nDate de démarrage : ASAP`);
-  mkdirSync(join(out, '20260904-000000-unfinished'));
-  writeFileSync(join(out, '20260904-000000-unfinished', 'offer.txt'), OFFER);
+    if (meta) writeFileSync(join(out, name, 'run.json'), JSON.stringify(meta));
+  }
+  return out;
+};
+
+test('a reusable run is the best rated of the same offer; a run rated below 3 is never reused', () => {
+  const meta = { profile: 'default', profile_sha: SHA };
+  const out = runsOf(
+    ['20260901-000000-archi.q2', OFFER, meta],
+    ['20260902-000000-archi', OFFER, meta],
+    ['20260903-000000-archi.q4', OFFER, meta],
+    ['20260904-000000-archi.q5', `${OFFER}\nDate de démarrage : ASAP`, meta]
+  );
+  mkdirSync(join(out, '20260905-000000-unfinished'));
+  writeFileSync(join(out, '20260905-000000-unfinished', 'offer.txt'), OFFER);
   const runs = loadRuns(out);
-  assert.deepEqual(runs.map((r) => r.name).sort(), ['20260901-000000-archi.q2', '20260902-000000-archi', '20260903-000000-archi.q5']);
-  assert.equal(findReusable(OFFER, runs).name, '20260903-000000-archi.q5', 'the best rated close run');
-  const low = runs.filter((r) => r.quality === 2);
-  assert.equal(findReusable(OFFER, low), null, 'rated 2: regenerate instead');
-  assert.equal(findReusable('AI Tech Lead GenAI\nContexte\nCopilot.\nProfil\nPédagogie.', runs), null);
+  assert.equal(runs.length, 4, 'the unfinished one is left out');
+  assert.equal(findReusable(OFFER, runs, SHA).name, '20260903-000000-archi.q4', 'the better rated run is of another text');
+  assert.equal(findReusable(OFFER, runs.filter((r) => r.quality === 2), SHA), null, 'rated 2: regenerate instead');
 });
 
 // 4.1: a run tailored to another profile is never someone else's answer.
-test('a reused run is one of the same profile; a run without one is the owner\'s', () => {
-  const out = mkdtempSync(join(tmpdir(), 'itsacv-intake-'));
-  const run = (name, profile) => {
-    mkdirSync(join(out, name));
-    writeFileSync(join(out, name, 'offer.txt'), OFFER);
-    writeFileSync(join(out, name, 'analysis.json'), '{}');
-    writeFileSync(join(out, name, 'cv.pdf'), '%PDF');
-    if (profile !== undefined) writeFileSync(join(out, name, 'run.json'), JSON.stringify({ profile }));
-  };
-  run('20260905-000000-archi.q5', 'bob');
-  run('20260901-000000-archi', undefined);
-  const runs = loadRuns(out);
-  assert.equal(findReusable(OFFER, runs).name, '20260901-000000-archi', 'the default profile: Bob\'s better run is not the owner\'s');
-  assert.equal(findReusable(OFFER, runs, 'bob').name, '20260905-000000-archi.q5');
-  assert.equal(findReusable(OFFER, runs, 'carol'), null);
+test('a reused run is one of the same profile, by name and by content', () => {
+  const runs = loadRuns(runsOf(
+    ['20260901-000000-archi', OFFER, { profile: 'default', profile_sha: SHA }],
+    ['20260905-000000-archi.q5', OFFER, { profile: 'bob', profile_sha: SHA }],
+    ['20260906-000000-archi.q5', OFFER, { profile: 'default', profile_sha: 'b'.repeat(64) }],
+    ['20260907-000000-archi.q5', OFFER, { profile: 'default' }],
+    ['20260908-000000-archi.q5', OFFER, null]
+  ));
+  assert.equal(findReusable(OFFER, runs, SHA).name, '20260901-000000-archi', 'not the run of Bob, not one of an older profile');
+  assert.equal(findReusable(OFFER, runs, SHA, 'bob').name, '20260905-000000-archi.q5');
+  assert.equal(findReusable(OFFER, runs, 'c'.repeat(64)), null, 'the profile changed: generate again');
+  assert.equal(findReusable(OFFER, runs, undefined), null, 'a run that does not say its profile content is never an answer');
 });
 
 // 2026-12-01: a real offer received on LinkedIn, two short paragraphs, was

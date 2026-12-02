@@ -11,7 +11,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DEFAULT_PROFILE } from './profiles.js';
-import { STOP, stem, wordsOf } from './text.js';
+import { stem, wordsOf } from './text.js';
 
 /** An offer's size: shorter is a question, longer is not one offer. */
 export const OFFER_CHARS = { min: 200, max: 12_000 };
@@ -62,27 +62,16 @@ export function looksLikeOffer(text) {
   return offerQuality(text) !== 'no';
 }
 
-/** The content words of a text, as a set. */
-const contentOf = (text) => new Set(wordsOf(text).filter((word) => !STOP.has(word)));
-
-/** Jaccard similarity of two texts' content words, 0 to 1. */
-export function similarity(a, b) {
-  const left = contentOf(a);
-  const right = contentOf(b);
-  if (!left.size || !right.size) return 0;
-  let shared = 0;
-  for (const word of left) if (right.has(word)) shared += 1;
-  return shared / (left.size + right.size - shared);
-}
-
 /** The owner's rating of a run, from its directory name: .q0 to .q5, else null. */
 export function qualityOf(name) {
   const found = /\.q([0-5])$/.exec(name);
   return found ? Number(found[1]) : null;
 }
 
-/** Offers at least this close are the same offer. */
-export const SAME_OFFER = 0.9;
+const spaced = (text) => text.normalize('NFC').split(/\s+/).filter(Boolean).join(' ');
+
+/** Whether two texts are the same offer: word for word, spacing aside (2026-12-02, the owner). */
+export const sameOffer = (a, b) => spaced(a) === spaced(b);
 /** A run rated below this is regenerated, never reused. */
 export const MIN_REUSED_QUALITY = 3;
 
@@ -95,30 +84,32 @@ export function loadRuns(out) {
     .filter((dir) => ['offer.txt', 'analysis.json', 'cv.pdf'].every((file) => existsSync(join(dir, file))))
     .map((dir) => {
       const name = dir.split(/[\\/]/).at(-1);
-      return { dir, name, offer: readFileSync(join(dir, 'offer.txt'), 'utf8'), quality: qualityOf(name), profile: profileOf(dir) };
+      return { dir, name, offer: readFileSync(join(dir, 'offer.txt'), 'utf8'), quality: qualityOf(name), ...profileOf(dir) };
     });
 }
 
-/** The profile a run was tailored to (4.1): its run.json says; none, the owner's. */
+/** The profile a run was tailored to (4.1), and that profile's content then: its run.json says. */
 function profileOf(dir) {
   try {
-    const { profile } = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));
-    return typeof profile === 'string' ? profile : DEFAULT_PROFILE;
+    const { profile, profile_sha: sha } = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));
+    return { profile: profile ?? DEFAULT_PROFILE, sha: sha ?? null };
   } catch {
-    return DEFAULT_PROFILE;
+    return { profile: DEFAULT_PROFILE, sha: null };
   }
 }
 
 /**
- * The run to answer this offer with, for this profile: the best rated among
- * the same offer's, then the newest; or null. Another profile's run is never
- * an answer (4.1).
+ * The run to answer this offer with, for this profile and its content `sha`:
+ * the best rated among the same offer's, then the newest; or null. Another
+ * profile's run is never an answer (4.1), nor one of an older profile, nor one
+ * that does not say (2026-12-02).
  */
-export function findReusable(offer, runs, profile = DEFAULT_PROFILE) {
+export function findReusable(offer, runs, sha, profile = DEFAULT_PROFILE) {
   const candidates = runs
-    .filter((run) => (run.profile ?? DEFAULT_PROFILE) === profile)
+    .filter((run) => run.profile === profile)
+    .filter((run) => run.sha && run.sha === sha)
     .filter((run) => (run.quality ?? MIN_REUSED_QUALITY) >= MIN_REUSED_QUALITY)
-    .filter((run) => similarity(offer, run.offer) >= SAME_OFFER);
+    .filter((run) => sameOffer(offer, run.offer));
   candidates.sort((a, b) => (b.quality ?? MIN_REUSED_QUALITY) - (a.quality ?? MIN_REUSED_QUALITY) || b.name.localeCompare(a.name));
   return candidates[0] ?? null;
 }
