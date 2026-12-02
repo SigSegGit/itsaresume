@@ -670,6 +670,7 @@ property it proves.
 | the compact catalogue and the shortlist are on by default (2.25d); ITSACV_PROMPT=off is the whole prompt | Prompt options: each one only when named (or by default); Prompt (2.25d): compact and shortlist on by default |
 | ITSACV_PROMPT=noterms leaves the skills' terms out of the catalogue (6.5) | 6.5: the terms leave only when noterms is asked |
 | ITSACV_PROMPT=offerterms keeps only the terms the offer names (6.5) | 6.5: offerterms keeps the terms the offer names; 6.5: offerterms needs whole words |
+| ITSACV_PROMPT=nobullets sends experience headers without bullets; the code picks them (6.5d) | 6.5d: nobullets leaves the bullets' texts out; 6.5d: nobullets asks for experience ids only |
 
 ## `test/listing-model.test.js`
 
@@ -1341,6 +1342,6 @@ property it proves.
 | 2.40: a yes is never lowered by the count (an umbrella skill no bullet cites counts 0) | — |
 | 2.40: a requirement stating no number of years is left to the other rules | — |
 
-**892 tests, 714 of them covered by at least one sabotage defence.**
+**893 tests, 715 of them covered by at least one sabotage defence.**
 
 Defences naming a test that does not exist: "Anglais professionnel" is met by the profile's "Anglais — bilingue", and counts, "Compétences obligatoires : Ansible, DevOps.": DevOps is must, "Conteneurisation" marked no by the model comes out yes through Docker, "Cycle de delivery" marked no by the model comes out yes through Jenkins, "Expérience SQL" marked no is met through the profile's expert PostgreSQL, "Idéalement, une première expérience GCP.": GCP is nice, "Il y a plus de 10 serveurs Linux à administrer.": Linux is left to the model, "It would be a big plus to know Sigstore.": Sigstore is nice, "Kafka serait un plus. | Compétences requises : Kafka, Linux.": Kafka is must, "Kubernetes is not required for this role.": Kubernetes is left to the model, "La connaissance d'Ansible n'est pas obligatoire mais sera appréciée.": Ansible is nice, "Maîtrise du SQL" marked no is met through the profile's expert PostgreSQL, "Nice to have: | - Kafka | - Terraform | ": Terraform is nice, "Profil souhaité : | - PostgreSQL | ": PostgreSQL is left to the model, "Scrum Master" asks for no degree, "Un plus grand nombre de clusters PostgreSQL.": PostgreSQL is left to the model, "Une certification AWS est un atout.": AWS is left to the model, "Une connaissance de Kafka, Terraform et Ansible serait appréciée.": Kafka is nice, a Bac+5 in the education meets "Diplôme ingénieur ou Master informatique", a Bac+5 in the education meets "école d'ingénieurs ou équivalent", stem: automation and automated are one word, stem: process and processes are one word, stem: product and production are two words

@@ -75,9 +75,10 @@ export function promptOptions(env = process.env) {
   if (given === 'off') return { compact: false, shortlist: false };
   // 6.5: "noterms" leaves the skills' terms out (measuring a smaller prompt).
   const asked = (given || 'compact,shortlist').split(',').map((word) => word.trim()).filter(Boolean);
-  const unknown = asked.filter((word) => !['compact', 'shortlist', 'noterms', 'offerterms'].includes(word));
-  if (unknown.length) throw new Error(`ITSACV_PROMPT: unknown ${unknown.join(', ')} (compact, shortlist, noterms, offerterms, or off)`);
-  return { compact: asked.includes('compact'), shortlist: asked.includes('shortlist'), ...(asked.includes('noterms') ? { noTerms: true } : {}), ...(asked.includes('offerterms') ? { offerTerms: true } : {}) };
+  const unknown = asked.filter((word) => !['compact', 'shortlist', 'noterms', 'offerterms', 'nobullets'].includes(word));
+  if (unknown.length) throw new Error(`ITSACV_PROMPT: unknown ${unknown.join(', ')} (compact, shortlist, noterms, offerterms, nobullets, or off)`);
+  const flag = (word, name) => (asked.includes(word) ? { [name]: true } : {});
+  return { compact: asked.includes('compact'), shortlist: asked.includes('shortlist'), ...flag('noterms', 'noTerms'), ...flag('offerterms', 'offerTerms'), ...flag('nobullets', 'noBullets') };
 }
 
 /**
@@ -112,13 +113,13 @@ function skillLines(profile, compact, keepTerm = () => true) {
   return lines;
 }
 
-function experienceLines(profile) {
-  const lines = ['Experiences (id — title, organisation, dates; then bullet ids and texts):'];
+function experienceLines(profile, noBullets = false) {
+  const lines = [noBullets ? 'Experiences (id — title, organisation, dates):' : 'Experiences (id — title, organisation, dates; then bullet ids and texts):'];
   for (const experience of profile.experiences) {
     const dates = experience.end ? `${experience.start}–${experience.end}` : experience.start;
     const kind = { main: '', short: ' [short missions: only the ones this offer calls for]', rnd: ' [R&D projects: only the ones this offer calls for]' }[kindOf(experience)];
     lines.push(`- ${experience.id} — ${experience.title.en}, ${experience.org.en}, ${dates}${kind}`);
-    for (const bullet of experience.bullets) lines.push(`    - ${bullet.id}: ${bullet.en}`);
+    if (!noBullets) for (const bullet of experience.bullets) lines.push(`    - ${bullet.id}: ${bullet.en}`);
   }
   if (profile.titles?.length) {
     lines.push('', 'Titles (id — text):');
@@ -159,9 +160,14 @@ function languageLine(offer) {
   return `The offer is in ${LANGUAGE_NAMES[language]}: set "language" to "${language}" and write the headline, summary, rationale and notes in ${LANGUAGE_NAMES[language]}.`;
 }
 
-export function buildPrompt(profile, offer, listed = [], { compact = false, shortlist: offered = false, noTerms = false, offerTerms = false } = {}) {
-  const lines = ['CATALOGUE', '', ...skillLines(profile, compact, termFilter(offer, { noTerms, offerTerms })), '', ...experienceLines(profile), ...offerLines(offer), ...listedLines(profile, listed, offered), languageLine(offer)];
-  return { system: SYSTEM, prompt: lines.join('\n') };
+// 6.5d: without bullets the model names the experiences; the code picks their
+// bullets from the requirements they back (tailor.js defaultBullets).
+const EXPERIENCE_RULE = '- experiences: for each relevant experience, 2 to 5 bullet ids that belong to it, most relevant first.';
+const NO_BULLETS_SYSTEM = SYSTEM.replace(EXPERIENCE_RULE, '- experiences: the ids of the relevant experiences, each with bullets [] (the bullets are chosen elsewhere).');
+
+export function buildPrompt(profile, offer, listed = [], { compact = false, shortlist: offered = false, noTerms = false, offerTerms = false, noBullets = false } = {}) {
+  const lines = ['CATALOGUE', '', ...skillLines(profile, compact, termFilter(offer, { noTerms, offerTerms })), '', ...experienceLines(profile, noBullets), ...offerLines(offer), ...listedLines(profile, listed, offered), languageLine(offer)];
+  return { system: noBullets ? NO_BULLETS_SYSTEM : SYSTEM, prompt: lines.join('\n') };
 }
 
 // 2.37: Groq's free tier allows 8 000 tokens a minute; the whole analysis
