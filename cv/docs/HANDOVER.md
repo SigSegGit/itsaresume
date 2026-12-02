@@ -1,7 +1,7 @@
 <!-- ITSACV-STATE
 NEXT: 6.4g
-TITLE: premium base journaled every 5 min, encrypted for the owner's age key (6.4g); waits for his key and the restore (recette 7)
-WRITTEN-AT: 2026-11-25
+TITLE: premium base backup waits for the owner's age key (6.4g, recette 7); 6.5d measured and refused, his call (§10)
+WRITTEN-AT: 2026-12-02
 -->
 
 # Handover — the CV generator (`cv/`)
@@ -12,7 +12,7 @@ Read §0 and §1 only, then act; finished work is in
 the decisions waiting for him, how to reach his machines — are in
 `~/.itsaresume/HANDOVER-prive.md`, never in the repository.
 
-## 0. Where things stand (2026-11-29)
+## 0. Where things stand (2026-12-02)
 
 Finished steps, the full text of the open ones as written before
 2026-11-29 (measures, the owner's rulings) and this section's dated history
@@ -172,7 +172,14 @@ finished step (1.1 to 6.14) are in `HANDOVER-ARCHIVE.md`.
   comes from the experiences (1.4k) or the facts (0.36k). Gate: replay the
   dated real offers, Haiku both ways, same listing
   (`~/.itsaresume/migrations/noterms-replay.mjs` as the model): no honest
-  "yes" lost.
+  "yes" lost. **Measured 2026-12-02, refused**: system and skills alone are
+  ~4.2k tokens, so 5k leaves no room for the bullets; `ITSACV_PROMPT=…,nobullets`
+  (opt-in, off: headers only, `defaultBullets` picks the bullets) is ~5.5k
+  tokens, 12-38 s, and lost 4 honest "yes" on 11 real offers (gained 2;
+  the same arm replayed loses 0 on 7): the bullets' texts ground them.
+  Neither 5k nor 10 s is reachable without losing rows. **Left for the
+  owner** (§10): drop (d), or a new target (the answer's length, not the
+  prompt, sets the time).
 - [ ] **6.6** (2026-11-19, the owner) Paid CV coaching: a separate product,
   paid apart (not credits), on a stronger model (Sonnet or Opus 5.5): a guided
   session on the profile and a target offer, with a written plan. Price it
@@ -238,5 +245,10 @@ finished step (1.1 to 6.14) are in `HANDOVER-ARCHIVE.md`.
   his with the resend link. The premium container now runs read-only with
   every capability dropped, and Caddy is pinned to 2.10.0: after the deploy,
   check that the containers start (`docker compose ps` on the VM).
+
+- **6.5d (2026-12-02)**: one Haiku call of 5k tokens under 10 s is not
+  reachable without losing honest "yes" (§8 6.5). Drop it, or name a new
+  target.
+- **6.4g**: his age key and sheet 7 of the recette (§8).
 
 In `~/.itsaresume/HANDOVER-prive.md` (private).
