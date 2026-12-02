@@ -167,6 +167,26 @@ fn without_a_system_prompt_a_neutral_one_replaces_claude_codes_own() {
     );
 }
 
+/// 6.5d: Haiku 5.5 on CLI 2.1.322 thinks in spite of `MAX_THINKING_TOKENS=0`
+/// (60 % of its output tokens on real offers); `--effort low` stops it. Only
+/// Haiku: the other models' answers were not measured with it.
+#[test]
+fn haiku_alone_is_asked_for_low_effort() {
+    let asked = |model: &str| {
+        let scene = scene();
+        backend(&scene)
+            .with_model(model)
+            .complete_with_env(&Request::new("p"), success_env(&scene))
+            .expect("the fake answers");
+        recorded_args(&scene)
+            .windows(2)
+            .any(|pair| pair[0] == "--effort" && pair[1] == "low")
+    };
+    assert!(asked("haiku"));
+    assert!(asked("claude-haiku-5-5"));
+    assert!(!asked("sonnet"));
+}
+
 /// The system prompt goes through a file, never argv (observed on 2.1.162:
 /// `--system-prompt-file` is read as UTF-8). On the command line, a long one
 /// (a whole profile) or one holding a NUL failed the spawn as `Other`, and

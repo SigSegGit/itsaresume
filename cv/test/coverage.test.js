@@ -127,6 +127,17 @@ test('a tool of the same family as a held one ("Puppet" beside Terraform) is adj
   assert.match(row.note, /Terraform/);
 });
 
+// 6.5d: on a real offer titled Centreon, Haiku without thinking said "no"
+// where its longer runs found Geneos beside it: the code says it, every run.
+test('a monitoring tool ("Centreon") is adjacent to the Geneos the profile practises, whatever the model says', () => {
+  const profile = withSkill({ id: 'geneos', name: 'ITRS Geneos', aliases: ['Geneos'], group: 'obs', level: 'proficient' });
+  const { row } = judge('Centreon', { profile });
+  assert.equal(row.match, 'adjacent', JSON.stringify(row));
+  assert.equal(row.judged, true);
+  assert.ok(row.skills.includes('geneos'), row.skills.join());
+  assert.equal(judge('Centreon', { profile, match: 'yes', skills: ['geneos'] }).row.match, 'adjacent', 'a neighbour is never the tool');
+});
+
 test('a sibling held at lab level brings nothing near ("OpenShift" beside a lab Docker)', () => {
   assert.equal(judge('OpenShift').row.match, 'no');
 });
