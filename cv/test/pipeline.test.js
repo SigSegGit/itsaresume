@@ -549,6 +549,23 @@ test('serve() tailors a job to the profile it names, from --profiles, and the ru
   }
 });
 
+// 2026-12-02, the owner: the same offer and the same CV, or it is generated again.
+test('an answered offer is reused until the profile file changes', async () => {
+  const { loadProfile, reusableRun, tailorOffer } = await import('../src/run.js');
+  const out = mkdtempSync(join(tmpdir(), 'itsacv-reuse-'));
+  const profilePath = join(out, 'profile.json');
+  const profile = JSON.parse(readFileSync(PROFILE_PATH, 'utf8'));
+  writeFileSync(profilePath, JSON.stringify(profile));
+  const llm = async ({ system }) => ({ text: system === LISTING_SYSTEM ? EMPTY_LISTING : JSON.stringify(valid()), backend: 'claude-code', usage: null });
+  const { dir } = await tailorOffer({ loaded: loadProfile(profilePath), offer: OFFER, llm, outDir: out, useWord: false });
+  writeFileSync(join(dir, 'cv.pdf'), '%PDF');
+  assert.equal(reusableRun({ offer: OFFER, out, profilePath })?.dir, dir);
+  assert.equal(reusableRun({ offer: `${OFFER} Nice: Go.`, out, profilePath }), null, 'another offer');
+  profile.experiences[0].bullets[0].en += ' Changed.';
+  writeFileSync(profilePath, JSON.stringify(profile));
+  assert.equal(reusableRun({ offer: OFFER, out, profilePath }), null, 'another CV');
+});
+
 test('2.26a: a second run of the same offer makes no listing call, its rows read from the cache', async () => {
   const { fileListingCache } = await import('../src/listing.js');
   const cache = fileListingCache(mkdtempSync(join(tmpdir(), 'listings-')));
