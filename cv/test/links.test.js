@@ -182,3 +182,31 @@ test('ITSACV_PROMPT=offerterms keeps only the terms the offer names (6.5)', asyn
   profile.skills.find((entry) => entry.id === 'postgresql').terms = ['run'];
   assert.doesNotMatch(buildPrompt(profile, 'un runtime Java', [], { compact: true, offerTerms: true }).prompt, /\brun\b/);
 });
+
+// 6.5d (2026-12-02): skills and system alone are ~4.2k tokens, so a 5k call
+// leaves no room for the bullets' texts (~1.5k). "nobullets" sends each
+// experience's header only; the model names experiences, the code picks the
+// bullets from the requirements they back (defaultBullets).
+test('ITSACV_PROMPT=nobullets sends experience headers without bullets; the code picks them (6.5d)', async () => {
+  const { promptOptions } = await import('../src/prompt.js');
+  const { defaultBullets } = await import('../src/tailor.js');
+  assert.deepEqual(promptOptions({ ITSACV_PROMPT: 'compact,shortlist,nobullets' }), { compact: true, shortlist: true, noBullets: true });
+  const profile = JSON.parse(readFileSync(new URL('./fixtures/profile.synthetic.json', import.meta.url), 'utf8'));
+  const [experience] = profile.experiences;
+  const [bullet] = experience.bullets;
+  for (const compact of [true, false]) {
+    const full = buildPrompt(profile, 'SRE', [], { compact });
+    assert.ok(full.prompt.includes(bullet.en));
+    const slim = buildPrompt(profile, 'SRE', [], { compact, noBullets: true });
+    assert.ok(!slim.prompt.includes(bullet.en), 'no bullet text');
+    assert.ok(!slim.prompt.includes(`${bullet.id}:`), 'no bullet id');
+    assert.ok(slim.prompt.includes(`- ${experience.id} — `), 'the experience header stays');
+    assert.match(slim.system, /bullets \[\]/);
+    assert.doesNotMatch(slim.system, /2 to 5 bullet ids/);
+    assert.ok(slim.prompt.length < full.prompt.length);
+  }
+  // Without picks, a bullet backing a matched requirement is still selected.
+  const skill = bullet.skills[0];
+  const analysis = { requirements: [{ name: 'x', match: 'yes', skills: [skill] }], experiences: [{ id: experience.id, bullets: [] }] };
+  assert.ok(defaultBullets(profile, analysis).has(bullet.id));
+});
