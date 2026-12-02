@@ -534,10 +534,10 @@ property it proves.
 |---|---|
 | a job offer is accepted; a question, a poem, code or an oversized text is not | Intake: an offer holds several offer words; Intake: an offer has an offer size; Intake: mostly letters |
 | a recruiter message is an offer: plurals, accents and a hiring verb count | Intake: an offer holds several offer words; Intake: offer words compared by stem, without accents |
-| the same offer, reformatted or with a changed date, is recognised; another offer is not | Intake: similarity counts shared words |
+| the same offer is the same text, spacing aside; one changed word is another offer | Intake: spacing is not a difference |
 | the owner rates a run by its directory name, .q0 to .q5 | — |
-| a reusable run is the closest well-rated one; a run rated below 3 is never reused | Intake: only close offers are the same; Intake: a run rated below 3 is never reused; Intake: the best rated run first |
-| a reused run is one of the same profile; a run without one is the owner's | Profile: a reuse never crosses profiles; Profile: a run without run.json is the owner's |
+| a reusable run is the best rated of the same offer; a run rated below 3 is never reused | Intake: only the same text is the same offer; Intake: a run rated below 3 is never reused; Intake: the best rated run first |
+| a reused run is one of the same profile, by name and by content | Profile: a reuse never crosses profiles; Profile: an older profile is never an answer; Profile: a run that does not say its content is never an answer |
 | a short but real offer is admitted as thin, never refused (2026-12-01) | Intake: an offer with few offer words is thin, a full one is not; Intake: a thin offer is admitted, not refused |
 
 ## `test/invitee-page.test.js`
@@ -829,6 +829,7 @@ property it proves.
 | a listing that cannot be read leaves the analysis as it was | — |
 | serve() writes each job's tokens per backend to the QA log, through the real pipeline | Tokens: serve() counts the real pipeline's answers |
 | serve() tailors a job to the profile it names, from --profiles, and the run records it | Profile: serve() loads the named profile's file; Profile: the log line names the profile; Profile: the run records its profile |
+| an answered offer is reused until the profile file changes | Profile: an older profile is never an answer |
 | 2.26a: a second run of the same offer makes no listing call, its rows read from the cache | Listing cached per offer (2.26a): one offer is listed once |
 | a split analysis asks the requirements, then the choices given them, and merges both | Groq (2.37): a split model's analysis is two calls; Groq (2.37): the second call gets the first's requirements |
 | without split, the analysis is one call | — |
@@ -1342,6 +1343,6 @@ property it proves.
 | 2.40: a yes is never lowered by the count (an umbrella skill no bullet cites counts 0) | — |
 | 2.40: a requirement stating no number of years is left to the other rules | — |
 
-**893 tests, 715 of them covered by at least one sabotage defence.**
+**894 tests, 716 of them covered by at least one sabotage defence.**
 
 Defences naming a test that does not exist: "Anglais professionnel" is met by the profile's "Anglais — bilingue", and counts, "Compétences obligatoires : Ansible, DevOps.": DevOps is must, "Conteneurisation" marked no by the model comes out yes through Docker, "Cycle de delivery" marked no by the model comes out yes through Jenkins, "Expérience SQL" marked no is met through the profile's expert PostgreSQL, "Idéalement, une première expérience GCP.": GCP is nice, "Il y a plus de 10 serveurs Linux à administrer.": Linux is left to the model, "It would be a big plus to know Sigstore.": Sigstore is nice, "Kafka serait un plus. | Compétences requises : Kafka, Linux.": Kafka is must, "Kubernetes is not required for this role.": Kubernetes is left to the model, "La connaissance d'Ansible n'est pas obligatoire mais sera appréciée.": Ansible is nice, "Maîtrise du SQL" marked no is met through the profile's expert PostgreSQL, "Nice to have: | - Kafka | - Terraform | ": Terraform is nice, "Profil souhaité : | - PostgreSQL | ": PostgreSQL is left to the model, "Scrum Master" asks for no degree, "Un plus grand nombre de clusters PostgreSQL.": PostgreSQL is left to the model, "Une certification AWS est un atout.": AWS is left to the model, "Une connaissance de Kafka, Terraform et Ansible serait appréciée.": Kafka is nice, a Bac+5 in the education meets "Diplôme ingénieur ou Master informatique", a Bac+5 in the education meets "école d'ingénieurs ou équivalent", stem: automation and automated are one word, stem: process and processes are one word, stem: product and production are two words

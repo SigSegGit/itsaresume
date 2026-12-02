@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, w
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createApp } from './server.js';
-import { loadedFrom, loadProfile, readRun, runName, tailorOffer } from './run.js';
+import { loadedFrom, loadProfile, readRun, reusableRun, runName, tailorOffer } from './run.js';
 import { offerFromFile, profileFromSources, readOffer } from './sources.js';
 import { isImageFile, offerFromImage } from './image.js';
 import { pageData } from './tailor.js';
@@ -14,7 +14,6 @@ import { cvFile, draftFor, listApplications, setApplication } from './applicatio
 import { appendFeedback, readFeedback } from './feedback.js';
 import { splitOffers } from './split.js';
 import { jobView } from './view.js';
-import { findReusable, loadRuns } from './intake.js';
 import { asCustomer, contractProblem, counted } from './llm.js';
 import { loadInvites } from './invites.js';
 import { DEFAULT_PROFILE, listProfiles } from './profiles.js';
@@ -188,7 +187,7 @@ export async function serve({ profile: profilePath, profilesDir, out, url, port,
     // Public mode: the same offer is answered from its best-rated run, with no model call.
     reuse: publicMode
       ? (offer) => {
-          const run = findReusable(offer, loadRuns(out));
+          const run = reusableRun({ offer, out, profilePath });
           return run ? fromRun(run.dir) : null;
         }
       : undefined,

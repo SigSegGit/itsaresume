@@ -1,6 +1,6 @@
 <!-- ITSACV-STATE
-NEXT: 6.4g
-TITLE: every open step waits for the owner or for Bionic: 6.4g (age key, recette 7), 6.5d (his call, §10), recette 1-3
+NEXT: 6.5d
+TITLE: shorten Haiku's answer time: half its output is hidden thinking that MAX_THINKING_TOKENS=0 no longer stops
 WRITTEN-AT: 2026-12-02
 -->
 
@@ -142,10 +142,8 @@ finished step (1.1 to 6.14) are in `HANDOVER-ARCHIVE.md`.
   measured: about 6 points, mostly from the listing. Left: sheet 3 of the
   recette (Bionic at temperature 0, `variance.mjs`, 5 runs); scores that
   still differ become a step here.
-- [ ] **2.57** (the owner, 2026-11-19) **Encryption work of a past job in
-  the profile**: he chose to add it to the v4; waiting for what it was
-  (TLS, keys, HSM, card data at rest; his private notes). Then the v4, the
-  compile script, `check.mjs` (private tooling, not in this repository).
+- [x] **2.57** (2026-12-02) Encryption work in the owner's profile: his
+  answers, compiled (private data); copying it to the VM is his.
 - [~] **4.x** (the owner, 2026-10-04: "later") **Another profile than the
   owner's.** Done: 4.1, a profile per job (`serve --profiles DIR`,
   `src/profiles.js`; public mode knows `default` alone). Left, waiting on
@@ -178,9 +176,17 @@ finished step (1.1 to 6.14) are in `HANDOVER-ARCHIVE.md`.
   (opt-in, off: headers only, `defaultBullets` picks the bullets) is ~5.5k
   tokens, 12-38 s, and lost 4 honest "yes" on 11 real offers (gained 2;
   the same arm replayed loses 0 on 7): the bullets' texts ground them.
-  Neither 5k nor 10 s is reachable without losing rows. **Left for the
-  owner** (§10): drop (d), or a new target (the answer's length, not the
-  prompt, sets the time).
+  Neither 5k nor 10 s is reachable without losing rows. **The owner, 2026-12-02: aim at the
+  duration**, no honest "yes" lost. Seen that day (CLI 2.1.322, Haiku 5.5,
+  one small classification): 458 of 912 output tokens are thinking although
+  the router sets `MAX_THINKING_TOKENS=0` (8.52); `--effort low` 358 of 832,
+  `CLAUDE_CODE_DISABLE_THINKING=1` 410 of 927, `alwaysThinkingEnabled:false`
+  448 of 923: one call each, none turns it off. On real CVs: 5.2-7.3k output
+  tokens for an analysis of about 3.2k characters. Next: (1) read
+  `usage.output_tokens_details.thinking_tokens` of one real analysis;
+  (2) replay `--effort low` against today on the dated offers, same listing
+  (`noterms-replay.mjs` as the model); (3) ship it in the router for Haiku
+  only if no honest "yes" is lost and the time drops.
 - [ ] **6.6** (2026-11-19, the owner) Paid CV coaching: a separate product,
   paid apart (not credits), on a stronger model (Sonnet or Opus 5.5): a guided
   session on the profile and a target offer, with a written plan. Price it
@@ -248,9 +254,6 @@ finished step (1.1 to 6.14) are in `HANDOVER-ARCHIVE.md`.
   2.10.0 hardened in `~/cv-front`, which never follows `main` by itself —
   copy `cv/deploy/vm/{compose.yaml,Caddyfile}` there when they change.)
 
-- **6.5d (2026-12-02)**: one Haiku call of 5k tokens under 10 s is not
-  reachable without losing honest "yes" (§8 6.5). Drop it, or name a new
-  target.
 - **6.4g**: his age key and sheet 7 of the recette (§8).
 
 In `~/.itsaresume/HANDOVER-prive.md` (private).

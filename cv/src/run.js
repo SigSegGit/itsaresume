@@ -7,6 +7,7 @@
 // Failures carry the CLI's exit code: 2 profile or sources, 3 the model's
 // answer stayed invalid, 4 the router unreachable or refusing.
 
+import { createHash } from 'node:crypto';
 import { offerContract } from './contract.js';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -14,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join, dirname, basename } from 'node:path';
 import { DEFAULT_PROFILE } from './profiles.js';
+import { findReusable, loadRuns } from './intake.js';
 import { validateProfile } from './profile.js';
 import { mergeAnswers, readAnswers } from './answers.js';
 import { readLinks } from './links.js';
@@ -144,10 +146,16 @@ export async function tailorOffer({ loaded, offer, llm, outDir, useWord = true, 
   // The offer and what the run did, so that the same offer can be answered
   // from this run later (public mode, src/intake.js), with no model call.
   writeFileSync(join(dir, 'offer.txt'), offer);
-  writeFileSync(join(dir, 'run.json'), JSON.stringify({ profile: profileId, attempts, backend, repairs, layout, ats, skipped, older, instructions }, null, 2));
+  writeFileSync(join(dir, 'run.json'), JSON.stringify({ profile: profileId, profile_sha: profileSha(loaded), attempts, backend, repairs, layout, ats, skipped, older, instructions }, null, 2));
   onStep('done', { dir });
   return { dir, name: basename(dir), analysis, listed: listed ?? null, attempts, backend, repairs, layout, ats, skipped, older, instructions, report: text };
 }
+
+/** What a run is made from besides the offer: the profile as written, and as its evidence and answers leave it. */
+const profileSha = ({ full, profile }) => createHash('sha256').update(JSON.stringify([full, profile])).digest('hex');
+
+/** The run under `out` that answers `offer` for the profile file as it is now, or null. */
+export const reusableRun = ({ offer, out, profilePath }) => findReusable(offer, loadRuns(out), profileSha(loadProfile(profilePath)));
 
 /** A finished run read back from its directory, to answer the same offer again. */
 export function readRun(dir) {
@@ -218,7 +226,7 @@ async function writeCv({ profile, analysis, dir, useWord, startLayout, onStep, s
     try {
       return { model, layout, ats: atsCheck(model, pdfText(pdf)) };
     } catch (error) {
-      return { model, layout, ats: null, skipped: { reason: `ATS check skipped: the PDF text could not be read (${error.message})`, failed: true } };
+      return { model, layout, ats: null, skipped: null, lost: { reason: `ATS check skipped: the PDF text could not be read (${error.message})`, failed: true } };
     }
   } finally {
     word.close();

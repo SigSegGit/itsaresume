@@ -114,7 +114,8 @@ repository: tests use a fictitious profile.
 `itsacv serve --profiles DIR` lets a job be tailored to another profile
 than yours: each `DIR/<id>.json` (same schema as yours, its sources beside
 it) is offered on the local page; the run records which one in `run.json`,
-and an answered offer is reused only for the same profile. The public page
+and an answered offer is reused only for the same text and the same
+profile, its content included: if either changed, the CV is made again. The public page
 never lists nor accepts another profile.
 
 ## Public page

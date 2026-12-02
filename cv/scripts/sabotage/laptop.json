@@ -162,7 +162,7 @@
     },
     "Profile: the run records its profile": {
       "file": "src/run.js",
-      "live": "JSON.stringify({ profile: profileId, attempts,",
+      "live": "JSON.stringify({ profile: profileId, profile_sha: profileSha(loaded), attempts,",
       "dead": "JSON.stringify({ profile: DEFAULT_PROFILE, attempts,",
       "expect": [
         "serve() tailors a job to the profile it names, from --profiles, and the run records it"
