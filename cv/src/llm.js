@@ -118,30 +118,35 @@ function missingClosers(text) {
   return open.reverse().join('');
 }
 
+/**
+ * 2026-12-03 (Haiku without thinking): '"…cités.","},"requirements":', a comma
+ * and a quote too many after a string. No valid JSON reads that way once the
+ * answer was refused; only the first is taken out.
+ */
+const STRAY_QUOTE = /",("\}\s*,\s*"[^"\\]*"\s*:)/;
+
+/** The text as it is, then with its missing closers, parsed; or undefined. */
+function parseClosed(rest) {
+  // 2026-11-24 (Haiku): a whole answer whose root never closed. Only the
+  // missing closers are added; the analysis checks judge the rest.
+  for (const candidate of [rest.slice(0, rest.lastIndexOf('}') + 1), rest + missingClosers(rest)]) {
+    try {
+      return JSON.parse(candidate);
+    } catch {
+      // the next candidate, then the caller's next reading
+    }
+  }
+  return undefined;
+}
+
 /** The JSON object in a model's answer, fenced or wrapped in prose. */
 export function extractJson(text) {
   const unfenced = text.replace(/```(?:json)?/g, '');
   const start = unfenced.indexOf('{');
-  const end = unfenced.lastIndexOf('}');
-  if (start >= 0 && end > start) {
-    try {
-      return JSON.parse(unfenced.slice(start, end + 1));
-    } catch {
-      // fall through to the closing below
-    }
-  }
-  // 2026-11-24 (Haiku): a whole answer whose root never closed. Only the
-  // missing closers are added; the analysis checks judge the rest.
   if (start >= 0) {
     const rest = unfenced.slice(start).trimEnd();
-    const closers = missingClosers(rest);
-    if (closers) {
-      try {
-        return JSON.parse(rest + closers);
-      } catch {
-        // fall through to the error below
-      }
-    }
+    const found = parseClosed(rest) ?? parseClosed(rest.replace(STRAY_QUOTE, '$1'));
+    if (found !== undefined) return found;
   }
   throw new Error(`the model's answer holds no JSON object: ${text.slice(0, 200)}`);
 }
