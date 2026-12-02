@@ -1,6 +1,6 @@
 <!-- ITSACV-STATE
 NEXT: 6.4g
-TITLE: premium base backup waits for the owner's age key (6.4g, recette 7); 6.5d measured and refused, his call (§10)
+TITLE: every open step waits for the owner or for Bionic: 6.4g (age key, recette 7), 6.5d (his call, §10), recette 1-3
 WRITTEN-AT: 2026-12-02
 -->
 
@@ -156,8 +156,9 @@ finished step (1.1 to 6.14) are in `HANDOVER-ARCHIVE.md`.
 - [ ] **5.x** (the owner, 2026-10-04) **Matchmaking, N offers × M
   profiles.** Done: 5.1 (`src/matrix.js`, `itsacv matrix`), 5.2a-c
   (`itsacv rank`, `POST /api/rank`, the page's "Classer"; the best-scored
-  offer was in the top 3 by coverage in 21 of 21 batches). Left: redo the
-  5.2c measure once 15 distinct real offers are run
+  offer was in the top 3 by coverage in 21 of 21 batches of 7 offers;
+  2026-12-02, 10 offers: 91 % of 252 batches, so the filter can drop the
+  best one). Left: redo the 5.2c measure once 15 distinct real offers are run
   (`~/.itsaresume/migrations/rank-agree.mjs`, no model call); M profiles
   waits on 4.x.
 - [ ] **6.5** (2026-11-19, the owner) **Haiku-first, code-first**: a CV in
@@ -191,9 +192,10 @@ finished step (1.1 to 6.14) are in `HANDOVER-ARCHIVE.md`.
   money; no paid API until he sells (2026-11-24). Done: 6.1 (server
   `--service`), 6.2 (the add-on, `addon/`), the add-on packed by CI
   (`tools/pack-addon.mjs`, artifact `itsaresume-addon`, README "Browser
-  add-on"). Left, **6.3**: screenshots in the README, then the Chrome Web
-  Store if the owner wants it (his account, his decision); sheet 1 of the
-  recette.
+  add-on"), 6.3's README screenshots (2026-12-02: the real add-on in a
+  headless Edge, an invented offer; no CV was requested). Left, **6.3**:
+  sheet 1 of the recette, then the Chrome Web Store if the owner wants it
+  (his account, his decision).
 
 ## 9. Open on purpose
 
