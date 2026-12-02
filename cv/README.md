@@ -158,6 +158,15 @@ browser only. Each CI run on `main` attaches it zipped
 only the files it reaches). Unzip it, then Chrome → `chrome://extensions` →
 Developer mode → "Load unpacked" on the folder.
 
+The popup on an offer, once a profile is saved (the second button is the
+service mode):
+
+<img src="docs/img/addon-popup.png" width="344" alt="The add-on's popup: the offer's length, a button to copy it and open the generator, a button to get a CV from the service">
+
+The options: the generator's address, and the profile for the service mode:
+
+<img src="docs/img/addon-options.png" width="720" alt="The add-on's options page: generator address and key, service site, invitation link, profile files">
+
 ## Stack
 
 | Layer | Choice |
