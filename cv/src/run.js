@@ -226,7 +226,7 @@ async function writeCv({ profile, analysis, dir, useWord, startLayout, onStep, s
     try {
       return { model, layout, ats: atsCheck(model, pdfText(pdf)) };
     } catch (error) {
-      return { model, layout, ats: null, skipped: null, lost: { reason: `ATS check skipped: the PDF text could not be read (${error.message})`, failed: true } };
+      return { model, layout, ats: null, skipped: { reason: `ATS check skipped: the PDF text could not be read (${error.message})`, failed: true } };
     }
   } finally {
     word.close();
