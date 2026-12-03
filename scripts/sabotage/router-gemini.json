@@ -215,6 +215,14 @@
         "the_schema_option_goes_in_the_prompt_and_its_json_comes_back"
       ]
     },
+    "Claude: Haiku alone is asked for low effort": {
+      "file": "crates/itsaresume-router/src/claude_code.rs",
+      "live": "if model.contains(\"haiku\") {",
+      "dead": "if model.contains(\"-\") {",
+      "expect": [
+        "haiku_alone_is_asked_for_low_effort"
+      ]
+    },
     "Claude never thinks": {
       "file": "crates/itsaresume-router/src/claude_code.rs",
       "live": "            .env(\"MAX_THINKING_TOKENS\", \"0\")",

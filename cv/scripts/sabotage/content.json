@@ -1534,6 +1534,14 @@
         "2.26a: a second run of the same offer makes no listing call, its rows read from the cache"
       ]
     },
+    "6.5d: Centreon is a monitoring tool": {
+      "file": "data/tech.json",
+      "live": "\"fr\": \"Centreon\",\n   \"en\": \"Centreon\",",
+      "dead": "\"fr\": \"Centreon-sabotaged\",\n   \"en\": \"Centreon-sabotaged\",",
+      "expect": [
+        "a monitoring tool (\"Centreon\") is adjacent to the Geneos the profile practises, whatever the model says"
+      ]
+    },
     "OPS concept (2026-10-29): deploying applications is CI/CD": {
       "file": "data/tech.json",
       "live": "\"d\u00e9ploiement des applications\",",
