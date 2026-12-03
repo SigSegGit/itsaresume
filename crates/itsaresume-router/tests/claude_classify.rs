@@ -404,6 +404,42 @@ fn the_success_observed_in_docker_is_an_answer_on_the_subscription() {
     assert!(answer.usage.is_some_and(|usage| usage.output > 0));
 }
 
+/// 6.5e: captured 2026-12-03 in the VM's router container (Claude Code
+/// 2.1.322, `--model haiku --effort low`): thinking messages come before the
+/// answer, and the plan's limit is near (`allowed_warning`).
+const OBSERVED_DOCKER_THINKING: &str =
+    include_str!("fixtures/claude/observed-docker-thinking.verbose.json");
+
+#[test]
+fn an_answer_after_thinking_is_its_text_on_the_subscription() {
+    let answer = classify(OBSERVED_DOCKER_THINKING).expect("an answer");
+    assert!(
+        answer.text.starts_with(r#"[{"name":"Ansible""#),
+        "{}",
+        answer.text
+    );
+    assert!(answer.usage.is_some_and(|usage| usage.output == 252));
+}
+
+/// The image's CLI is the one whose output was captured in a container: a
+/// raised pin comes with its own capture.
+#[test]
+fn the_pinned_cli_is_the_one_observed_in_docker() {
+    let messages: Vec<Value> = serde_json::from_str(OBSERVED_DOCKER_THINKING).expect("array");
+    let observed = messages[0]["claude_code_version"]
+        .as_str()
+        .expect("a version");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for (file, pin) in [
+        ("Dockerfile", "ARG CLAUDE_CODE_VERSION="),
+        ("scripts/docker-smoke.sh", "PINNED="),
+    ] {
+        let text = std::fs::read_to_string(root.join(file)).expect("readable");
+        let pinned = text.lines().find_map(|line| line.strip_prefix(pin));
+        assert_eq!(pinned, Some(observed), "{file}");
+    }
+}
+
 /// The owner's ask (2026-11-17): the overage refusal names when the plan's
 /// limit resets (claude's `resetsAt`, unix seconds, a number or a numeric
 /// string), so the latch can lift by itself then.

@@ -21,7 +21,7 @@
 set -euo pipefail
 
 IMAGE=${1:-}
-PINNED=2.1.162
+PINNED=2.1.322
 NAME=itsaresume-smoke-$$
 PORT=18787
 
