@@ -416,7 +416,7 @@ impl ClaudeCodeBackend {
             arguments.push(model.clone());
             // 6.5d (2026-12-03): Haiku 5.5 on CLI 2.1.322 thinks in spite of
             // MAX_THINKING_TOKENS=0; on 11 real offers low effort halved its
-            // time. CLI 2.1.162 (the image) accepts the flag.
+            // time.
             if model.contains("haiku") {
                 arguments.extend(["--effort".into(), "low".into()]);
             }

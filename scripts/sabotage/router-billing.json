@@ -8,6 +8,8 @@
     "--no-fail-fast"
   ],
   "files": [
+    "Dockerfile",
+    "scripts/docker-smoke.sh",
     "crates/itsaresume-router/src/backend.rs",
     "crates/itsaresume-router/src/bin/itsaresume-fake-claude.rs",
     "crates/itsaresume-router/src/child.rs",
@@ -39,6 +41,14 @@
     "crates/itsaresume-router/tests/system_file_collision.rs"
   ],
   "defences": {
+    "Image: the pinned CLI is the one observed": {
+      "file": "Dockerfile",
+      "live": "ARG CLAUDE_CODE_VERSION=2.1.322",
+      "dead": "ARG CLAUDE_CODE_VERSION=latest",
+      "expect": [
+        "the_pinned_cli_is_the_one_observed_in_docker"
+      ]
+    },
     "Groq (2.37): a rate limit is waited out, then asked again": {
       "file": "crates/itsaresume-router/src/lm_studio.rs",
       "live": "&& self.wait_rate_limit",

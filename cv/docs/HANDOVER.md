@@ -1,6 +1,6 @@
 <!-- ITSACV-STATE
-NEXT: 6.5e
-TITLE: the VM runs Haiku 4.5 (old pinned CLI): raise the pin to the laptop's CLI, measured first
+NEXT: 6.5f
+TITLE: Haiku answers in about 15 s on the laptop and the VM; shorten the answer itself, or close the step
 WRITTEN-AT: 2026-12-03
 -->
 
@@ -177,15 +177,15 @@ finished step (1.1 to 6.14) are in `HANDOVER-ARCHIVE.md`.
   Refused earlier, each losing honest "yes" rows or adding noise:
   a code-only listing, a slim catalogue, `noterms`, `offerterms`,
   `nobullets` (`ITSACV_PROMPT`, `src/prompt.js`).
-  **Left, (e)**: the VM's image pins CLI 2.1.162, whose `haiku` is Haiku 4.5
-  (seen 2026-12-03: it does not think, the flag changes nothing there), so
-  the public instance does not run the model measured above. Raise
-  `CLAUDE_CODE_VERSION` (`Dockerfile`) and `PINNED`
-  (`scripts/docker-smoke.sh`) to the laptop's version (2.1.322, measured);
-  first check in a container that the output still parses, that
-  `apiKeySource` is `none`, and that a Sonnet call does not think more than
-  today (it has no `--effort`). Then one real offer on the VM, time and
-  score against the laptop's.
+  (e) 2026-12-03: the image's CLI goes from 2.1.162 (`haiku` = 4.5, `sonnet`
+  = 4.6) to 2.1.322 (both 5.5), captured in the VM's container first
+  (`observed-docker-thinking`; Sonnet does not think). Same 11 offers, Haiku
+  4.5: 21 s an offer, one retry, 2 of the 163 "yes" lost and about ten
+  given that no other run gives. The pin only moves with a new capture
+  (`the_pinned_cli_is_the_one_observed_in_docker`).
+  **Left, (f)**: under 10 s an offer is not reached (14-16 s). The output is
+  now the answer itself: look at its fields before the prompt, or close the
+  step if 15 s is enough (the owner).
 - [ ] **6.6** (2026-11-19, the owner) Paid CV coaching: a separate product,
   paid apart (not credits), on a stronger model (Sonnet or Opus 5.5): a guided
   session on the profile and a target offer, with a written plan. Price it
