@@ -1,6 +1,6 @@
 <!-- ITSACV-STATE
 NEXT: 6.5f
-TITLE: Haiku answers in about 15 s on the laptop and the VM; shorten the answer itself, or close the step
+TITLE: an analysis takes about 15 s on the laptop (Haiku) and the VM (Sonnet); the owner says if that closes 6.5
 WRITTEN-AT: 2026-12-03
 -->
 
@@ -183,9 +183,13 @@ finished step (1.1 to 6.14) are in `HANDOVER-ARCHIVE.md`.
   4.5: 21 s an offer, one retry, 2 of the 163 "yes" lost and about ten
   given that no other run gives. The pin only moves with a new capture
   (`the_pinned_cli_is_the_one_observed_in_docker`).
-  **Left, (f)**: under 10 s an offer is not reached (14-16 s). The output is
-  now the answer itself: look at its fields before the prompt, or close the
-  step if 15 s is enough (the owner).
+  Deployed and checked on the VM the same day. Its `router.toml` has **no
+  `claude-haiku` backend**: visitors get Sonnet, now 5.5: three real offers
+  through the VM's router in 11-19 s, no stable "yes" lost. Haiku there would
+  save quota, not time.
+  **Left, (f)**, the owner's answer (§10): is about 15 s enough? Yes: tick
+  6.5. No: the output is now the answer itself (1.6-3.3k tokens), so drop or
+  shorten its fields, measured with `effort-replay.mjs`.
 - [ ] **6.6** (2026-11-19, the owner) Paid CV coaching: a separate product,
   paid apart (not credits), on a stronger model (Sonnet or Opus 5.5): a guided
   session on the profile and a target offer, with a written plan. Price it
@@ -254,5 +258,7 @@ finished step (1.1 to 6.14) are in `HANDOVER-ARCHIVE.md`.
   copy `cv/deploy/vm/{compose.yaml,Caddyfile}` there when they change.)
 
 - **6.4g**: his age key and sheet 7 of the recette (§8).
+- **6.5f**: is an analysis in about 15 s (10 s was the aim) enough to close
+  the step? Recommended: yes.
 
 In `~/.itsaresume/HANDOVER-prive.md` (private).
