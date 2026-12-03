@@ -577,6 +577,34 @@
    "kind": "Tool"
   },
   {
+   "id": "tech:centreon",
+   "fr": "Centreon",
+   "en": "Centreon",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:observability"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:geneos",
+   "fr": "Geneos",
+   "en": "Geneos",
+   "alt": {
+    "fr": [],
+    "en": [
+     "ITRS Geneos"
+    ]
+   },
+   "broader": [
+    "tech:observability"
+   ],
+   "kind": "Tool"
+  },
+  {
    "id": "tech:elk",
    "fr": "ELK",
    "en": "ELK",

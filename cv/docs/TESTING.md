@@ -249,6 +249,7 @@ property it proves.
 | a depth word the skill may lack ("Oracle tuning") stays adjacent | Coverage (2.28b): a word the skill may lack holds at adjacent |
 | a requirement naming a concept the profile lacks beside one it holds ("SQL / NoSQL") is adjacent | Coverage (2.28b): every concept named must be held |
 | a tool of the same family as a held one ("Puppet" beside Terraform) is adjacent, to verify | Coverage (2.28b): a sibling is to verify |
+| a monitoring tool ("Centreon") is adjacent to the Geneos the profile practises, whatever the model says | 6.5d: Centreon is a monitoring tool |
 | a sibling held at lab level brings nothing near ("OpenShift" beside a lab Docker) | Coverage (2.28b): a lab sibling brings nothing near |
 | a short term ("AI" on an alerting skill) does not place the skill on a concept | Lexicon (2.28b): a short term places nothing; Vocabulary (2.28b): a two-character term says nothing |
 | a long term ("intelligence artificielle" on an alerting skill) brings it near, never meets it | Coverage (2.28b): a term brings near, only a name or an alias meets; Lexicon (2.28b): without terms, only names and aliases place |
@@ -802,6 +803,7 @@ property it proves.
 | the prompt carries the offer, every profile id, and the JSON contract | — |
 | the JSON is found in fences or prose, and its absence is an error | — |
 | an answer whose last brackets never close is closed, and only that | JSON: the missing closers are added at the end; JSON: a string's escaped quote stays in the string |
+| a stray comma and quote before a closing brace is taken out, and only that | JSON: a stray comma and quote before a brace is taken out; JSON: the answer is read as it is before any repair |
 | an invalid answer is sent back once with its errors, and a valid retry is accepted | Pipeline: the retry says what was wrong; Pipeline: one retry |
 | an answer that only needs safe repairs is accepted at once, the repairs reported | Normalise: a bullet id as experience id is relocated |
 | an answer whose keys sit inside an unclosed "fit" is put back in shape, the repair reported | JSON: the missing closers are added at the end; Fit: the answer's keys go back to the top; Fit: a key the top has is never overwritten; Fit: the lifting is said in the repairs |
@@ -1343,6 +1345,6 @@ property it proves.
 | 2.40: a yes is never lowered by the count (an umbrella skill no bullet cites counts 0) | — |
 | 2.40: a requirement stating no number of years is left to the other rules | — |
 
-**894 tests, 716 of them covered by at least one sabotage defence.**
+**896 tests, 718 of them covered by at least one sabotage defence.**
 
 Defences naming a test that does not exist: "Anglais professionnel" is met by the profile's "Anglais — bilingue", and counts, "Compétences obligatoires : Ansible, DevOps.": DevOps is must, "Conteneurisation" marked no by the model comes out yes through Docker, "Cycle de delivery" marked no by the model comes out yes through Jenkins, "Expérience SQL" marked no is met through the profile's expert PostgreSQL, "Idéalement, une première expérience GCP.": GCP is nice, "Il y a plus de 10 serveurs Linux à administrer.": Linux is left to the model, "It would be a big plus to know Sigstore.": Sigstore is nice, "Kafka serait un plus. | Compétences requises : Kafka, Linux.": Kafka is must, "Kubernetes is not required for this role.": Kubernetes is left to the model, "La connaissance d'Ansible n'est pas obligatoire mais sera appréciée.": Ansible is nice, "Maîtrise du SQL" marked no is met through the profile's expert PostgreSQL, "Nice to have: | - Kafka | - Terraform | ": Terraform is nice, "Profil souhaité : | - PostgreSQL | ": PostgreSQL is left to the model, "Scrum Master" asks for no degree, "Un plus grand nombre de clusters PostgreSQL.": PostgreSQL is left to the model, "Une certification AWS est un atout.": AWS is left to the model, "Une connaissance de Kafka, Terraform et Ansible serait appréciée.": Kafka is nice, a Bac+5 in the education meets "Diplôme ingénieur ou Master informatique", a Bac+5 in the education meets "école d'ingénieurs ou équivalent", stem: automation and automated are one word, stem: process and processes are one word, stem: product and production are two words

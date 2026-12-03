@@ -105,6 +105,7 @@ cannot be stated in one sentence does not belong here — or in the code.
 | `concurrent_requests_each_get_their_own_system_prompt` | `tests/claude_process.rs` | Two overlapping requests in one working directory each get their own file and system prompt | Claude process: one system prompt file per request |
 | `the_system_prompt_file_is_readable_by_its_owner_only` | `tests/claude_process.rs` | Unix only: the file is 0600 | System prompt file: owner only |
 | `the_child_never_thinks` | `tests/claude_process.rs` | 8.52: `MAX_THINKING_TOKENS=0` reaches the child whatever the caller set | Claude never thinks |
+| `haiku_alone_is_asked_for_low_effort` | `tests/claude_process.rs` | 6.5d: `--effort low` for a Haiku model (it thinks in spite of `MAX_THINKING_TOKENS=0`), for no other | Claude: Haiku alone is asked for low effort |
 | `metered_credentials_never_reach_the_child` | `tests/claude_process.rs` | None of `METERED_ENV` reaches the child (checked by the child itself); `CLAUDE_CODE_OAUTH_TOKEN` and `PATH` do | Claude process: metered env removed |
 | `other_providers_keys_never_reach_the_claude_child` | `tests/claude_process.rs` | The OpenAI, Groq, Gemini and Google keys of the router's other backends never reach the claude child | Claude process: other providers' keys scrubbed |
 | `the_metered_list_names_the_known_metered_switches` | `tests/claude_process.rs` | `METERED_ENV` names the API-key, auth-token, Bedrock and Vertex switches and not the subscription token | CLAUDE_CONFIG_DIR is scrubbed |

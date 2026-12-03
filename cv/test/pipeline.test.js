@@ -65,6 +65,18 @@ test('an answer whose last brackets never close is closed, and only that', () =>
   assert.throws(() => extractJson('{"a": 1,'), /JSON/, 'a dangling comma is not repaired');
 });
 
+// 2026-12-03, Haiku without thinking (6.5d): 3 real offers of 11, both
+// attempts, ended "fit" with '…outils cités.","},"requirements":': one comma
+// and one quote too many after a string. Only that slip is taken out.
+test('a stray comma and quote before a closing brace is taken out, and only that', () => {
+  assert.deepEqual(extractJson('{"fit":{"rationale":"Bon profil.","},"requirements":[{"name":"SQL"}]}'), { fit: { rationale: 'Bon profil.' }, requirements: [{ name: 'SQL' }] });
+  assert.deepEqual(extractJson('{"fit":{"rationale":"ok","},"requirements":["SQL"]'), { fit: { rationale: 'ok' }, requirements: ['SQL'] }, 'the slip and an unclosed root');
+  assert.deepEqual(extractJson('{"a":{"b":","},"c":1}'), { a: { b: ',' }, c: 1 }, 'a valid answer is never touched');
+  assert.deepEqual(extractJson('{"a":{"b":","},"c":[1]'), { a: { b: ',' }, c: [1] }, 'nor the string "," of an unclosed one');
+  assert.throws(() => extractJson('{"a":{"b":"x","y},"c":1}'), /JSON/, 'a key without a value is not repaired');
+  assert.throws(() => extractJson('{"a":{"b":"x","},"c":{"d":"y","},"e":1}'), /JSON/, 'two slips: the answer is asked again');
+});
+
 test('an invalid answer is sent back once with its errors, and a valid retry is accepted', async () => {
   const prompts = [];
   const bad = { ...valid(), summary: ['Kafka expert.'] };
