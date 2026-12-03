@@ -1,7 +1,7 @@
 <!-- ITSACV-STATE
-NEXT: 6.5d
-TITLE: shorten Haiku's answer time: half its output is hidden thinking that MAX_THINKING_TOKENS=0 no longer stops
-WRITTEN-AT: 2026-12-02
+NEXT: 6.5e
+TITLE: the VM runs Haiku 4.5 (old pinned CLI): raise the pin to the laptop's CLI, measured first
+WRITTEN-AT: 2026-12-03
 -->
 
 # Handover — the CV generator (`cv/`)
@@ -163,30 +163,29 @@ finished step (1.1 to 6.14) are in `HANDOVER-ARCHIVE.md`.
   seconds, most of it decided by code. Done: (a) the `claude-haiku`
   backend, Haiku the default while its use is light; (b) Haiku against
   Sonnet on the 10 real offers: 95.2 % requirement agreement, the same
-  qualification on all. Refused, each losing honest "yes" rows or adding
-  noise: a code-only listing (3.5x noise), a slim catalogue, `noterms`,
-  `offerterms` (`ITSACV_PROMPT`, `src/prompt.js`). Left: (d) one Haiku
-  call of at most 5k tokens, under 10 s. The analysis prompt is 6.0-6.6k
-  tokens (compact 5.3-5.9k) and the skills' terms stay whole, so the cut
-  comes from the experiences (1.4k) or the facts (0.36k). Gate: replay the
-  dated real offers, Haiku both ways, same listing
-  (`~/.itsaresume/migrations/noterms-replay.mjs` as the model): no honest
-  "yes" lost. **Measured 2026-12-02, refused**: system and skills alone are
-  ~4.2k tokens, so 5k leaves no room for the bullets; `ITSACV_PROMPT=…,nobullets`
-  (opt-in, off: headers only, `defaultBullets` picks the bullets) is ~5.5k
-  tokens, 12-38 s, and lost 4 honest "yes" on 11 real offers (gained 2;
-  the same arm replayed loses 0 on 7): the bullets' texts ground them.
-  Neither 5k nor 10 s is reachable without losing rows. **The owner, 2026-12-02: aim at the
-  duration**, no honest "yes" lost. Seen that day (CLI 2.1.322, Haiku 5.5,
-  one small classification): 458 of 912 output tokens are thinking although
-  the router sets `MAX_THINKING_TOKENS=0` (8.52); `--effort low` 358 of 832,
-  `CLAUDE_CODE_DISABLE_THINKING=1` 410 of 927, `alwaysThinkingEnabled:false`
-  448 of 923: one call each, none turns it off. On real CVs: 5.2-7.3k output
-  tokens for an analysis of about 3.2k characters. Next: (1) read
-  `usage.output_tokens_details.thinking_tokens` of one real analysis;
-  (2) replay `--effort low` against today on the dated offers, same listing
-  (`noterms-replay.mjs` as the model); (3) ship it in the router for Haiku
-  only if no honest "yes" is lost and the time drops.
+  qualification on all; (d) 2026-12-03, the duration (no prompt of 5k
+  tokens keeps the honest rows): Haiku 5.5 thought for 50-75 % of its output
+  in spite of `MAX_THINKING_TOKENS=0`, so the router passes `--effort low`
+  to a Haiku model. 11 real offers, same listing, two runs each: 28-35 s
+  an offer before, 14-16 s after, no refused answer, the same
+  qualifications. Of the 163 "yes" both old runs gave, one run lost none,
+  the other one row ("formation et conseil aux équipes", which the
+  November run had adjacent too); the old setting loses 5 between its own
+  two runs. `medium` gains no time. Two slips of the unthinking answers are
+  closed by code: the stray `,"` (`extractJson`) and Centreon beside Geneos
+  (`data/tech.json`). Replay: `~/.itsaresume/migrations/effort-replay.mjs`.
+  Refused earlier, each losing honest "yes" rows or adding noise:
+  a code-only listing, a slim catalogue, `noterms`, `offerterms`,
+  `nobullets` (`ITSACV_PROMPT`, `src/prompt.js`).
+  **Left, (e)**: the VM's image pins CLI 2.1.162, whose `haiku` is Haiku 4.5
+  (seen 2026-12-03: it does not think, the flag changes nothing there), so
+  the public instance does not run the model measured above. Raise
+  `CLAUDE_CODE_VERSION` (`Dockerfile`) and `PINNED`
+  (`scripts/docker-smoke.sh`) to the laptop's version (2.1.322, measured);
+  first check in a container that the output still parses, that
+  `apiKeySource` is `none`, and that a Sonnet call does not think more than
+  today (it has no `--effort`). Then one real offer on the VM, time and
+  score against the laptop's.
 - [ ] **6.6** (2026-11-19, the owner) Paid CV coaching: a separate product,
   paid apart (not credits), on a stronger model (Sonnet or Opus 5.5): a guided
   session on the profile and a target offer, with a written plan. Price it
