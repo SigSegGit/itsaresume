@@ -67,6 +67,14 @@ services:
     # The image's user (node) needs no capability; none can be gained back.
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+    # The owner, 2026-12-07: the VM's ITSaNAS, home automation and SSH come
+    # first. One core at most, a quarter of a default container's weight,
+    # killed first when memory runs out.
+    cpus: "1.0"
+    cpu_shares: 256
+    mem_limit: 1g
+    oom_score_adj: 500
+    pids_limit: 512
     restart: unless-stopped
 
   generator:
@@ -91,6 +99,12 @@ services:
     # The image's user (node) needs no capability; none can be gained back.
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+    # Capped like the router (2026-12-07); LibreOffice needs the 2 GB.
+    cpus: "1.0"
+    cpu_shares: 256
+    mem_limit: 2g
+    oom_score_adj: 500
+    pids_limit: 512
     restart: unless-stopped
 
   # 6.4e: the paid demo (simulated payment), behind Caddy at /premium/. Its
@@ -121,4 +135,10 @@ services:
     # The image's user (node) needs no capability; none can be gained back.
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+    # Capped like the router (2026-12-07).
+    cpus: "1.0"
+    cpu_shares: 256
+    mem_limit: 512m
+    oom_score_adj: 500
+    pids_limit: 512
     restart: unless-stopped
