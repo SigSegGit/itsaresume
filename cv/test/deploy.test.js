@@ -28,6 +28,25 @@ test('the VM router is health-checked on the port it listens on', () => {
   assert.equal(health, listen, 'the healthcheck asks the listen port');
 });
 
+// The owner, 2026-12-07: the VM also runs his ITSaNAS instances, his home
+// automation and cameras, and his SSH; until itsaresume earns money it
+// yields to them. Each of its services is capped (CPU, memory, processes),
+// weighs a quarter of a default container, and is killed first on OOM.
+test('every itsaresume service on the VM is capped and yields to the rest', () => {
+  const services = ['router', 'generator', 'premium'];
+  for (const [index, name] of services.entries()) {
+    const start = compose.indexOf(`  ${name}:`);
+    const end = index + 1 < services.length ? compose.indexOf(`  ${services[index + 1]}:`) : compose.length;
+    const block = compose.slice(start, end);
+    const value = (key) => Number(block.match(new RegExp(`^    ${key}: "?([\d.]+)`, 'm'))?.[1]);
+    assert.ok(value('cpus') > 0 && value('cpus') <= 1, `${name}: at most one of the two cores`);
+    assert.ok(value('cpu_shares') > 0 && value('cpu_shares') < 1024, `${name}: below a default container's weight`);
+    assert.match(block, /^    mem_limit: \d+[mg]$/m, `${name}: a memory cap`);
+    assert.ok(value('oom_score_adj') > 0, `${name}: killed before the rest`);
+    assert.ok(value('pids_limit') > 0, `${name}: a process cap`);
+  }
+});
+
 // 2.31b: a comparison is one job per model: a queue of three refused it always.
 test('the VM queue holds a whole comparison', () => {
   // 2.49 (seen 2026-11-18): five models answered, the queue held four, the
