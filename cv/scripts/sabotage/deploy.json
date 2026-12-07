@@ -13,6 +13,22 @@
     "deploy/vm/Caddyfile"
   ],
   "defences": {
+    "Deploy: itsaresume yields the VM's CPU to the rest": {
+      "file": "deploy/vm-generator/compose.yaml",
+      "live": "    cpu_shares: 256\n    mem_limit: 2g",
+      "dead": "    cpu_shares: 4096\n    mem_limit: 2g",
+      "expect": [
+        "every itsaresume service on the VM is capped and yields to the rest"
+      ]
+    },
+    "Deploy: the premium service has a memory cap": {
+      "file": "deploy/vm-generator/compose.yaml",
+      "live": "    mem_limit: 512m\n",
+      "dead": "",
+      "expect": [
+        "every itsaresume service on the VM is capped and yields to the rest"
+      ]
+    },
     "Deploy: the notice's controller reaches serve as one argument": {
       "file": "deploy/vm-generator/compose.yaml",
       "live": "$${CV_CONTROLLER:+--controller \\\"$$CV_CONTROLLER\\\"}",

@@ -38,7 +38,7 @@ test('every itsaresume service on the VM is capped and yields to the rest', () =
     const start = compose.indexOf(`  ${name}:`);
     const end = index + 1 < services.length ? compose.indexOf(`  ${services[index + 1]}:`) : compose.length;
     const block = compose.slice(start, end);
-    const value = (key) => Number(block.match(new RegExp(`^    ${key}: "?([\d.]+)`, 'm'))?.[1]);
+    const value = (key) => Number(block.match(new RegExp(`^    ${key}: "?([\\d.]+)`, 'm'))?.[1]);
     assert.ok(value('cpus') > 0 && value('cpus') <= 1, `${name}: at most one of the two cores`);
     assert.ok(value('cpu_shares') > 0 && value('cpu_shares') < 1024, `${name}: below a default container's weight`);
     assert.match(block, /^    mem_limit: \d+[mg]$/m, `${name}: a memory cap`);
