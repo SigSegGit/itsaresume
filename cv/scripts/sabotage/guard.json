@@ -1327,8 +1327,8 @@
     },
     "Quality: collaboration words": {
       "file": "src/text.js",
-      "live": "  .concat(['travailler avec', 'travail avec', 'en lien avec', 'work with', 'working with', 'inter \u00e9quipe']);",
-      "dead": "  ;",
+      "live": "  .concat(['travailler avec', 'travail avec', 'en lien avec', 'work with', 'working with', 'inter \u00e9quipe'])",
+      "dead": "  ",
       "expect": [
         "collaboration and soft skills are met qualities: never a gap, never adjacent, never scored"
       ]
@@ -1823,6 +1823,22 @@
       "dead": "      repairs = [...merged.repairs, ...normalised.repairs];",
       "expect": [
         "an answer whose keys sit inside an unclosed \"fit\" is put back in shape, the repair reported"
+      ]
+    },
+    "Quality: a technical activity is never a quality": {
+      "file": "src/kinds.js",
+      "live": "return namesQuality(name) && !namesOperation(name) && !/\\p{N}|\\p{Ll}\\p{Lu}/u.test(name) && !namesTechnology(name) && unbacked(requirement, profile);",
+      "dead": "return namesQuality(name) && !/\\p{N}|\\p{Ll}\\p{Lu}/u.test(name) && !namesTechnology(name) && unbacked(requirement, profile);",
+      "expect": [
+        "a technical activity named with a quality word is scored; critical thinking is a quality"
+      ]
+    },
+    "Quality: critical thinking is a quality": {
+      "file": "src/text.js",
+      "live": "  .concat(['esprit critique', 'sens critique', 'critical think']);",
+      "dead": "  .concat([]);",
+      "expect": [
+        "a technical activity named with a quality word is scored; critical thinking is a quality"
       ]
     }
   }

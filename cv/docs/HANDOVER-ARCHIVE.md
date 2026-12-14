@@ -1294,6 +1294,16 @@ so "HANDOVER 3.1" in a test or a comment is found here.
   (`checkout.session.expired`) drops its pending order; a delayed method
   (`checkout.session.async_payment_succeeded`) credits as a card. The
   owner subscribes the endpoint to those four events. 3 tests, 5 defences.
+- [x] **6.15** (seen on an SRE offer, 2026-12-14) Three readings
+  fixed. "Détection proactive des incidents" held a quality word
+  ("proactiv") and was set apart, unscored: a name holding a technical
+  activity (`OPERATIONS` in `src/text.js`: détect, incident, monitor,
+  supervis, alert, observab) is never a quality (`isQuality`,
+  `src/kinds.js`). "Esprit critique", "sens critique", "critical thinking"
+  are qualities (they counted as unmet must-haves). A layout failure names
+  its engine (`name` on Word's and LibreOffice's engine, `src/run.js`):
+  on Linux the report said "Word failed" when LibreOffice's PDF reader
+  (PyMuPDF) was missing. 2 tests, 3 defences (one existing anchor moved).
 - [x] **2.63** (seen on the RTE CV, 2026-11-23) The made_by footer took
   Times New Roman (no font on its run, the styles' default): it now takes
   the body's font (Calibri), in both templates. 1 test, 1 defence. The

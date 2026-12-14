@@ -1112,6 +1112,7 @@ property it proves.
 |---|---|
 | a personal quality is not scored nor a must-have of the qualification; the report lists it apart, for the interview | Score: a quality is not scored; Report: qualities have their own section; Report: a quality is not in the scored table; Quality: a requirement named with a quality word is set apart; Quality: a run of quality words names a quality |
 | collaboration and soft skills are met qualities: never a gap, never adjacent, never scored | Quality: a quality is met; Quality: collaboration words |
+| a technical activity named with a quality word is scored; critical thinking is a quality | Quality: a technical activity is never a quality; Quality: critical thinking is a quality |
 | a quality stored at "no" by an older run is still not a gap | Score: a quality is not a must-have of the qualification; Report: a quality is not a gap |
 | a requirement naming a product, a profile skill or a never-claimed item is not a quality, whatever the model says | Quality: the model's label is not trusted |
 | examples the offer lists in parentheses are one requirement, met by its best example | Examples: an enumeration's rows are united; Examples: the merged row is met as its best example |
@@ -1329,6 +1330,7 @@ property it proves.
 | a Word request left unanswered fails after its timeout, and the helper is stopped with all it started | Word: a request has its own timeout; Word: a helper that times out is killed with all it started |
 | once the helper has exited, every request fails at once, saying so | Word: a stopped helper refuses at once |
 | Word failing while fitting the page still gives the CV, unfitted, and says why | Run: the report says what was not done; Web: the view carries what was skipped; Run: Word failing leaves the CV, unfitted |
+| the layout engine that failed is the one the report names | Run: the layout engine that failed is named |
 | a run keeps the offer instructions in its result, its job view and the run read back | Instructions: the job view flags them without their text; Instructions: a run finds them in the offer; Instructions: the run's result carries them; Instructions: a run read back has them |
 | Word failing half-way through the PDF export leaves no PDF behind | Run: Word failing leaves the CV, unfitted; Run: a half-written PDF is removed |
 | without Word, or with the layout turned off, the report says which | Run: the report says what was not done |
@@ -1346,6 +1348,6 @@ property it proves.
 | 2.40: a yes is never lowered by the count (an umbrella skill no bullet cites counts 0) | — |
 | 2.40: a requirement stating no number of years is left to the other rules | — |
 
-**897 tests, 719 of them covered by at least one sabotage defence.**
+**899 tests, 721 of them covered by at least one sabotage defence.**
 
 Defences naming a test that does not exist: "Anglais professionnel" is met by the profile's "Anglais — bilingue", and counts, "Compétences obligatoires : Ansible, DevOps.": DevOps is must, "Conteneurisation" marked no by the model comes out yes through Docker, "Cycle de delivery" marked no by the model comes out yes through Jenkins, "Expérience SQL" marked no is met through the profile's expert PostgreSQL, "Idéalement, une première expérience GCP.": GCP is nice, "Il y a plus de 10 serveurs Linux à administrer.": Linux is left to the model, "It would be a big plus to know Sigstore.": Sigstore is nice, "Kafka serait un plus. | Compétences requises : Kafka, Linux.": Kafka is must, "Kubernetes is not required for this role.": Kubernetes is left to the model, "La connaissance d'Ansible n'est pas obligatoire mais sera appréciée.": Ansible is nice, "Maîtrise du SQL" marked no is met through the profile's expert PostgreSQL, "Nice to have: | - Kafka | - Terraform | ": Terraform is nice, "Profil souhaité : | - PostgreSQL | ": PostgreSQL is left to the model, "Scrum Master" asks for no degree, "Un plus grand nombre de clusters PostgreSQL.": PostgreSQL is left to the model, "Une certification AWS est un atout.": AWS is left to the model, "Une connaissance de Kafka, Terraform et Ansible serait appréciée.": Kafka is nice, a Bac+5 in the education meets "Diplôme ingénieur ou Master informatique", a Bac+5 in the education meets "école d'ingénieurs ou équivalent", stem: automation and automated are one word, stem: process and processes are one word, stem: product and production are two words

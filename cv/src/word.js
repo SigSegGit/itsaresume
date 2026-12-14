@@ -84,6 +84,7 @@ export async function startWord({ command, args = [], timeoutMs = WORD_TIMEOUT_M
     });
 
   return {
+    name: 'Word',
     pid: child.pid,
     /** Length in pages (full pages + fill of the last), optionally a PDF too. */
     async measure(docx, pdf) {

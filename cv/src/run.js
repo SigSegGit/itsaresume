@@ -219,7 +219,7 @@ async function writeCv({ profile, analysis, dir, useWord, startLayout, onStep, s
     } catch (error) {
       // Word hung, died or refused: the run keeps its CV, unfitted, and says why.
       rmSync(pdf, { force: true });
-      return unfitted(`Word failed (${error.message}); cv.docx is not fitted to the page`, true);
+      return unfitted(`${word.name ?? 'Word'} failed (${error.message}); cv.docx is not fitted to the page`, true);
     }
     onStep('ats');
     const layout = { pages: final.pages, layouts };

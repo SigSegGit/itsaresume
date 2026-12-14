@@ -61,6 +61,7 @@ export async function startLibre({ soffice, reader, timeoutMs = LIBRE_TIMEOUT_MS
   const work = mkdtempSync(join(tmpdir(), 'itsacv-libre-'));
   const profile = `-env:UserInstallation=file:///${join(work, 'profile').replace(/\\/g, '/').replace(/^\//, '')}`;
   return {
+    name: 'LibreOffice',
     async measure(docx, pdf) {
       const out = mkdtempSync(join(work, 'out-'));
       try {

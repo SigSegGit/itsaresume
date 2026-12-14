@@ -7,7 +7,7 @@
 import { isNever } from './score.js';
 import { LANGUAGES, skillNames } from './profile.js';
 import { defaultIndex, lookup, members } from './lexicon.js';
-import { alternatives, canonical, enumerations, GENERIC, mentions, namesCondition, namesQuality, stem, STOP, wordsOf } from './text.js';
+import { alternatives, canonical, enumerations, GENERIC, mentions, namesCondition, namesOperation, namesQuality, stem, STOP, wordsOf } from './text.js';
 
 /** Lower is stricter: of two rows for one requirement, the stricter match is kept. */
 export const STRICTNESS = { no: 0, adjacent: 1, yes: 2 };
@@ -69,7 +69,7 @@ export function grounded(name, matched) {
  */
 export function isQuality(requirement, profile) {
   const name = canonical(requirement.name);
-  return namesQuality(name) && !/\p{N}|\p{Ll}\p{Lu}/u.test(name) && !namesTechnology(name) && unbacked(requirement, profile);
+  return namesQuality(name) && !namesOperation(name) && !/\p{N}|\p{Ll}\p{Lu}/u.test(name) && !namesTechnology(name) && unbacked(requirement, profile);
 }
 
 /**

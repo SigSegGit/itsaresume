@@ -111,7 +111,7 @@ Traps met, each cost time once:
 Tick a step only when it is merged on `main` (or, for a manual sheet, when
 the owner says it passed). Only open steps are here, NEXT first; each says
 what is done, what is left and how to check it. Their history and every
-finished step (1.1 to 6.14) are in `HANDOVER-ARCHIVE.md`.
+finished step (1.1 to 6.15) are in `HANDOVER-ARCHIVE.md`.
 
 - [ ] **6.4g** (2026-11-19, the owner) **An off-machine copy of the
   premium base, restored once.** Done and deployed: `premium/journal.js`

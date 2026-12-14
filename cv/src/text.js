@@ -47,7 +47,21 @@ export const QUALITIES = `communica rigueur rigoureu rigor rigour organis organi
   // 2.56 (the owner, 2026-11-19): service-minded, the consultant's quality.
   .concat(['sens service', 'sens client', 'orient client', 'customer focus', 'customer orient', 'customer centric', 'service mind', 'service orient'])
   // 2.27: working with a team is the collaboration, not its technology.
-  .concat(['travailler avec', 'travail avec', 'en lien avec', 'work with', 'working with', 'inter équipe']);
+  .concat(['travailler avec', 'travail avec', 'en lien avec', 'work with', 'working with', 'inter équipe'])
+  // 6.15 (an SRE offer, 2026-12-14): "challenger les pratiques" read as critical thinking.
+  .concat(['esprit critique', 'sens critique', 'critical think']);
+
+/**
+ * 6.15: technical activities. "Détection proactive des incidents" or
+ * "Proactive monitoring" hold a quality word but ask for a practice the
+ * profile can back: they are scored, never set apart as a quality.
+ */
+export const OPERATIONS = `détect detect incident monitor supervis alert observab`.split(/\s+/);
+
+/** Whether a name holds a word of the technical activities above. */
+export function namesOperation(name) {
+  return holds(name, OPERATIONS);
+}
 
 /**
  * Administrative conditions (2026-10-02: "Nationalité française", "Profil
