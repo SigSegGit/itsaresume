@@ -128,6 +128,15 @@ finished step (1.1 to 6.15) are in `HANDOVER-ARCHIVE.md`.
   `"integrity": "ok"`). Tick when it does. Later: when ITSaNAS ships
   `itsanas copies --newest`, `readCopies` in `premium/backup-watch.js`
   becomes a call to it.
+- [ ] **6.16** (seen 2026-12-14, an SRE offer run three times) **A named
+  product the profile lacks reads "no" or "adjacent" by run.** Dynatrace
+  (a must) was `no` twice, then `adjacent` through Prometheus, Grafana,
+  ELK (score 54 then 58). Decide by code, as `coverage.js` does for
+  names: a requirement naming one product (a `tech:` concept of
+  `data/tech.json`) that no profile skill names is `no`, whatever the
+  model says; or say why adjacent stands. A test in `test/coverage.test.js`
+  with a sabotage line; then rerun one offer three times and compare
+  `analysis.json` (`itsacv compare`).
 - [~] **2.1** Measure quality. Left: **2.1d**, deferred: the grounding of
   the corpus labels against the synthetic profile (2.7's `relate()`).
   Label the expected grounding in `corpus/` first, or drop the step.
