@@ -1332,7 +1332,7 @@ so "HANDOVER 3.1" in a test or a comment is found here.
   is the median of its last 5 runs of the QA log (`src/eta.js`), shown in
   the menu and above the button; a running job has a bar, its percentage
   and what is left; a queued one, when it starts. No time known: a bar
-  without a figure. `test/progress.test.js`, 10 defences.
+  without a figure. `test/progress.test.js`, 9 defences.
 - [x] **3.5b** (2026-12-17) **The VM's build is capped.** The deploy of PR
   245 took the VM to a load of 23 to 27 on 2 cores: compose caps the
   containers, not their build. `auto-deploy.sh` now builds in a

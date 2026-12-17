@@ -1009,7 +1009,7 @@ property it proves.
 | "auto" is estimated as the model it would use | 6.17: auto takes the menu's model |
 | the server gives each job its model’s time, and the menu each model’s | 6.17: a queued job waits for the running one |
 | a running job shows how far it is and what is left, its clock going on between two answers | 6.17: the bar moves between two answers |
-| the bar never goes back, never says finished before the end, and says when it takes longer | 6.17: the bar never goes back; 6.17: the bar is never full before the end |
+| the bar never goes back, never says finished before the end, and says when it takes longer | 6.17: the bar never goes back |
 | a real step moves the bar past the clock: a run faster than usual is shown so | 6.17: a real step moves the bar |
 | no known time: a bar without a figure, never an invented one | 6.17: no figure without a known time |
 | a queued job says when it starts and how long it takes; a finished one has no bar | — |

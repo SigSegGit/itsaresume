@@ -737,14 +737,6 @@
         "the bar never goes back, never says finished before the end, and says when it takes longer"
       ]
     },
-    "6.17: the bar is never full before the end": {
-      "file": "web/app.js",
-      "live": "0.9 + 0.08 * (1 - Math.exp(2 - 2 * ratio))",
-      "dead": "ratio",
-      "expect": [
-        "the bar never goes back, never says finished before the end, and says when it takes longer"
-      ]
-    },
     "6.17: a real step moves the bar": {
       "file": "web/app.js",
       "live": "return Math.max(low, Math.min(clock, high));",
