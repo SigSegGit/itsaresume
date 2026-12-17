@@ -61,7 +61,7 @@ upstream() {
 }
 deploy() { bash "$work/vm/cv/deploy/vm-generator/auto-deploy.sh" >"$work/out" 2>&1; }
 # Builds only: a prune after a deploy is counted apart (2.44).
-calls() { [ -f "$work/docker-calls" ] && grep -c "compose" "$work/docker-calls" || echo 0; }
+calls() { cat "$work/docker-calls" 2>/dev/null | grep -c "^compose"; }
 
 # 1. A new commit on origin/main: fast-forwarded, then built and started.
 fresh; deploy; rm -f "$work/docker-calls"; upstream two

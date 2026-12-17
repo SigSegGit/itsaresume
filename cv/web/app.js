@@ -21,6 +21,9 @@ async function base64Of(file) {
 // minutes); a tab out of sight asks nothing until it is back.
 const POLL_MS = 5000;
 const EXPIRY_POLL_MS = 60000;
+// 6.17: a run of seconds, seen done 5 s late, would look a third longer.
+const SHORT_POLL_MS = 1500;
+const SHORT_RUN_MS = 120000;
 const MODEL_NAMES = { auto: 'auto', claude: t('Claude seul'), local: t('IA locale seule') };
 // 6.7: the server's notes on a model (src/models.js) are French; those with a
 // time in them are read through their pattern.
@@ -118,6 +121,17 @@ function applyModels(models) {
   }
   if ((!modelChosen || !models.options[select.value]?.available) && models.default) select.value = models.default;
   setReady(models.default !== null);
+}
+
+/* 6.17: the chosen model's usual time, in the menu and above the button. */
+let typicalMs = {};
+function showTypical() {
+  for (const option of $('model').options) {
+    if (option.dataset.label && typicalMs[option.value] && !option.disabled) option.textContent = `${option.dataset.label} · ≈ ${duration(typicalMs[option.value])}`;
+  }
+  const ms = typicalMs[$('model').value];
+  $('eta-note').hidden = !ms;
+  $('eta-note').textContent = ms ? t('Durée estimée : {v0} environ par CV, l’avancement s’affiche ici.', { v0: duration(ms) }) : '';
 }
 
 /* 2026-11-30: a visitor never sees the menu; nothing can answer, one plain sentence. */
@@ -249,7 +263,7 @@ let ownTabOffered = false;
 let waitSeconds = null;
 async function refreshStatus() {
   try {
-    const { profile, profiles, router, models, layout, public: open, styles, service, invited, customer_budget: budget, can_generate: canGenerate, invite, invite_left: left, invite_quota: quota, eta_s: eta, wait_s: wake } = await api('/api/status');
+    const { profile, profiles, router, models, layout, public: open, styles, service, invited, customer_budget: budget, can_generate: canGenerate, invite, invite_left: left, invite_quota: quota, eta_s: eta, wait_s: wake, typical_ms: typical } = await api('/api/status');
     waitSeconds = Number.isFinite(eta) && eta > 0 ? eta : Number.isFinite(wake) && wake > 0 ? wake : null;
     // 4.12: the CV's template and palette, the default selected.
     if (styles) {
@@ -263,6 +277,8 @@ async function refreshStatus() {
     $('questions-link').hidden = Boolean(open);
     if (!open) showFeedback();
     applyModels(models);
+    typicalMs = typical ?? {};
+    showTypical();
     // 4.1: several profiles (the owner's --profiles): choose the one to tailor to.
     if (!open && profiles?.length > 1 && $('profile-row').hidden) {
       $('profile').replaceChildren(...profiles.map((id) => {
@@ -282,7 +298,7 @@ async function refreshStatus() {
       $('status-profile').hidden = candidate;
       if (canGenerate !== undefined) setReady(canGenerate !== false);
       // The count is the invitation's (--per-invite), never written in the page.
-      if (Number.isInteger(quota)) $('pitch-quota').textContent = t('{v0} CV offerts, environ 2 minutes chacun.', { v0: quota });
+      if (Number.isInteger(quota)) $('pitch-quota').textContent = typicalMs.auto ? t('{v0} CV offerts, environ {v1} chacun.', { v0: quota, v1: duration(typicalMs.auto) }) : t('{v0} CV offerts, environ 2 minutes chacun.', { v0: quota });
       if (Number.isInteger(left) && Number.isInteger(quota)) {
         $('invite-left').textContent = t('{v0} CV offerts · {v1} restants', { v0: quota, v1: left });
         $('invite-left').hidden = false;
@@ -564,6 +580,7 @@ function setupOffers() {
 const STEPS = [
   ['sources', t('Lecture de ton profil')],
   ['wake', t('Réveil de l’IA locale')],
+  ['load', t('Chargement du modèle local')],
   ['listing', t('Lecture de l’offre')],
   ['analysis', t('Analyse')],
   ['layout', t('Mise en page')],
@@ -602,6 +619,60 @@ function stepsOf(job) {
     return h('li', { class: state, text: label + extra });
   }));
 }
+
+/* 6.17 (the owner, 2026-12-17): how far a generation is and what is left. The
+   clock fills the bar against the model's usual time; each step reached holds
+   it between two marks, so a real step counts more than the clock. It never
+   goes back and is never full before the end. */
+const STEP_RANGE = { sources: [0, 0.1], wake: [0, 0.3], load: [0, 0.3], listing: [0.03, 0.25], analysis: [0.1, 0.85], layout: [0.7, 0.95], pdf: [0.88, 0.97], ats: [0.92, 0.98] };
+const progress = new Map();
+
+/** "20 s", rounded up to 5 s; past a minute and a half, "2 min". */
+function duration(ms) {
+  if (ms > 90000) return t('{v0} min', { v0: Math.ceil(ms / 60000) });
+  return t('{v0} s', { v0: Math.max(5, Math.ceil(ms / 5000) * 5) });
+}
+
+function doneShare(job, elapsed) {
+  const ratio = elapsed / job.eta_ms;
+  const clock = ratio <= 1 ? 0.9 * ratio : 0.9 + 0.08 * (1 - Math.exp(2 - 2 * ratio));
+  const ranges = job.steps.map(({ step }) => STEP_RANGE[step]).filter(Boolean);
+  const low = Math.max(0, ...ranges.map((range) => range[0]));
+  const high = Math.max(0.1, ...ranges.map((range) => range[1]));
+  return Math.max(low, Math.min(clock, high));
+}
+
+function showProgress(entry) {
+  const { job, seenAt, bar, fill, text } = entry;
+  if (job.status === 'queued') {
+    text.textContent = Number.isFinite(job.starts_in_ms) && job.eta_ms ? t('Départ dans {v0} environ, puis {v1} de génération.', { v0: duration(job.starts_in_ms), v1: duration(job.eta_ms) }) : '';
+    return;
+  }
+  if (!job.eta_ms) return;
+  const elapsed = (job.elapsed_ms ?? 0) + Date.now() - seenAt;
+  entry.share = Math.max(entry.share, doneShare(job, elapsed));
+  const percent = Math.round(entry.share * 100);
+  bar.setAttribute('aria-valuenow', String(percent));
+  fill.style.setProperty('--done', `${percent}%`);
+  const left = job.eta_ms - elapsed;
+  text.textContent = `${percent} % · ${left > 0 ? t('encore {v0} environ', { v0: duration(left) }) : t('Plus long que d’habitude, c’est toujours en cours.')}`;
+}
+
+/** The job's bar and its sentence: the same nodes from one answer to the next, so that they move smoothly. */
+function progressOf(job) {
+  let entry = progress.get(job.id);
+  if (!entry) {
+    const fill = h('div', { class: 'fill' });
+    entry = { share: 0, fill, bar: h('div', { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': t('Avancement de « {v0} »', { v0: job.title }) }, fill), text: h('p', { class: 'progress-text' }) };
+    progress.set(job.id, entry);
+  }
+  entry.job = job;
+  entry.seenAt = Date.now();
+  entry.bar.className = job.status === 'running' && !job.eta_ms ? 'progress unknown' : 'progress';
+  showProgress(entry);
+  return [entry.bar, entry.text];
+}
+globalThis.setInterval?.(() => document.hidden || progress.forEach(showProgress), 500);
 
 function ring(score) {
   const node = h('div', { class: 'ring', role: 'img', 'aria-label': t('Adéquation {v0} sur 100', { v0: score }) },
@@ -718,8 +789,12 @@ function deletionNotice(job) {
 function renderJob(job) {
   let card = cards.get(job.id);
   // A finished card is rebuilt only when it changes: an opened section or a comment being typed stays.
-  const key = `${job.status}|${job.title}|${details.has(job.id)}`;
-  if (card?.dataset.key === key && job.status !== 'queued' && job.status !== 'running') return;
+  const active = job.status === 'queued' || job.status === 'running';
+  // A running one when its step does; its bar moves by itself (6.17).
+  const key = `${job.status}|${job.title}|${details.has(job.id)}${active ? `|${job.steps.length}|${job.position}|${waitSeconds}` : ''}`;
+  const bar = active ? progressOf(job) : [];
+  if (!active) progress.delete(job.id);
+  if (card?.dataset.key === key) return;
   if (!card) {
     card = h('article', { class: 'job', 'aria-label': job.title });
     cards.set(job.id, card);
@@ -735,13 +810,13 @@ function renderJob(job) {
   const expired = job.status === 'expired';
   if (expired) details.delete(job.id);
   // The server's clock (audit 2026-09-27): running, it grows; done, it stays.
-  const elapsed = Number.isFinite(job.elapsed_ms) ? ` · ${Math.round(job.elapsed_ms / 1000)} s` : '';
+  const elapsed = Number.isFinite(job.elapsed_ms) && !active ? ` · ${Math.round(job.elapsed_ms / 1000)} s` : '';
   // 2.31a: a run can be renamed at any time, to be found again.
   const rename = h('button', { type: 'button', class: 'link rename', text: t('Renommer'), 'aria-label': t('Renommer « {v0} »', { v0: job.title }) });
   rename.addEventListener('click', () => renameJob(job));
   const children = [h('div', { class: 'job-head' }, h('h3', { text: job.title }), rename, h('span', { class: `chip ${status[0]}`, text: status[1] + elapsed }))];
-  if (job.status !== 'done' && !expired) children.push(stepsOf(job));
-  if (!local && (job.status === 'queued' || job.status === 'running')) {
+  if (job.status !== 'done' && !expired) children.push(...bar, stepsOf(job));
+  if (!local && active && !job.eta_ms) {
     const wait = waitSeconds ? t('Compte environ {v0} min ; tu peux laisser l’onglet ouvert.', { v0: Math.max(1, Math.ceil(waitSeconds / 60)) }) : t('Compte 1 à 3 minutes ; tu peux laisser l’onglet ouvert.');
     children.push(h('p', { class: 'help', text: wait }));
   }
@@ -822,6 +897,7 @@ async function renameJob(job) {
 }
 
 let polling = false;
+const pollDelay = (jobs) => (jobs.some((job) => job.status === 'running' && job.eta_ms && job.eta_ms <= SHORT_RUN_MS) ? SHORT_POLL_MS : POLL_MS);
 async function poll() {
   if (polling) return;
   polling = true;
@@ -840,7 +916,7 @@ async function poll() {
       // 2026-11-30: a visitor's CV is deleted after the server's time to live; the page keeps asking, slowly, to say so.
       const active = jobs.some((job) => job.status === 'queued' || job.status === 'running');
       if (!active && !jobs.some((job) => job.service && job.status === 'done')) break;
-      await new Promise((resolve) => setTimeout(resolve, active ? POLL_MS : EXPIRY_POLL_MS));
+      await new Promise((resolve) => setTimeout(resolve, active ? pollDelay(jobs) : EXPIRY_POLL_MS));
     }
   } catch (error) {
     showError(t('Suivi interrompu : {v0}', { v0: error.message }));
@@ -851,7 +927,7 @@ async function poll() {
 
 setupOffers();
 renderOffers();
-$('model').addEventListener('change', () => { modelChosen = true; });
+$('model').addEventListener('change', () => { modelChosen = true; showTypical(); });
 refreshStatus();
 // Every 30 s while in sight, and when the menu is opened (a test sandbox has no interval).
 globalThis.setInterval?.(() => document.hidden || refreshStatus(), 30000);

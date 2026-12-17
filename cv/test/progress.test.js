@@ -36,7 +36,7 @@ test('"auto" is estimated as the model it would use', () => {
   assert.equal(seen.of('auto', 'auto'), TYPICAL_MS.claude, 'the router decides: Claude first');
 });
 
-const headers = { 'X-Itsacv-Token': TOKEN, 'Content-Type': 'application/json' };
+const headers = { 'X-CSRF-Token': TOKEN, 'Content-Type': 'application/json' };
 const get = async (port, path) => JSON.parse((await call(port, { path, headers })).text);
 
 test('the server gives each job its model’s time, and the menu each model’s', async (t) => {
@@ -72,7 +72,7 @@ const running = (extra = {}) => ({ id: 'j1', title: 'SRE', status: 'running', st
 
 function pageOf(job, { now = () => 0, lang, status = STATUS } = {}) {
   const state = { job };
-  const page = loadPage(async (path) => ({ body: path === '/api/status' ? status : path === '/api/jobs' ? [state.job].filter(Boolean) : {} }), { now, lang });
+  const page = loadPage(async (path) => (path === '/api/status' ? { body: status } : path === '/api/jobs' ? { body: [state.job].filter(Boolean) } : { status: 404, body: { error: 'not found' } }), { now, lang });
   return { page, state };
 }
 const bar = (page) => [...page.$('jobs').walk()].find((node) => node.attributes.role === 'progressbar');

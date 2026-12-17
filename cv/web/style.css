@@ -270,6 +270,20 @@ button.link.rename:hover { color: var(--text); }
 .steps li.now { color: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .steps li.now { animation: none; } }
+/* 6.17: how far a generation is; a light gleam says it is alive. */
+.progress { height: 8px; margin-top: 14px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.progress .fill { position: relative; width: var(--done, 0%); height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); overflow: hidden; transition: width 0.6s linear; }
+.progress .fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 45%), transparent); transform: translateX(-100%); animation: gleam 1.8s ease-in-out infinite; }
+.progress.unknown .fill { width: 30%; animation: wander 2.4s ease-in-out infinite alternate; }
+#eta-note { margin: 8px 0 10px; }
+.progress-text { margin: 6px 0 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+@keyframes gleam { 60%, 100% { transform: translateX(100%); } }
+@keyframes wander { to { transform: translateX(233%); } }
+@media (prefers-reduced-motion: reduce) {
+  .progress .fill { transition: none; }
+  .progress .fill::after { animation: none; }
+  .progress.unknown .fill { animation: none; }
+}
 
 .result { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; margin-top: 16px; }
 @media (max-width: 520px) { .result { grid-template-columns: 1fr; } }

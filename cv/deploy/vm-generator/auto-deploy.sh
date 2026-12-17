@@ -29,12 +29,17 @@ if [ -n "$(git rev-list origin/main..HEAD)" ]; then
     echo "auto-deploy: main has commits origin/main does not: not deploying" >&2
     exit 1
 fi
+before=$(git rev-parse HEAD)
 if ! git merge --ff-only --quiet origin/main; then
     echo "auto-deploy: cannot fast-forward to origin/main (see above): not deploying" >&2
     exit 1
 fi
 
 head=$(git rev-parse HEAD)
+# What was pulled may change this very script: run the new one.
+if [ "$head" != "$before" ]; then
+    exec bash "$repo/cv/deploy/vm-generator/auto-deploy.sh"
+fi
 if [ "$(cat "$state" 2>/dev/null)" = "$head" ]; then
     exit 0
 fi
@@ -61,7 +66,18 @@ if [ "${failed_head:-}" = "$head" ]; then
 else
     failures=0
 fi
-if ! docker compose -f "$compose" up -d --build; then
+# 2026-12-17: an uncapped build took the VM to a load of 23 on 2 cores, beside
+# ITSaNAS, the cameras and SSH. compose caps the containers, not their build:
+# it runs in a builder held to half a core, last in line, 2 GB. Without that
+# builder nothing is built.
+builder=itsaresume-capped
+limits=cpu-quota=50000,cpu-period=100000,cpu-shares=64,memory=2g,memory-swap=2g
+capped() {
+    docker buildx inspect "$builder" > /dev/null 2>&1 ||
+        docker buildx create --name "$builder" --driver docker-container --driver-opt "$limits" > /dev/null
+}
+if ! { capped && BUILDX_BUILDER="$builder" docker compose -f "$compose" up -d --build; }; then
+    docker buildx stop "$builder" > /dev/null 2>&1 || true
     echo "$head $((failures + 1)) $now" > "$failed"
     echo "auto-deploy: building $head failed (failure $((failures + 1)))" >&2
     exit 1
@@ -69,5 +85,8 @@ fi
 rm -f "$failed"
 echo "$head" > "$state"
 echo "auto-deploy: deployed $head"
+# Idle until the next deploy; its cache stays, bounded.
+docker buildx prune --builder "$builder" -f --max-used-space 6gb > /dev/null 2>&1 || true
+docker buildx stop "$builder" > /dev/null 2>&1 || true
 # The layers of replaced images (dangling) only fill the disk.
 docker image prune -f > /dev/null || echo "auto-deploy: the image prune failed" >&2

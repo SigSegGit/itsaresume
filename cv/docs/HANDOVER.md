@@ -1,6 +1,6 @@
 <!-- ITSACV-STATE
-NEXT: 6.5f
-TITLE: an analysis takes about 15 s on the laptop (Haiku) and the VM (Sonnet); the owner says if that closes 6.5
+NEXT: 6.4g
+TITLE: the premium backup restored once, on the owner's machines (sheet 7 of the recette)
 WRITTEN-AT: 2026-12-17
 -->
 
@@ -111,7 +111,7 @@ Traps met, each cost time once:
 Tick a step only when it is merged on `main` (or, for a manual sheet, when
 the owner says it passed). Only open steps are here, NEXT first; each says
 what is done, what is left and how to check it. Their history and every
-finished step (1.1 to 6.16) are in `HANDOVER-ARCHIVE.md`.
+finished step (1.1 to 6.17) are in `HANDOVER-ARCHIVE.md`.
 
 - [ ] **6.4g** (2026-11-19, the owner) **An off-machine copy of the
   premium base, restored once.** Done and deployed: `premium/journal.js`
@@ -255,12 +255,5 @@ finished step (1.1 to 6.16) are in `HANDOVER-ARCHIVE.md`.
   copy `cv/deploy/vm/{compose.yaml,Caddyfile}` there when they change.)
 
 - **6.4g**: his age key and sheet 7 of the recette (§8).
-- **6.5f**: is an analysis in about 15 s (10 s was the aim) enough to close
-  the step? Recommended: yes. If not, the shorter answer is written and off:
-  `ITSACV_PROMPT=compact,shortlist,slim` (a listed requirement answered by
-  its id). Its real runs are missing: the laptop's Claude login expired
-  (2026-12-17). Once he has logged in again, replay the offers (arms
-  `base`, `base2`, `slim`, `slim2`); on by default only if no stable "yes"
-  is lost.
 
 In `~/.itsaresume/HANDOVER-prive.md` (private).

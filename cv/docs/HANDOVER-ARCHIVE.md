@@ -1294,6 +1294,18 @@ so "HANDOVER 3.1" in a test or a comment is found here.
   (`checkout.session.expired`) drops its pending order; a delayed method
   (`checkout.session.async_payment_succeeded`) credits as a card. The
   owner subscribes the endpoint to those four events. 3 tests, 5 defences.
+- [x] **6.17** (the owner, 2026-12-17) **How far a generation is.** He
+  accepts about 15 s an analysis (6.5f closed; `ITSACV_PROMPT=slim` stays
+  off, never measured on real runs) if the wait is plain to see. Each model's time
+  is the median of its last 5 runs of the QA log (`src/eta.js`), shown in
+  the menu and above the button; a running job has a bar, its percentage
+  and what is left; a queued one, when it starts. No time known: a bar
+  without a figure. `test/progress.test.js`, 10 defences.
+- [x] **3.5b** (2026-12-17) **The VM's build is capped.** The deploy of PR
+  245 took the VM to a load of 23 to 27 on 2 cores: compose caps the
+  containers, not their build. `auto-deploy.sh` now builds in a
+  `docker-container` builder (half a core, 64 shares, 2 GB), never without
+  it, and runs the script it has just pulled. 3 cases, 3 defences.
 - [x] **6.16** (seen 2026-12-14, an SRE offer run three times) A named
   product the profile lacks read "no" or "adjacent" by run (Dynatrace).
   It is adjacent: the owner's ruling of 2026-10-25, a tool of a practised

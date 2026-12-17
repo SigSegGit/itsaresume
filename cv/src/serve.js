@@ -9,7 +9,7 @@ import { loadedFrom, loadProfile, readRun, reusableRun, runName, tailorOffer } f
 import { offerFromFile, profileFromSources, readOffer } from './sources.js';
 import { isImageFile, offerFromImage } from './image.js';
 import { pageData } from './tailor.js';
-import { appendQaLog, SPLIT, withModel } from './qa.js';
+import { appendQaLog, readQaLog, SPLIT, withModel } from './qa.js';
 import { cvFile, draftFor, listApplications, setApplication } from './applications.js';
 import { appendFeedback, readFeedback } from './feedback.js';
 import { splitOffers } from './split.js';
@@ -201,6 +201,7 @@ export async function serve({ profile: profilePath, profilesDir, out, url, port,
       return addAnswer(join(dirname(profilePath), 'answers.json'), body, { profile: loaded.profile, blocked: blocked(loaded.assessment) });
     },
     log: (entry) => appendQaLog(out, entry),
+    recentRuns: () => readQaLog(out),
     feedback: (entry) => appendFeedback(out, entry),
     applications: { list: () => listApplications(out), set: (run, change) => setApplication(out, run, change), file: (run, name) => cvFile(out, run, name), draft: (run, lang) => draftFor(out, run, loadProfile(profiles().get(DEFAULT_PROFILE)).profile, lang) },
     feedbackList: () => readFeedback(out),

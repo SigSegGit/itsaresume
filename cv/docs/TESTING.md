@@ -1000,6 +1000,24 @@ property it proves.
 | no directory, or a missing one, is the default alone | Profile: a missing directory is the default alone |
 | itsacv serve --profiles DIR offers the directory's profiles on the page | Profile: serve --profiles reaches the server |
 
+## `test/progress.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| a model’s time is the median of its last five runs, its typical time before any | 6.17: the time follows the last runs |
+| a failed, reused, old or unreadable run says nothing of the time | 6.17: only real, recent runs count |
+| "auto" is estimated as the model it would use | 6.17: auto takes the menu's model |
+| the server gives each job its model’s time, and the menu each model’s | 6.17: a queued job waits for the running one |
+| a running job shows how far it is and what is left, its clock going on between two answers | 6.17: the bar moves between two answers |
+| the bar never goes back, never says finished before the end, and says when it takes longer | 6.17: the bar never goes back; 6.17: the bar is never full before the end |
+| a real step moves the bar past the clock: a run faster than usual is shown so | 6.17: a real step moves the bar |
+| no known time: a bar without a figure, never an invented one | 6.17: no figure without a known time |
+| a queued job says when it starts and how long it takes; a finished one has no bar | — |
+| a short run is asked about every 1.5 s, a long one every 5 s | 6.17: a short run is asked about often |
+| the card of a running job is not rebuilt while its step is the same: the animation goes on | — |
+| before sending: the time of the chosen model, in the menu and under it, in both languages | — |
+| the animation is light, and stops for who asked for less motion | — |
+
 ## `test/qa.test.js`
 
 | Property (the test name) | Sabotage defences |
@@ -1369,6 +1387,6 @@ property it proves.
 | 2.40: a yes is never lowered by the count (an umbrella skill no bullet cites counts 0) | — |
 | 2.40: a requirement stating no number of years is left to the other rules | — |
 
-**910 tests, 729 of them covered by at least one sabotage defence.**
+**923 tests, 738 of them covered by at least one sabotage defence.**
 
 Defences naming a test that does not exist: "Anglais professionnel" is met by the profile's "Anglais — bilingue", and counts, "Compétences obligatoires : Ansible, DevOps.": DevOps is must, "Conteneurisation" marked no by the model comes out yes through Docker, "Cycle de delivery" marked no by the model comes out yes through Jenkins, "Expérience SQL" marked no is met through the profile's expert PostgreSQL, "Idéalement, une première expérience GCP.": GCP is nice, "Il y a plus de 10 serveurs Linux à administrer.": Linux is left to the model, "It would be a big plus to know Sigstore.": Sigstore is nice, "Kafka serait un plus. | Compétences requises : Kafka, Linux.": Kafka is must, "Kubernetes is not required for this role.": Kubernetes is left to the model, "La connaissance d'Ansible n'est pas obligatoire mais sera appréciée.": Ansible is nice, "Maîtrise du SQL" marked no is met through the profile's expert PostgreSQL, "Nice to have: | - Kafka | - Terraform | ": Terraform is nice, "Profil souhaité : | - PostgreSQL | ": PostgreSQL is left to the model, "Scrum Master" asks for no degree, "Un plus grand nombre de clusters PostgreSQL.": PostgreSQL is left to the model, "Une certification AWS est un atout.": AWS is left to the model, "Une connaissance de Kafka, Terraform et Ansible serait appréciée.": Kafka is nice, a Bac+5 in the education meets "Diplôme ingénieur ou Master informatique", a Bac+5 in the education meets "école d'ingénieurs ou équivalent", stem: automation and automated are one word, stem: process and processes are one word, stem: product and production are two words
