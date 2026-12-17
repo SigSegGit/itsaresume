@@ -311,4 +311,7 @@ cannot be stated in one sentence does not belong here — or in the code.
 | `a_diverged_checkout_is_not_merged` | `cv/deploy/vm-generator/test-auto-deploy.sh` | A local commit origin does not have: never merged, no docker (held twice: the ahead check and `--ff-only`, so no single sabotage turns it red) | — |
 | `an_unpushed_commit_is_not_deployed` | `cv/deploy/vm-generator/test-auto-deploy.sh` | Redteam: a local commit and nothing new upstream (a fast-forward that succeeds as a no-op): never built | Auto-deploy: a commit origin lacks is never built |
 | `a_busy_generator_defers_the_deploy` | `cv/deploy/vm-generator/test-auto-deploy.sh` | Redteam: the generator's status says `busy` > 0: the deploy waits (exit 0, no docker); idle, it deploys | Auto-deploy: a busy generator defers it |
+| `the_build_is_capped` | `cv/deploy/vm-generator/test-auto-deploy.sh` | The build runs in a builder held to half a core, 64 shares and 2 GB, created once, stopped after | Auto-deploy: the builder is capped |
+| `no_capped_builder_no_build` | `cv/deploy/vm-generator/test-auto-deploy.sh` | No capped builder: nothing is built, and the next try waits | Auto-deploy: no build without the capped builder |
+| `a_new_script_takes_over` | `cv/deploy/vm-generator/test-auto-deploy.sh` | A pulled commit that changes the script is deployed by the new script, once | Auto-deploy: the pulled script takes over |
 | `another_branch_is_not_deployed` | `cv/deploy/vm-generator/test-auto-deploy.sh` | A checkout on another branch than main: refused | Auto-deploy: main only |

@@ -156,37 +156,6 @@ finished step (1.1 to 6.17) are in `HANDOVER-ARCHIVE.md`.
   best one). Left: redo the 5.2c measure once 15 distinct real offers are run
   (`~/.itsaresume/migrations/rank-agree.mjs`, no model call); M profiles
   waits on 4.x.
-- [ ] **6.5** (2026-11-19, the owner) **Haiku-first, code-first**: a CV in
-  seconds, most of it decided by code. Done: (a) the `claude-haiku`
-  backend, Haiku the default while its use is light; (b) Haiku against
-  Sonnet on the 10 real offers: 95.2 % requirement agreement, the same
-  qualification on all; (d) 2026-12-03, the duration (no prompt of 5k
-  tokens keeps the honest rows): Haiku 5.5 thought for 50-75 % of its output
-  in spite of `MAX_THINKING_TOKENS=0`, so the router passes `--effort low`
-  to a Haiku model. 11 real offers, same listing, two runs each: 28-35 s
-  an offer before, 14-16 s after, no refused answer, the same
-  qualifications. Of the 163 "yes" both old runs gave, one run lost none,
-  the other one row ("formation et conseil aux équipes", which the
-  November run had adjacent too); the old setting loses 5 between its own
-  two runs. `medium` gains no time. Two slips of the unthinking answers are
-  closed by code: the stray `,"` (`extractJson`) and Centreon beside Geneos
-  (`data/tech.json`). Replay: `~/.itsaresume/migrations/effort-replay.mjs`.
-  Refused earlier, each losing honest "yes" rows or adding noise:
-  a code-only listing, a slim catalogue, `noterms`, `offerterms`,
-  `nobullets` (`ITSACV_PROMPT`, `src/prompt.js`).
-  (e) 2026-12-03: the image's CLI goes from 2.1.162 (`haiku` = 4.5, `sonnet`
-  = 4.6) to 2.1.322 (both 5.5), captured in the VM's container first
-  (`observed-docker-thinking`; Sonnet does not think). Same 11 offers, Haiku
-  4.5: 21 s an offer, one retry, 2 of the 163 "yes" lost and about ten
-  given that no other run gives. The pin only moves with a new capture
-  (`the_pinned_cli_is_the_one_observed_in_docker`).
-  Deployed and checked on the VM the same day. Its `router.toml` has **no
-  `claude-haiku` backend**: visitors get Sonnet, now 5.5: three real offers
-  through the VM's router in 11-19 s, no stable "yes" lost. Haiku there would
-  save quota, not time.
-  **Left, (f)**, the owner's answer (§10): is about 15 s enough? Yes: tick
-  6.5. No: the output is now the answer itself (1.6-3.3k tokens), so drop or
-  shorten its fields, measured with `effort-replay.mjs`.
 - [ ] **6.6** (2026-11-19, the owner) Paid CV coaching: a separate product,
   paid apart (not credits), on a stronger model (Sonnet or Opus 5.5): a guided
   session on the profile and a target offer, with a written plan. Price it
