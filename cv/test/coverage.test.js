@@ -138,6 +138,19 @@ test('a monitoring tool ("Centreon") is adjacent to the Geneos the profile pract
   assert.equal(judge('Centreon', { profile, match: 'yes', skills: ['geneos'] }).row.match, 'adjacent', 'a neighbour is never the tool');
 });
 
+// 6.16, seen 2026-12-14: Dynatrace, a must, was "no" twice then "adjacent" on
+// the same offer (54, then 58). The owner (2026-10-25): a tool of a practised
+// family is near, so every run says it.
+test('a monitoring product the profile lacks ("Dynatrace") is adjacent to the one it practises, run after run', () => {
+  const profile = withSkill({ id: 'prometheus', name: 'Prometheus', group: 'obs', level: 'proficient' });
+  for (const name of ['Dynatrace', 'New Relic', 'AppDynamics', 'Instana', 'SolarWinds', 'PRTG', 'Icinga', 'Checkmk']) {
+    for (const answered of [{ match: 'no' }, { match: 'adjacent', skills: ['prometheus'] }, { match: 'yes', skills: ['prometheus'] }]) {
+      const { row } = judge(name, { profile, ...answered });
+      assert.deepEqual([name, row.match, row.judged], [name, 'adjacent', true], JSON.stringify(row));
+    }
+  }
+});
+
 test('a sibling held at lab level brings nothing near ("OpenShift" beside a lab Docker)', () => {
   assert.equal(judge('OpenShift').row.match, 'no');
 });

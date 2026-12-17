@@ -79,8 +79,9 @@ test('collaboration and soft skills are met qualities: never a gap, never adjace
  * incidents" was set apart as a quality ("proactiv") and left unscored,
  * while "Esprit critique" counted as an unmet must-have. */
 test('a technical activity named with a quality word is scored; critical thinking is a quality', () => {
-  const TECHNICAL = ['Détection proactive des incidents', 'Proactive monitoring', 'Supervision proactive'];
-  const SOFT_NAMES = ['Esprit critique', 'Sens critique', 'Critical thinking', 'Proactivité'];
+  const TECHNICAL = ['Détection proactive des incidents', 'Proactive monitoring', 'Supervision proactive', 'Proactive anomaly detection'];
+  // Detecting people's obstacles is no operation (a real offer's row).
+  const SOFT_NAMES = ['Esprit critique', 'Sens critique', 'Critical thinking', 'Proactivité', "Détection des freins techniques, organisationnels ou d'usage"];
   const requirements = [row('PostgreSQL', 'yes', ['postgresql']), ...TECHNICAL.map((name) => row(name)), ...SOFT_NAMES.map((name) => row(name))];
   const offer = `Must have: PostgreSQL. ${[...TECHNICAL, ...SOFT_NAMES].join(', ')}.`;
   const { analysis } = normalize(answer({ requirements }), v4(), { offer });
