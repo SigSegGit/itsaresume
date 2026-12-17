@@ -50,10 +50,16 @@ export function yearsCited(experiences, ids) {
  * cannot be judged this way and is left to the model. Terms count here: they
  * are the owner's words for what a skill covers, and leaving them out turned
  * honest readings ("Diagnostic d'incidents complexes" through N3 support)
- * into "to verify" (2.28b, measured on the real runs).
+ * into "to verify" (2.28b, measured on the real runs). 2.1d: a product
+ * whose whole name is that short ("Go", "z/OS") is judged whole: a skill
+ * must bear it.
  */
+const SHORT_PRODUCTS = new Set(['go', 'r', 'c', 'c++', 'c#', 'f#', 'z/os']);
+
 export function grounded(name, matched) {
   const wanted = wordsOf(name).filter((word) => !STOP.has(word) && !GENERIC.has(word)).map(stem);
+  const whole = canonical(name).trim().toLowerCase();
+  if (SHORT_PRODUCTS.has(whole)) return matched.some((skill) => skillNames(skill).some((own) => canonical(own).trim().toLowerCase() === whole));
   if (wanted.length === 0) return true;
   const named = new Set(matched.flatMap((skill) => skillNames(skill).flatMap((words) => wordsOf(words).map(stem))));
   return wanted.some((word) => named.has(word));
