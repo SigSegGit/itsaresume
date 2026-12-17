@@ -181,3 +181,18 @@ test('the animation is light, and stops for who asked for less motion', () => {
   assert.match(reduced, /\.progress \.fill::after[^}]*animation: none/);
   assert.match(reduced, /\.progress\.unknown \.fill[^}]*animation: none/);
 });
+
+test('a call that fails before an answer is counted, its tokens unknown, never written as zero', async (t) => {
+  const { counted } = await import('../src/llm.js');
+  const heard = [];
+  const failing = counted(async () => { throw new Error('timeout'); }, (answer) => heard.push(answer));
+  await assert.rejects(failing({}), /timeout/);
+  assert.deepEqual(heard, [{ failed: true }]);
+  const logged = [];
+  const app = await start({ log: (entry) => logged.push(entry), tailor: async ({ onAnswer }) => { onAnswer({ failed: true }); onAnswer({ backend: 'claude', usage: { input_tokens: 5 } }); throw new Error('over'); } });
+  t.after(() => app.server.close());
+  await call(app.port, { method: 'POST', path: '/api/jobs', headers: { ...headers, Origin: app.origin }, body: JSON.stringify({ offers: [{ text: 'Senior SRE, PostgreSQL required, production on call, Terraform, Linux. '.repeat(5) }] }) });
+  while (!logged.length) await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(logged[0].failed_calls, 1);
+  assert.deepEqual(Object.keys(logged[0].tokens), ['claude'], 'no backend is made up for it');
+});

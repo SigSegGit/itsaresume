@@ -18,17 +18,22 @@ cat > "$work/bin/docker" <<'FAKE'
 echo "$* [${BUILDX_BUILDER:-default}]" >> "$FAKE_DIR/docker-calls"
 case "$1 ${2:-}" in
     "compose "*) [ ! -f "$FAKE_DIR/docker-fails" ] ;;
+    "image inspect") [ ! -f "$FAKE_DIR/no-images" ] ;;
     "buildx inspect") [ -f "$FAKE_DIR/builder" ] ;;
     "buildx create") [ ! -f "$FAKE_DIR/no-builder" ] && touch "$FAKE_DIR/builder" ;;
 esac
 FAKE
 chmod +x "$work/bin/docker"
-# The generator's status: $FAKE_DIR/status if it exists, else unreachable.
+# The generator's status: $FAKE_DIR/status if it exists, else unreachable
+# before a build and well after one; with $FAKE_DIR/broken, the last build
+# never answers.
 cat > "$work/bin/curl" <<'FAKE'
 #!/usr/bin/env bash
-[ -f "$FAKE_DIR/status" ] || exit 7
-cat "$FAKE_DIR/status"
+if [ -f "$FAKE_DIR/broken" ] && grep -q "^compose.*--build" "$FAKE_DIR/docker-calls" 2>/dev/null; then exit 7; fi
+[ -f "$FAKE_DIR/status" ] && exec cat "$FAKE_DIR/status"
+grep -q "^compose" "$FAKE_DIR/docker-calls" 2>/dev/null || exit 7
 FAKE
+export ITSACV_HEALTH_TRIES=2 ITSACV_HEALTH_WAIT=0
 chmod +x "$work/bin/curl"
 export FAKE_DIR=$work PATH="$work/bin:$PATH"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.org GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.org
@@ -45,7 +50,7 @@ report() {
 # A fresh origin with one commit, cloned as the VM's checkout; the script
 # under test runs from the clone, as the timer would run it.
 fresh() {
-    rm -rf "$work/origin.git" "$work/seed" "$work/vm" "$work/docker-calls" "$work/docker-fails" "$work/status" "$work/builder" "$work/no-builder"
+    rm -rf "$work/origin.git" "$work/seed" "$work/vm" "$work/docker-calls" "$work/docker-fails" "$work/status" "$work/builder" "$work/no-builder" "$work/broken" "$work/no-images"
     git init -q --bare -b main "$work/origin.git"
     git clone -q "$work/origin.git" "$work/seed" 2>/dev/null
     mkdir -p "$work/seed/cv/deploy/vm-generator"
@@ -185,6 +190,32 @@ deploy || fail "the new script did not deploy: $(cat "$work/out")"
 grep -q NEW-SCRIPT "$work/out" || fail "the old script built the new commit"
 [ "$(calls)" -eq 1 ] || fail "$(calls) builds instead of one"
 report a_new_script_takes_over
+
+# 10. 2026-12-17: a version that builds but never answers is taken back: the
+# images that served before run again, and that commit is not tried again.
+fresh; deploy; rm -f "$work/docker-calls"; upstream two; touch "$work/broken"
+deploy && fail "a version that never answers was a success"
+for image in itsaresume-router itsacv; do
+    grep -q "^tag $image:vm $image:previous" "$work/docker-calls" || fail "$image: the serving image was not kept"
+    grep -q "^tag $image:previous $image:vm" "$work/docker-calls" || fail "$image: the previous image was not put back"
+done
+[ "$(grep -n "^tag itsacv:vm itsacv:previous" "$work/docker-calls" | cut -d: -f1)" -lt "$(grep -n -- "--build" "$work/docker-calls" | cut -d: -f1)" ] || fail "the image was kept after the build replaced it"
+grep "^compose" "$work/docker-calls" | tail -1 | grep -q -- "up -d --no-build" || fail "the previous version was not started"
+rm -f "$work/docker-calls"
+deploy || fail "a commit set aside is an error: $(cat "$work/out")"
+[ "$(calls)" -eq 0 ] || fail "the broken commit was built again"
+grep -q "did not answer" "$work/out" || fail "nothing says why: $(cat "$work/out")"
+rm -f "$work/broken"; upstream three
+deploy || fail "the fix was not deployed: $(cat "$work/out")"
+[ "$(calls)" -eq 1 ] || fail "the fix was not built"
+report a_version_that_never_answers_is_taken_back
+
+# 10b. Nothing served before (a first install): no version to go back to.
+fresh; upstream two; touch "$work/broken" "$work/no-images"
+deploy && fail "a first version that never answers was a success"
+grep -q "^tag" "$work/docker-calls" && fail "tagged an image that does not exist"
+grep -q -- "--no-build" "$work/docker-calls" && fail "went back to nothing"
+report a_first_version_has_nothing_to_go_back_to
 
 # 6. A checkout on another branch: refused.
 fresh; deploy; rm -f "$work/docker-calls"; upstream two; git -C "$work/vm" checkout -qb elsewhere
