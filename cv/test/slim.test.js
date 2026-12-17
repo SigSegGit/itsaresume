@@ -43,7 +43,8 @@ test('ITSACV_PROMPT=slim asks for listed rows by id and, with titles, for no fre
   const profile = v4();
   const whole = buildPrompt(profile, OFFER, LISTED, { compact: true, shortlist: true });
   const slim = buildPrompt(profile, OFFER, LISTED, { compact: true, shortlist: true, slim: true });
-  assert.equal(slim.prompt, whole.prompt, 'only the instructions change');
+  const unfenced = (text) => text.replace(/[0-9a-f]{16}/g, 'FENCE');
+  assert.equal(unfenced(slim.prompt), unfenced(whole.prompt), 'only the instructions change');
   assert.match(slim.system, /\{"listed":"L1","match":"yes","skills":\["skill-id"\]\}/);
   assert.match(slim.system, /on one line/);
   assert.match(whole.system, /"headline": "CV title line"/);

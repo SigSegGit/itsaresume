@@ -1746,8 +1746,8 @@
     },
     "6.5d: nobullets asks for experience ids only": {
       "file": "src/prompt.js",
-      "live": "  return { system: noBullets ? NO_BULLETS_SYSTEM : SYSTEM,",
-      "dead": "  return { system: SYSTEM,",
+      "live": "  return { system: noBullets ? NO_BULLETS_SYSTEM : slim",
+      "dead": "  return { system: noBullets ? SYSTEM : slim",
       "expect": [
         "ITSACV_PROMPT=nobullets sends experience headers without bullets; the code picks them (6.5d)"
       ]
