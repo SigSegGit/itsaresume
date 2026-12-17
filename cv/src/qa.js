@@ -6,7 +6,7 @@
 // never in the repository: offers, choices, steps and outcome, to compare
 // durations and outputs by model afterwards.
 
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // 6.5: haiku, Claude Code on Haiku (the subscription), a router backend named claude-haiku.
@@ -29,6 +29,19 @@ export function backendFor(model) {
 /** One run, one line, appended. */
 export function appendQaLog(out, entry) {
   appendFileSync(join(out, QA_LOG), `${JSON.stringify(entry)}\n`);
+}
+
+/** The runs logged, oldest first; a torn line is skipped, no log is no run. */
+export function readQaLog(out) {
+  const file = join(out, QA_LOG);
+  if (!existsSync(file)) return [];
+  return readFileSync(file, 'utf8').split('\n').flatMap((line) => {
+    try {
+      return line.trim() ? [JSON.parse(line)] : [];
+    } catch {
+      return [];
+    }
+  });
 }
 
 /** The generator's llm, every call of a run sent to the chosen backend. */

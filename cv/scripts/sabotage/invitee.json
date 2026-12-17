@@ -100,8 +100,8 @@
     },
     "Public: the wait is said": {
       "file": "web/app.js",
-      "live": "if (!local && (job.status === 'queued'",
-      "dead": "if (false && (job.status === 'queued'",
+      "live": "if (!local && active && !job.eta_ms",
+      "dead": "if (false && active && !job.eta_ms",
       "expect": [
         "public: reading the profile, a step of its own, and the wait said"
       ]

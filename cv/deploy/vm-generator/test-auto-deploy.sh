@@ -10,12 +10,17 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/bin"
 
-# The fake: records each call, fails when $FAKE_DIR/docker-fails exists.
+# The fake: records each call and the builder it was given. compose fails
+# when $FAKE_DIR/docker-fails exists; the capped builder exists once created,
+# and its creation fails when $FAKE_DIR/no-builder exists.
 cat > "$work/bin/docker" <<'FAKE'
 #!/usr/bin/env bash
-echo "$*" >> "$FAKE_DIR/docker-calls"
-[ -f "$FAKE_DIR/docker-fails" ] && exit 1
-exit 0
+echo "$* [${BUILDX_BUILDER:-default}]" >> "$FAKE_DIR/docker-calls"
+case "$1 ${2:-}" in
+    "compose "*) [ ! -f "$FAKE_DIR/docker-fails" ] ;;
+    "buildx inspect") [ -f "$FAKE_DIR/builder" ] ;;
+    "buildx create") [ ! -f "$FAKE_DIR/no-builder" ] && touch "$FAKE_DIR/builder" ;;
+esac
 FAKE
 chmod +x "$work/bin/docker"
 # The generator's status: $FAKE_DIR/status if it exists, else unreachable.
@@ -40,7 +45,7 @@ report() {
 # A fresh origin with one commit, cloned as the VM's checkout; the script
 # under test runs from the clone, as the timer would run it.
 fresh() {
-    rm -rf "$work/origin.git" "$work/seed" "$work/vm" "$work/docker-calls" "$work/docker-fails" "$work/status"
+    rm -rf "$work/origin.git" "$work/seed" "$work/vm" "$work/docker-calls" "$work/docker-fails" "$work/status" "$work/builder" "$work/no-builder"
     git init -q --bare -b main "$work/origin.git"
     git clone -q "$work/origin.git" "$work/seed" 2>/dev/null
     mkdir -p "$work/seed/cv/deploy/vm-generator"
@@ -56,7 +61,7 @@ upstream() {
 }
 deploy() { bash "$work/vm/cv/deploy/vm-generator/auto-deploy.sh" >"$work/out" 2>&1; }
 # Builds only: a prune after a deploy is counted apart (2.44).
-calls() { [ -f "$work/docker-calls" ] && grep -c "compose" "$work/docker-calls" || echo 0; }
+calls() { cat "$work/docker-calls" 2>/dev/null | grep -c "^compose"; }
 
 # 1. A new commit on origin/main: fast-forwarded, then built and started.
 fresh; deploy; rm -f "$work/docker-calls"; upstream two
@@ -149,6 +154,37 @@ echo '{"profile":{},"busy":0}' > "$work/status"
 deploy || fail "an idle generator did not deploy: $(cat "$work/out")"
 [ "$(calls)" -eq 1 ] || fail "the deploy did not happen once idle"
 report a_busy_generator_defers_the_deploy
+
+# 8. 2026-12-17: the build itself starved the VM (load 23 on 2 cores, beside
+# ITSaNAS, the cameras and SSH). It runs in a builder with its own limits.
+fresh; deploy; rm -f "$work/docker-calls" "$work/builder"; upstream two
+deploy || fail "the capped build failed: $(cat "$work/out")"
+for limit in cpu-quota=50000 cpu-period=100000 cpu-shares=64 memory=2g memory-swap=2g; do
+    grep "buildx create" "$work/docker-calls" | grep -q -- "--driver docker-container .*--driver-opt [^ ]*$limit" || fail "the builder has no $limit"
+done
+grep "compose" "$work/docker-calls" | grep -q "\[itsaresume-capped\]" || fail "the build left the capped builder: $(cat "$work/docker-calls")"
+rm -f "$work/docker-calls"; upstream three; deploy
+grep -q "buildx create" "$work/docker-calls" && fail "an existing builder was created again"
+grep -q "buildx stop itsaresume-capped" "$work/docker-calls" || fail "the builder stays up between two deploys"
+report the_build_is_capped
+
+# 8b. No capped builder: nothing is built, and the failure waits like another.
+fresh; upstream two; touch "$work/no-builder"
+deploy && fail "a deploy without its builder was a success"
+[ "$(calls)" -eq 0 ] || fail "built without limits"
+deploy || fail "the wait is an error"
+grep -q "next try in" "$work/out" || fail "retried at once: $(cat "$work/out")"
+report no_capped_builder_no_build
+
+# 9. A commit that changes this script deploys with the new script, not with
+# the old one still in memory.
+fresh; deploy; rm -f "$work/docker-calls"
+sed -i 's/^set -euo pipefail$/set -euo pipefail; echo NEW-SCRIPT/' "$work/seed/cv/deploy/vm-generator/auto-deploy.sh"
+upstream two
+deploy || fail "the new script did not deploy: $(cat "$work/out")"
+grep -q NEW-SCRIPT "$work/out" || fail "the old script built the new commit"
+[ "$(calls)" -eq 1 ] || fail "$(calls) builds instead of one"
+report a_new_script_takes_over
 
 # 6. A checkout on another branch: refused.
 fresh; deploy; rm -f "$work/docker-calls"; upstream two; git -C "$work/vm" checkout -qb elsewhere

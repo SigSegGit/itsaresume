@@ -30,6 +30,7 @@ import { addTokens } from './llm.js';
 import { invitationOf } from './invites.js';
 import { decoded, escapeHtml, HEADERS, HttpError, MAX_BODY, readBody, sameToken, send } from './http.js';
 import { PUBLIC_FILES, publicStatus, view } from './view.js';
+import { createEstimates, typicalTimes } from './eta.js';
 import { etaSeconds, failureKind, inviteStatus, privacyPage, PUBLIC_TEXT, serviceEntry } from './invitee.js';
 
 export { HEADERS, MAX_BODY };
@@ -147,6 +148,20 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
   const deadLinks = new Set();
   // The last service runs' durations (ms), for the wait promised in the status.
   const durations = [];
+  // 6.17: each model's usual time, from the runs the log holds; what "auto"
+  // would use is the menu's default, as last read.
+  const estimates = createEstimates(deps.recentRuns?.() ?? [], clock());
+  let autoModel = null;
+  /** A job's own time, and for a queued one when its turn comes (unknown if one ahead is). */
+  const timesOf = (job) => {
+    if (job.status !== 'queued') return { eta_ms: job.eta ?? null };
+    const lane = laneOf(job);
+    const ahead = queues[lane].slice(0, queues[lane].indexOf(job)).map((other) => other.eta);
+    const active = [...jobs.values()].find((other) => other.status === 'running' && laneOf(other) === lane);
+    if (active) ahead.push(active.eta && Math.max(0, active.eta - active.elapsed()));
+    const known = ahead.every((ms) => Number.isFinite(ms));
+    return { eta_ms: job.eta ?? null, ...(known ? { starts_in_ms: ahead.reduce((sum, ms) => sum + ms, 0) } : {}) };
+  };
   const inviteOf = (visitor) => {
     const code = invited.get(visitor);
     return code ? invitationOf(invites(), code) : null;
@@ -418,6 +433,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
         job.status = 'done';
         job.endedAt = clock();
         persist();
+        estimates.add(job.model, job.endedAt - job.startedAt);
         if (job.service) {
           expire(job);
           durations.push(job.endedAt - job.startedAt);
@@ -515,9 +531,11 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
         }
         if (path === '/api/status') {
           const status = await deps.status();
+          autoModel = status.models?.default ?? null;
+          const typical = typicalTimes(estimates, status.models);
           // busy: jobs running or queued, so the VM's auto-deploy waits for none.
           const busy = inFlight();
-          if (!publicMode) return send(response, 200, { ...status, ...(deps.profiles ? { profiles: deps.profiles() } : {}), busy });
+          if (!publicMode) return send(response, 200, { ...status, ...(deps.profiles ? { profiles: deps.profiles() } : {}), typical_ms: typical, busy });
           // 2026-11-24: an invited visitor (LinkedIn outreach) is told so, never
           // the label; 2026-11-30: a dead link, the CVs left, and the wait.
           const reader = visitorOf(request);
@@ -526,11 +544,11 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
           const shown = publicStatus(status, publicMode.service);
           const measured = etaSeconds(durations, queues.claude.length + Number(running.claude));
           const eta = shown.wait === 'minutes' ? Math.max(measured ?? 0, shown.wait_s) : measured;
-          return send(response, 200, { ...shown, ...inviteStatus({ label, presented: deadLinks.has(reader) || invited.has(reader), quota, used: label ? inviteRuns.get(label) ?? 0 : 0 }), eta_s: eta, busy });
+          return send(response, 200, { ...shown, ...inviteStatus({ label, presented: deadLinks.has(reader) || invited.has(reader), quota, used: label ? inviteRuns.get(label) ?? 0 : 0 }), eta_s: eta, typical_ms: typical, busy });
         }
         if (path === '/api/jobs') {
           const mine = publicMode ? visitors.get(visitorOf(request)) ?? new Set() : null;
-          return send(response, 200, [...jobs.values()].filter((job) => !mine || mine.has(job.id)).map((job) => view(job, { publicMode, position: positionOf(job) })));
+          return send(response, 200, [...jobs.values()].filter((job) => !mine || mine.has(job.id)).map((job) => ({ ...view(job, { publicMode, position: positionOf(job) }), ...timesOf(job) })));
         }
         const grouped = path.match(/^\/api\/groups\/([0-9a-f-]{36})(\/compare\.md)?$/);
         if (grouped) {
@@ -800,6 +818,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
             job.reused = true;
             log(job);
           } else {
+            job.eta = estimates.of(job.model, autoModel);
             queues[laneOf(job)].push(job);
           }
         });

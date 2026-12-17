@@ -9,6 +9,30 @@
     "cv/deploy/vm-generator/test-auto-deploy.sh"
   ],
   "defences": {
+    "Auto-deploy: the builder is capped": {
+      "file": "cv/deploy/vm-generator/auto-deploy.sh",
+      "live": "limits=cpu-quota=50000,cpu-period=100000,",
+      "dead": "limits=",
+      "expect": [
+        "the_build_is_capped"
+      ]
+    },
+    "Auto-deploy: no build without the capped builder": {
+      "file": "cv/deploy/vm-generator/auto-deploy.sh",
+      "live": "if ! { capped && ",
+      "dead": "if ! { { capped || true; } && ",
+      "expect": [
+        "no_capped_builder_no_build"
+      ]
+    },
+    "Auto-deploy: the pulled script takes over": {
+      "file": "cv/deploy/vm-generator/auto-deploy.sh",
+      "live": "if [ \"$head\" != \"$before\" ]; then",
+      "dead": "if false; then",
+      "expect": [
+        "a_new_script_takes_over"
+      ]
+    },
     "Auto-deploy: main only": {
       "file": "cv/deploy/vm-generator/auto-deploy.sh",
       "live": "if [ \"$branch\" != main ]; then",
@@ -36,8 +60,8 @@
     },
     "Auto-deploy: a failed build is not recorded as deployed": {
       "file": "cv/deploy/vm-generator/auto-deploy.sh",
-      "live": "if ! docker compose -f \"$compose\" up -d --build; then",
-      "dead": "if ! { docker compose -f \"$compose\" up -d --build || true; }; then",
+      "live": "if ! { capped && BUILDX_BUILDER=\"$builder\" docker compose -f \"$compose\" up -d --build; }; then",
+      "dead": "if ! { capped && { BUILDX_BUILDER=\"$builder\" docker compose -f \"$compose\" up -d --build || true; }; }; then",
       "expect": [
         "a_failed_build_is_retried"
       ]
