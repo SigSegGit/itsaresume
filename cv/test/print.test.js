@@ -63,7 +63,7 @@ function webdriver(command, port, capabilities) {
   return async (url) => {
     const driver = spawn(command, [`--port=${port}`], { stdio: 'ignore' });
     const ask = async (method, path, body) => {
-      const response = await fetch(`http://127.0.0.1:${port}${path}`, { method, ...(body ? { body: JSON.stringify(body) } : {}) });
+      const response = await fetch(`http://127.0.0.1:${port}${path}`, { method, ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) });
       const { value } = await response.json();
       if (!response.ok) throw new Error(`${command} ${path}: ${value?.message}`);
       return value;

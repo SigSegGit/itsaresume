@@ -117,15 +117,17 @@ test('the skills column holds at most six groups of six skills, those meeting a 
 });
 
 test('a requirement the offer never states is dropped, and brings nothing onto the CV', () => {
-  const offer = 'Senior DBA wanted. Must have: PostgreSQL. Conteneurs appréciés.';
+  const offer = 'Senior DBA wanted. Must have: PostgreSQL. Conteneurs appréciés. Vous documentez les procédures.';
   const requirements = [
     { name: 'PostgreSQL', importance: 'must', match: 'yes', skills: ['postgresql'], note: '' },
     { name: 'AWS', importance: 'nice', match: 'yes', skills: ['aws'], note: '' },
     { name: 'Terraform', importance: 'must', match: 'yes', skills: ['terraform'], note: '' },
     { name: 'Conteneurisation', importance: 'nice', match: 'yes', skills: ['docker'], note: '' },
+    // No technology (6.18 would keep it by its concept): the inflection alone.
+    { name: 'Procédure écrite', importance: 'nice', match: 'no', skills: [], note: '' },
   ];
   const { analysis, repairs } = normalize(answer({ requirements }), v4(), { offer });
-  assert.deepEqual(analysis.requirements.map((r) => r.name), ['PostgreSQL', 'Conteneurisation'], 'a word of the offer, inflected, still counts');
+  assert.deepEqual(analysis.requirements.map((r) => r.name), ['PostgreSQL', 'Conteneurisation', 'Procédure écrite'], 'a word of the offer, inflected, still counts');
   assert.match(repairs.join('\n'), /requirement AWS: not stated in the offer, dropped/);
   assert.ok(!buildModel(v4(), analysis).experiences.some((e) => e.title === 'Short assignments'));
 });
