@@ -80,6 +80,21 @@ export function lookup(index, phrase) {
   return [...new Set(spans(index, phrase).parts.flatMap((part) => part.ids))];
 }
 
+/** The technologies a text names (curated `tech:` concepts only: ESCO's labels are too loose). */
+export function technologies(index, text) {
+  return new Set(lookup(index, text).filter((id) => id.startsWith('tech:')));
+}
+
+/**
+ * 6.18: whether a name is, whole, another name of technologies in `stated`
+ * ("Postgres" when the offer says "PostgreSQL"). A word no label takes, a
+ * neighbour or a wider word is not another name.
+ */
+export function otherName(index, stated, name) {
+  const { parts, rest } = spans(index, name);
+  return parts.length > 0 && rest.length === 0 && parts.every(({ ids }) => ids.some((id) => id.startsWith('tech:') && stated.has(id)));
+}
+
 /**
  * Each skill of the profile placed on the concepts its name, aliases and terms
  * name whole: a word inside a label is not the label (seen: ESCO's "Access",

@@ -1014,7 +1014,7 @@
     },
     "Red team: a requirement must be stated in the offer": {
       "file": "src/normalize.js",
-      "live": "if (statedIn(offer, String(requirement.name ?? ''))) return true;",
+      "live": "if (statedIn(offer, String(requirement.name ?? '')) || otherName(defaultIndex(), named, String(requirement.name ?? ''))) return true;",
       "dead": "return true;",
       "expect": [
         "a requirement the offer never states is dropped, and brings nothing onto the CV"
@@ -1876,6 +1876,22 @@
       "dead": "OPERATIONS = `détect anomal incident",
       "expect": [
         "detecting people's obstacles stays a quality"
+      ]
+    },
+    "6.18: another name of what the offer says is stated": {
+      "file": "src/normalize.js",
+      "live": " || otherName(defaultIndex(), named, String(requirement.name ?? ''))",
+      "dead": "",
+      "expect": [
+        "a requirement the offer states by another of its names is kept; a neighbour or a wider word is not"
+      ]
+    },
+    "6.18: a word no label takes is not another name": {
+      "file": "src/lexicon.js",
+      "live": "parts.length > 0 && rest.length === 0 && parts.every",
+      "dead": "parts.length > 0 && parts.every",
+      "expect": [
+        "a requirement the offer states by another of its names is kept; a neighbour or a wider word is not"
       ]
     },
     "Quality: a technical activity is never a quality": {

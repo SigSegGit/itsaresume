@@ -1326,6 +1326,22 @@ so "HANDOVER 3.1" in a test or a comment is found here.
   6.5. No: the output is now the answer itself (1.6-3.3k tokens), so drop or
   shorten its fields, measured with `effort-replay.mjs`.
   (f) 2026-12-17: the owner accepts about 15 s; closed.
+- [x] **6.18** (2026-12-17) A requirement the offer states by another of its
+  names ("Postgres" for "PostgreSQL") was dropped as not stated: kept now
+  when the whole name is the same curated technology (`otherName`,
+  `src/lexicon.js`). The wrong matches seen on 2026-10-06 ("stockage"
+  through `p2p`, "AI", "SRE", "scalarment") were replayed: closed since.
+- [x] **3.6** (2026-12-17) **A version that never answers is taken back.**
+  `auto-deploy.sh` keeps the serving images as `:previous`, waits up to 5
+  minutes for the router, the generator and the accounts' page, else runs
+  the previous images again and sets the commit aside. 2 cases, 5 defences.
+- [x] **2.24** The A4 page in the browser. Sheet 2 of the recette is now
+  `test/print.test.js`: Firefox and Chrome print it on the CI's Linux
+  (one A4 page, selectable text, the colours, no toolbar). It found a blank
+  second page when "two pages" held a few lines too many: closed. Known
+  loss, said in the page: the server's ATS check of the PDF.
+- [x] **Calls that fail before an answer** (red team, 2026-10-05) are
+  counted in the QA log (`failed_calls`), their tokens unknown.
 - [x] **6.17** (the owner, 2026-12-17) **How far a generation is.** He
   accepts about 15 s an analysis (6.5f closed; `ITSACV_PROMPT=slim` stays
   off, never measured on real runs) if the wait is plain to see. Each model's time
