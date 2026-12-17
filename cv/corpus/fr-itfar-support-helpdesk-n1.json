@@ -5,23 +5,28 @@
   "requirements": [
     {
       "name": "Active Directory",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Windows",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Microsoft 365",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "ServiceNow",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "GLPI",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "ITIL",

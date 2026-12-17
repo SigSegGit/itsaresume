@@ -234,7 +234,7 @@
     },
     "Run: Word failing leaves the CV, unfitted": {
       "file": "src/run.js",
-      "live": "      return unfitted(`Word failed (${error.message}); cv.docx is not fitted to the page`, true);",
+      "live": "      return unfitted(`${word.name ?? 'Word'} failed (${error.message}); cv.docx is not fitted to the page`, true);",
       "dead": "      throw error;",
       "expect": [
         "Word failing while fitting the page still gives the CV, unfitted, and says why",
@@ -428,6 +428,14 @@
       "expect": [
         "bionic-up starts Bionic on 54321 and returns once its models answer",
         "bionic-up fails, naming the port, when Bionic never answers"
+      ]
+    },
+    "Run: the layout engine that failed is named": {
+      "file": "src/run.js",
+      "live": "      return unfitted(`${word.name ?? 'Word'} failed (${error.message}); cv.docx is not fitted to the page`, true);",
+      "dead": "      return unfitted(`Word failed (${error.message}); cv.docx is not fitted to the page`, true);",
+      "expect": [
+        "the layout engine that failed is the one the report names"
       ]
     }
   }

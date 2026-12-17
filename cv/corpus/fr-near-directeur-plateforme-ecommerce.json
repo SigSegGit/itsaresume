@@ -5,11 +5,13 @@
   "requirements": [
     {
       "name": "Kubernetes",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Google Cloud",
-      "importance": "must"
+      "importance": "must",
+      "match": "adjacent"
     },
     {
       "name": "SRE",

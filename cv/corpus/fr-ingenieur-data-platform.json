@@ -5,31 +5,38 @@
   "requirements": [
     {
       "name": "Kafka",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Spark",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Kubernetes",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "MinIO",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "SQL",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "Airflow",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "dbt",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     }
   ],
   "excluded": [

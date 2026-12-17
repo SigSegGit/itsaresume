@@ -75,6 +75,26 @@ test('collaboration and soft skills are met qualities: never a gap, never adjace
   assert.equal(analysis.fit.qualification.level, 'qualified');
 });
 
+/** 6.15, seen 2026-12-14 on an SRE offer: "Détection proactive des
+ * incidents" was set apart as a quality ("proactiv") and left unscored,
+ * while "Esprit critique" counted as an unmet must-have. */
+test('a technical activity named with a quality word is scored; critical thinking is a quality', () => {
+  const TECHNICAL = ['Détection proactive des incidents', 'Proactive monitoring', 'Supervision proactive', 'Proactive anomaly detection'];
+  const SOFT_NAMES = ['Esprit critique', 'Sens critique', 'Critical thinking', 'Proactivité'];
+  const requirements = [row('PostgreSQL', 'yes', ['postgresql']), ...TECHNICAL.map((name) => row(name)), ...SOFT_NAMES.map((name) => row(name))];
+  const offer = `Must have: PostgreSQL. ${[...TECHNICAL, ...SOFT_NAMES].join(', ')}.`;
+  const { analysis } = normalize(answer({ requirements }), v4(), { offer });
+  assert.deepEqual(analysis.requirements.filter((r) => r.kind === 'quality').map((r) => r.name), SOFT_NAMES);
+  assert.deepEqual(analysis.fit.qualification.gaps, TECHNICAL);
+});
+
+/** A real offer's row: detecting people's obstacles is no operation. */
+test('detecting people\'s obstacles stays a quality', () => {
+  const name = 'Détection des freins techniques, organisationnels et humains';
+  const { analysis } = normalize(answer({ requirements: [row('PostgreSQL', 'yes', ['postgresql']), row(name)] }), v4(), { offer: `Must have: PostgreSQL. ${name}.` });
+  assert.equal(analysis.requirements.find((r) => r.name === name).kind, 'quality');
+});
+
 /** Runs stored before 2.27 hold qualities at "no": read again (replays, the
  * page's history), they are still no gap of the qualification nor the report. */
 test('a quality stored at "no" by an older run is still not a gap', () => {

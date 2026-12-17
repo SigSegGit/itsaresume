@@ -212,6 +212,15 @@ property it proves.
 | a hidden skill group backs requirements but never shows in the sidebar | Model: hidden groups stay out of the sidebar |
 | a profile whose pending is not a list of non-empty names is refused, naming pending | Profile: pending must be a list; Profile: pending names are non-empty strings |
 
+## `test/corpus-match.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| the corpus labels at least 150 technical requirements with the match the profile deserves | — |
+| a model that says "no" to everything takes nothing the profile holds: the code restores each labelled match | 2.1d: DB2 is a database |
+| a model that says "yes" through an unrelated skill gains no yes the label refuses | 2.1d: a short product is judged whole |
+| an offer of another trade finds nothing technical in the profile | — |
+
 ## `test/corpus.test.js`
 
 | Property (the test name) | Sabotage defences |
@@ -250,6 +259,9 @@ property it proves.
 | a requirement naming a concept the profile lacks beside one it holds ("SQL / NoSQL") is adjacent | Coverage (2.28b): every concept named must be held |
 | a tool of the same family as a held one ("Puppet" beside Terraform) is adjacent, to verify | Coverage (2.28b): a sibling is to verify |
 | a monitoring tool ("Centreon") is adjacent to the Geneos the profile practises, whatever the model says | 6.5d: Centreon is a monitoring tool |
+| a monitoring product the profile lacks ("Dynatrace") is adjacent to the one it practises, run after run | 6.16: Dynatrace is a monitoring tool |
+| a short product name is a yes only through a skill that names it; "QA" stays with the model | 2.1d: a short product is judged whole |
+| a product of a practised family is adjacent: databases, as-code, CI/CD, containers, clouds, schedulers | — |
 | a sibling held at lab level brings nothing near ("OpenShift" beside a lab Docker) | Coverage (2.28b): a lab sibling brings nothing near |
 | a short term ("AI" on an alerting skill) does not place the skill on a concept | Lexicon (2.28b): a short term places nothing; Vocabulary (2.28b): a two-character term says nothing |
 | a long term ("intelligence artificielle" on an alerting skill) brings it near, never meets it | Coverage (2.28b): a term brings near, only a name or an alias meets; Lexicon (2.28b): without terms, only names and aliases place |
@@ -1112,6 +1124,8 @@ property it proves.
 |---|---|
 | a personal quality is not scored nor a must-have of the qualification; the report lists it apart, for the interview | Score: a quality is not scored; Report: qualities have their own section; Report: a quality is not in the scored table; Quality: a requirement named with a quality word is set apart; Quality: a run of quality words names a quality |
 | collaboration and soft skills are met qualities: never a gap, never adjacent, never scored | Quality: a quality is met; Quality: collaboration words |
+| a technical activity named with a quality word is scored; critical thinking is a quality | Quality: a technical activity is never a quality; Quality: critical thinking is a quality |
+| detecting people's obstacles stays a quality | 6.15: an obstacle is no operation |
 | a quality stored at "no" by an older run is still not a gap | Score: a quality is not a must-have of the qualification; Report: a quality is not a gap |
 | a requirement naming a product, a profile skill or a never-claimed item is not a quality, whatever the model says | Quality: the model's label is not trusted |
 | examples the offer lists in parentheses are one requirement, met by its best example | Examples: an enumeration's rows are united; Examples: the merged row is met as its best example |
@@ -1230,6 +1244,14 @@ property it proves.
 | the public page offers the own-profile tab in service mode, files only | Service tab: shown only in service mode; Service tab: a visitor sends no links |
 | a run on a visitor's own profile reaches the router as a customer's | — |
 
+## `test/slim.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| a listed requirement answered by its id alone takes its name and importance from the listing | 6.5f: the importance comes from the listing |
+| a nameless row whose id is unknown or given twice is dropped, its listed row comes back as "no" | 6.5f: an untrusted nameless row is dropped |
+| ITSACV_PROMPT=slim asks for listed rows by id and, with titles, for no free text | 6.5f: slim changes the instructions |
+
 ## `test/split.test.js`
 
 | Property (the test name) | Sabotage defences |
@@ -1329,6 +1351,7 @@ property it proves.
 | a Word request left unanswered fails after its timeout, and the helper is stopped with all it started | Word: a request has its own timeout; Word: a helper that times out is killed with all it started |
 | once the helper has exited, every request fails at once, saying so | Word: a stopped helper refuses at once |
 | Word failing while fitting the page still gives the CV, unfitted, and says why | Run: the report says what was not done; Web: the view carries what was skipped; Run: Word failing leaves the CV, unfitted |
+| the layout engine that failed is the one the report names | Run: the layout engine that failed is named |
 | a run keeps the offer instructions in its result, its job view and the run read back | Instructions: the job view flags them without their text; Instructions: a run finds them in the offer; Instructions: the run's result carries them; Instructions: a run read back has them |
 | Word failing half-way through the PDF export leaves no PDF behind | Run: Word failing leaves the CV, unfitted; Run: a half-written PDF is removed |
 | without Word, or with the layout turned off, the report says which | Run: the report says what was not done |
@@ -1346,6 +1369,6 @@ property it proves.
 | 2.40: a yes is never lowered by the count (an umbrella skill no bullet cites counts 0) | — |
 | 2.40: a requirement stating no number of years is left to the other rules | — |
 
-**897 tests, 719 of them covered by at least one sabotage defence.**
+**910 tests, 729 of them covered by at least one sabotage defence.**
 
 Defences naming a test that does not exist: "Anglais professionnel" is met by the profile's "Anglais — bilingue", and counts, "Compétences obligatoires : Ansible, DevOps.": DevOps is must, "Conteneurisation" marked no by the model comes out yes through Docker, "Cycle de delivery" marked no by the model comes out yes through Jenkins, "Expérience SQL" marked no is met through the profile's expert PostgreSQL, "Idéalement, une première expérience GCP.": GCP is nice, "Il y a plus de 10 serveurs Linux à administrer.": Linux is left to the model, "It would be a big plus to know Sigstore.": Sigstore is nice, "Kafka serait un plus. | Compétences requises : Kafka, Linux.": Kafka is must, "Kubernetes is not required for this role.": Kubernetes is left to the model, "La connaissance d'Ansible n'est pas obligatoire mais sera appréciée.": Ansible is nice, "Maîtrise du SQL" marked no is met through the profile's expert PostgreSQL, "Nice to have: | - Kafka | - Terraform | ": Terraform is nice, "Profil souhaité : | - PostgreSQL | ": PostgreSQL is left to the model, "Scrum Master" asks for no degree, "Un plus grand nombre de clusters PostgreSQL.": PostgreSQL is left to the model, "Une certification AWS est un atout.": AWS is left to the model, "Une connaissance de Kafka, Terraform et Ansible serait appréciée.": Kafka is nice, a Bac+5 in the education meets "Diplôme ingénieur ou Master informatique", a Bac+5 in the education meets "école d'ingénieurs ou équivalent", stem: automation and automated are one word, stem: process and processes are one word, stem: product and production are two words

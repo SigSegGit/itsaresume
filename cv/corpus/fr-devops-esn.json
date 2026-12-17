@@ -5,39 +5,48 @@
   "requirements": [
     {
       "name": "OpenShift",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Jenkins",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "GitLab CI",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Docker",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "Bash",
-      "importance": "must"
+      "importance": "must",
+      "match": "adjacent"
     },
     {
       "name": "Vault",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Azure",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "adjacent"
     },
     {
       "name": "Terraform",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "yes"
     },
     {
       "name": "Ansible",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "adjacent"
     }
   ],
   "expected": {

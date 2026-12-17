@@ -605,6 +605,110 @@
    "kind": "Tool"
   },
   {
+   "id": "tech:dynatrace",
+   "fr": "Dynatrace",
+   "en": "Dynatrace",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:observability"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:new-relic",
+   "fr": "New Relic",
+   "en": "New Relic",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:observability"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:appdynamics",
+   "fr": "AppDynamics",
+   "en": "AppDynamics",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:observability"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:instana",
+   "fr": "Instana",
+   "en": "Instana",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:observability"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:solarwinds",
+   "fr": "SolarWinds",
+   "en": "SolarWinds",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:observability"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:prtg",
+   "fr": "PRTG",
+   "en": "PRTG",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:observability"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:icinga",
+   "fr": "Icinga",
+   "en": "Icinga",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:observability"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:checkmk",
+   "fr": "Checkmk",
+   "en": "Checkmk",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:observability"
+   ],
+   "kind": "Tool"
+  },
+  {
    "id": "tech:elk",
    "fr": "ELK",
    "en": "ELK",
@@ -1349,6 +1453,219 @@
    },
    "broader": [
     "tech:etl"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:db2",
+   "fr": "DB2",
+   "en": "DB2",
+   "alt": {
+    "fr": [],
+    "en": [
+     "IBM Db2"
+    ]
+   },
+   "broader": [
+    "tech:databases",
+    "tech:sql"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:sybase",
+   "fr": "Sybase",
+   "en": "Sybase",
+   "alt": {
+    "fr": [],
+    "en": [
+     "SAP ASE"
+    ]
+   },
+   "broader": [
+    "tech:databases",
+    "tech:sql"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:cockroachdb",
+   "fr": "CockroachDB",
+   "en": "CockroachDB",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:databases",
+    "tech:sql"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:cassandra",
+   "fr": "Cassandra",
+   "en": "Cassandra",
+   "alt": {
+    "fr": [],
+    "en": [
+     "Apache Cassandra"
+    ]
+   },
+   "broader": [
+    "tech:nosql"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:saltstack",
+   "fr": "SaltStack",
+   "en": "SaltStack",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:iac"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:circleci",
+   "fr": "CircleCI",
+   "en": "CircleCI",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:cicd"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:fluxcd",
+   "fr": "FluxCD",
+   "en": "FluxCD",
+   "alt": {
+    "fr": [],
+    "en": [
+     "Flux CD"
+    ]
+   },
+   "broader": [
+    "tech:cicd"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:teamcity",
+   "fr": "TeamCity",
+   "en": "TeamCity",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:cicd"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:rancher",
+   "fr": "Rancher",
+   "en": "Rancher",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:containers"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:nomad",
+   "fr": "HashiCorp Nomad",
+   "en": "HashiCorp Nomad",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:containers"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:ovhcloud",
+   "fr": "OVHcloud",
+   "en": "OVHcloud",
+   "alt": {
+    "fr": [],
+    "en": [
+     "OVH"
+    ]
+   },
+   "broader": [
+    "tech:public-cloud"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:scaleway",
+   "fr": "Scaleway",
+   "en": "Scaleway",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:public-cloud"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:dollar-universe",
+   "fr": "Dollar Universe",
+   "en": "Dollar Universe",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:scheduling"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:vtom",
+   "fr": "VTOM",
+   "en": "VTOM",
+   "alt": {
+    "fr": [],
+    "en": [
+     "Visual TOM"
+    ]
+   },
+   "broader": [
+    "tech:scheduling"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:ibm-workload-scheduler",
+   "fr": "IBM Workload Scheduler",
+   "en": "IBM Workload Scheduler",
+   "alt": {
+    "fr": [],
+    "en": [
+     "Tivoli Workload Scheduler",
+     "TWS"
+    ]
+   },
+   "broader": [
+    "tech:scheduling"
    ],
    "kind": "Tool"
   }

@@ -5,11 +5,13 @@
   "requirements": [
     {
       "name": "Linux",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "PostgreSQL",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "Patroni",
@@ -17,43 +19,53 @@
     },
     {
       "name": "Terraform",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "Ansible",
-      "importance": "must"
+      "importance": "must",
+      "match": "adjacent"
     },
     {
       "name": "Puppet",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "adjacent"
     },
     {
       "name": "Prometheus",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Grafana",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "ELK",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "ITRS Geneos",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Python",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "Bash",
-      "importance": "must"
+      "importance": "must",
+      "match": "adjacent"
     },
     {
       "name": "Kubernetes",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "anglais",

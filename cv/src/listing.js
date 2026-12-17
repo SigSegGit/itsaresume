@@ -128,7 +128,9 @@ export function listedOf(name, listed) {
  * 2.42: a row answered with a listed id ("L3", the prompt numbers the
  * listing) takes that row's name, its verdict kept: a name the model
  * translated no longer re-adds its row (2.25c). An id unknown or used
- * twice is not trusted. The id never leaves here.
+ * twice is not trusted. The id never leaves here. 6.5f: a row may be its
+ * id alone; the listing then gives its name and importance. Nameless and
+ * not trusted, it is dropped: its listed row comes back as "no", never more.
  */
 function byListedId(analysis, listed) {
   const repairs = [];
@@ -137,8 +139,14 @@ function byListedId(analysis, listed) {
     if (typeof row.listed === 'string') used.set(row.listed, (used.get(row.listed) ?? 0) + 1);
   }
   const requirements = (analysis.requirements ?? []).map(({ listed: id, ...row }) => {
-    if (typeof id !== 'string') return row;
+    const nameless = typeof row.name !== 'string' || !row.name.trim();
+    if (typeof id !== 'string' && !nameless) return row;
     const at = /^L([1-9]\d*)$/.exec(id) ? Number(id.slice(1)) - 1 : -1;
+    if (nameless && (at < 0 || at >= listed.length || used.get(id) > 1)) {
+      repairs.push(`a requirement with no name and the listed id ${id ?? 'none'}: dropped`);
+      return null;
+    }
+    if (nameless) return { name: listed[at].name, importance: listed[at].importance, match: row.match, skills: row.skills ?? [], note: row.note ?? '' };
     if (at < 0 || at >= listed.length) {
       repairs.push(`requirement ${row.name}: listed id ${id} unknown, not trusted`);
       return row;
@@ -150,7 +158,7 @@ function byListedId(analysis, listed) {
     const name = listed[at].name;
     if (String(row.name).trim().toLowerCase() !== name.trim().toLowerCase()) repairs.push(`requirement ${name}: answered as ${row.name}, named as the listing (${id})`);
     return { ...row, name };
-  });
+  }).filter(Boolean);
   return { analysis: { ...analysis, requirements }, repairs };
 }
 

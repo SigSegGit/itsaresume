@@ -5,39 +5,48 @@
   "requirements": [
     {
       "name": "Kafka",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "AWS",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "EKS",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "PostgreSQL",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "Java",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Kotlin",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Terraform",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "yes"
     },
     {
       "name": "GitLab CI",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Datadog",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "PCI DSS",

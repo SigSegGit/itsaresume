@@ -5,39 +5,48 @@
   "requirements": [
     {
       "name": "SonarQube",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "OWASP ZAP",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Trivy",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Kubernetes",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "OPA Gatekeeper",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Kyverno",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Sigstore",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Go",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Rust",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "French",

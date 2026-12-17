@@ -1534,6 +1534,14 @@
         "2.26a: a second run of the same offer makes no listing call, its rows read from the cache"
       ]
     },
+    "6.16: Dynatrace is a monitoring tool": {
+      "file": "data/tech.json",
+      "live": "\"id\": \"tech:dynatrace\",\n   \"fr\": \"Dynatrace\",\n   \"en\": \"Dynatrace\",",
+      "dead": "\"id\": \"tech:dynatrace\",\n   \"fr\": \"Dynatrace-sabotaged\",\n   \"en\": \"Dynatrace-sabotaged\",",
+      "expect": [
+        "a monitoring product the profile lacks (\"Dynatrace\") is adjacent to the one it practises, run after run"
+      ]
+    },
     "6.5d: Centreon is a monitoring tool": {
       "file": "data/tech.json",
       "live": "\"fr\": \"Centreon\",\n   \"en\": \"Centreon\",",

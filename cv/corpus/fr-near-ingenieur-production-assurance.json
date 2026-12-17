@@ -5,43 +5,53 @@
   "requirements": [
     {
       "name": "Linux",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Shell",
-      "importance": "must"
+      "importance": "must",
+      "match": "adjacent"
     },
     {
       "name": "Ansible",
-      "importance": "must"
+      "importance": "must",
+      "match": "adjacent"
     },
     {
       "name": "Control-M",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Oracle",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "PostgreSQL",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "Zabbix",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Grafana",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Docker",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "yes"
     },
     {
       "name": "OpenShift",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "ITIL",

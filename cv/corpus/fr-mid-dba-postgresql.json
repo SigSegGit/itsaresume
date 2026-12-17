@@ -5,23 +5,28 @@
   "requirements": [
     {
       "name": "PostgreSQL",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "Oracle",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "SQL",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "PL/SQL",
-      "importance": "must"
+      "importance": "must",
+      "match": "adjacent"
     },
     {
       "name": "Linux",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Patroni",
@@ -33,7 +38,8 @@
     },
     {
       "name": "Ansible",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "adjacent"
     }
   ],
   "expected": {

@@ -88,7 +88,8 @@ const ANALYSIS = JSON.stringify({
 const OFFER = 'Senior SRE wanted. Must: PostgreSQL, Terraform.';
 
 /** A layout engine that measures `pages`, then fails as `fail(docx, pdf)` says. */
-const engine = ({ pages = 0.5, fail }) => async () => ({
+const engine = ({ pages = 0.5, fail, name }) => async () => ({
+  name,
   async measure(docx, pdf) {
     await fail?.(docx, pdf);
     if (pdf) writeFileSync(pdf, '%PDF fake');
@@ -120,6 +121,13 @@ test('Word failing while fitting the page still gives the CV, unfitted, and says
   assert.match(result.text, /\*\*Not done:\*\* layout, PDF and ATS check skipped: Word failed \(Word: the document is locked\)/);
   const view = jobView(result, loadProfile(PROFILE));
   assert.deepEqual(view.skipped, result.skipped);
+});
+
+/** 6.15, seen 2026-12-14 on Linux: LibreOffice's PDF reader failed, the report said "Word failed". */
+test('the layout engine that failed is the one the report names', async () => {
+  const result = await run(engine({ name: 'LibreOffice', fail: () => { throw new Error('python3 exited 1'); } }));
+  assert.match(result.skipped.reason, /layout, PDF and ATS check skipped: LibreOffice failed \(python3 exited 1\)/);
+  assert.ok(!/Word/.test(result.skipped.reason), result.skipped.reason);
 });
 
 test('a run keeps the offer instructions in its result, its job view and the run read back', async () => {

@@ -75,10 +75,10 @@ export function promptOptions(env = process.env) {
   if (given === 'off') return { compact: false, shortlist: false };
   // 6.5: "noterms" leaves the skills' terms out (measuring a smaller prompt).
   const asked = (given || 'compact,shortlist').split(',').map((word) => word.trim()).filter(Boolean);
-  const unknown = asked.filter((word) => !['compact', 'shortlist', 'noterms', 'offerterms', 'nobullets'].includes(word));
-  if (unknown.length) throw new Error(`ITSACV_PROMPT: unknown ${unknown.join(', ')} (compact, shortlist, noterms, offerterms, nobullets, or off)`);
+  const unknown = asked.filter((word) => !['compact', 'shortlist', 'noterms', 'offerterms', 'nobullets', 'slim'].includes(word));
+  if (unknown.length) throw new Error(`ITSACV_PROMPT: unknown ${unknown.join(', ')} (compact, shortlist, noterms, offerterms, nobullets, slim, or off)`);
   const flag = (word, name) => (asked.includes(word) ? { [name]: true } : {});
-  return { compact: asked.includes('compact'), shortlist: asked.includes('shortlist'), ...flag('noterms', 'noTerms'), ...flag('offerterms', 'offerTerms'), ...flag('nobullets', 'noBullets') };
+  return { compact: asked.includes('compact'), shortlist: asked.includes('shortlist'), ...flag('noterms', 'noTerms'), ...flag('offerterms', 'offerTerms'), ...flag('nobullets', 'noBullets'), ...flag('slim', 'slim') };
 }
 
 /**
@@ -165,9 +165,30 @@ function languageLine(offer) {
 const EXPERIENCE_RULE = '- experiences: for each relevant experience, 2 to 5 bullet ids that belong to it, most relevant first.';
 const NO_BULLETS_SYSTEM = SYSTEM.replace(EXPERIENCE_RULE, '- experiences: the ids of the relevant experiences, each with bullets [] (the bullets are chosen elsewhere).');
 
-export function buildPrompt(profile, offer, listed = [], { compact = false, shortlist: offered = false, noTerms = false, offerTerms = false, noBullets = false } = {}) {
+/**
+ * 6.5f: the same task, a shorter answer. A listed requirement is its id, its
+ * match and its skills; titles and facts replace the free headline and
+ * summary when the profile has them. The honesty rules are the same lines.
+ */
+function slimSystem(profile) {
+  const titled = Boolean(profile.titles?.length);
+  const shape = Object.fromEntries(Object.entries(SHAPE).filter(([name]) => !(titled ? ['headline', 'summary'] : ['headline_ids', 'summary_ids']).includes(name)));
+  shape.fit = { rationale: '1-2 short sentences' };
+  shape.requirements = [
+    { listed: 'L1', match: 'yes', skills: ['skill-id'] },
+    { listed: 'L2', match: 'adjacent', skills: ['skill-id'], note: 'why, 12 words at most' },
+    { listed: 'L3', match: 'no' },
+    { name: 'a requirement the list lacks', importance: 'must | nice', match: 'yes | adjacent | no', skills: ['skill-id'] },
+  ];
+  return SYSTEM
+    .replace(JSON.stringify(SHAPE, null, 1), JSON.stringify(shape))
+    .replace('\n\nRules:\n', '\n\nRules:\n- Write the JSON on one line, without indentation.\n- A requirement of the list below is answered by its id in "listed", without name or importance, each id once; only one the list lacks has a name and an importance. note: for "adjacent" only.\n')
+    .replace('2-3 honest sentences', '1-2 short honest sentences');
+}
+
+export function buildPrompt(profile, offer, listed = [], { compact = false, shortlist: offered = false, noTerms = false, offerTerms = false, noBullets = false, slim = false } = {}) {
   const lines = ['CATALOGUE', '', ...skillLines(profile, compact, termFilter(offer, { noTerms, offerTerms })), '', ...experienceLines(profile, noBullets), ...offerLines(offer), ...listedLines(profile, listed, offered), languageLine(offer)];
-  return { system: noBullets ? NO_BULLETS_SYSTEM : SYSTEM, prompt: lines.join('\n') };
+  return { system: noBullets ? NO_BULLETS_SYSTEM : slim && listed.length ? slimSystem(profile) : SYSTEM, prompt: lines.join('\n') };
 }
 
 // 2.37: Groq's free tier allows 8 000 tokens a minute; the whole analysis
