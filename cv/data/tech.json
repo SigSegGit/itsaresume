@@ -605,6 +605,110 @@
    "kind": "Tool"
   },
   {
+   "id": "tech:dynatrace",
+   "fr": "Dynatrace",
+   "en": "Dynatrace",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:observability"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:new-relic",
+   "fr": "New Relic",
+   "en": "New Relic",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:observability"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:appdynamics",
+   "fr": "AppDynamics",
+   "en": "AppDynamics",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:observability"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:instana",
+   "fr": "Instana",
+   "en": "Instana",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:observability"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:solarwinds",
+   "fr": "SolarWinds",
+   "en": "SolarWinds",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:observability"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:prtg",
+   "fr": "PRTG",
+   "en": "PRTG",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:observability"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:icinga",
+   "fr": "Icinga",
+   "en": "Icinga",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:observability"
+   ],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:checkmk",
+   "fr": "Checkmk",
+   "en": "Checkmk",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [
+    "tech:observability"
+   ],
+   "kind": "Tool"
+  },
+  {
    "id": "tech:elk",
    "fr": "ELK",
    "en": "ELK",

@@ -56,7 +56,7 @@ export const QUALITIES = `communica rigueur rigoureu rigor rigour organis organi
  * "Proactive monitoring" hold a quality word but ask for a practice the
  * profile can back: they are scored, never set apart as a quality.
  */
-export const OPERATIONS = `détect detect incident monitor supervis alert observab`.split(/\s+/);
+export const OPERATIONS = `anomal incident monitor supervis alert observab`.split(/\s+/);
 
 /** Whether a name holds a word of the technical activities above. */
 export function namesOperation(name) {
