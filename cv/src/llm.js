@@ -174,7 +174,14 @@ export function addTokens(tokens, answer) {
 /** `llm`, calling `onAnswer` with each answer once the model gave it. */
 export function counted(llm, onAnswer) {
   return async (request) => {
-    const answer = await llm(request);
+    let answer;
+    try {
+      answer = await llm(request);
+    } catch (error) {
+      // What it spent is unknown: the call is counted, no token is made up.
+      onAnswer({ failed: true });
+      throw error;
+    }
     onAnswer(answer);
     return answer;
   };

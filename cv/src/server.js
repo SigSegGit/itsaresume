@@ -378,6 +378,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
         steps: job.times,
         backend: result.backend ?? null,
         tokens: job.tokens ?? null,
+        failed_calls: job.failedCalls ?? 0,
         attempts: result.attempts ?? null,
         repairs: result.repairs ?? null,
         dir: result.dir ?? null,
@@ -426,7 +427,10 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
           job.times.push({ step, at: clock() - job.startedAt });
         };
         // Every model answer's tokens, kept on the job: a failed run spent them too.
-        const onAnswer = (answer) => addTokens((job.tokens ??= {}), answer);
+        const onAnswer = (answer) => {
+          if (answer.failed) job.failedCalls = (job.failedCalls ?? 0) + 1;
+          else addTokens((job.tokens ??= {}), answer);
+        };
         job.result = await deps.tailor({ offer: job.text, title: job.named, model: job.model, onStep, onAnswer, profile: job.profile, style: job.style, ...(job.sources ? { sources: job.sources, links: job.links, threshold: job.threshold } : {}) });
         // Renamed while it ran: the name joins the run once it has a folder.
         if (job.renamed) keepTitle(job);

@@ -12,7 +12,7 @@ const SOURCE = readFileSync(new URL('../web/cv.js', import.meta.url), 'utf8');
 function load() {
   // const bindings stay in the script's scope: read them out at its end.
   return runInContext(`${SOURCE}
-;({ fill, SPACING, marks, reused, options });`, createContext({ URLSearchParams }));
+;({ fill, SPACING, marks, reused, options, twoPages: typeof twoPages === 'undefined' ? undefined : twoPages });`, createContext({ URLSearchParams }));
 }
 
 // heights: per item id; an experience costs `head` unless bare and dropped.
@@ -199,6 +199,16 @@ test('fill says how many ranked items were left out: two pages only when some we
   const two = sheet(data, { heights: {}, box: 10000 });
   const result = fill(data, two, { pages: 2 });
   assert.equal(result.spacing, SPACING.start, 'two pages: the spacing is not stretched to fill');
+});
+
+// 2.24, seen printed: a few lines past one page gave a blank second one.
+test('two pages only when the second one holds something', () => {
+  const { twoPages } = load();
+  const one = { left: 3, overflow: false };
+  assert.equal(twoPages(one, { fill: 0.8 }), true);
+  assert.equal(twoPages(one, { fill: 0.51 }), false, 'a second page nearly blank');
+  assert.equal(twoPages({ left: 0, overflow: false }, { fill: 0.9 }), false, 'one page says everything');
+  assert.equal(twoPages({ left: 0, overflow: true }, { fill: 0.51 }), true, 'what must be said never gets cut');
 });
 
 test('the page offers the four options and lays out columns, two pages and highlights', () => {

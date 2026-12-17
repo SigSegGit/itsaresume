@@ -43,6 +43,12 @@ fi
 if [ "$(cat "$state" 2>/dev/null)" = "$head" ]; then
     exit 0
 fi
+# A version that built but never answered is set aside until a new commit.
+broken="$state.broken"
+if [ "$(cat "$broken" 2>/dev/null)" = "$head" ]; then
+    echo "auto-deploy: $head did not answer once deployed: waiting for a new commit (or rm $broken)"
+    exit 0
+fi
 # A rebuild restarts the generator and kills a CV being made: wait for an
 # idle one ("busy": jobs running or queued). Unreachable: deploy anyway.
 status=$(curl -fsS --max-time 5 "${ITSACV_STATUS_URL:-http://127.0.0.1:18790/api/status}" 2>/dev/null || true)
@@ -76,6 +82,19 @@ capped() {
     docker buildx inspect "$builder" > /dev/null 2>&1 ||
         docker buildx create --name "$builder" --driver docker-container --driver-opt "$limits" > /dev/null
 }
+# The images that serve now, kept to go back to.
+images="itsaresume-router itsacv"
+kept=1
+for image in $images; do
+    if docker image inspect "$image:vm" > /dev/null 2>&1; then docker tag "$image:vm" "$image:previous"; else kept=0; fi
+done
+# The router, the generator and the accounts' page, each on its own port: any
+# HTTP answer from the last one, its pages being its own business.
+answers() {
+    curl -fsS --max-time 5 "${ITSACV_STATUS_URL:-http://127.0.0.1:18790/api/status}" > /dev/null 2>&1 &&
+        curl -fsS --max-time 5 http://127.0.0.1:8789/healthz > /dev/null 2>&1 &&
+        curl -sS --max-time 5 http://127.0.0.1:18791/ > /dev/null 2>&1
+}
 if ! { capped && BUILDX_BUILDER="$builder" docker compose -f "$compose" up -d --build; }; then
     docker buildx stop "$builder" > /dev/null 2>&1 || true
     echo "$head $((failures + 1)) $now" > "$failed"
@@ -83,6 +102,24 @@ if ! { capped && BUILDX_BUILDER="$builder" docker compose -f "$compose" up -d --
     exit 1
 fi
 rm -f "$failed"
+# Five minutes to answer: the VM may be busy.
+healthy=0
+for _ in $(seq "${ITSACV_HEALTH_TRIES:-30}"); do
+    if answers; then healthy=1; break; fi
+    sleep "${ITSACV_HEALTH_WAIT:-10}"
+done
+if [ "$healthy" -eq 0 ]; then
+    echo "$head" > "$broken"
+    docker buildx stop "$builder" > /dev/null 2>&1 || true
+    if [ "$kept" -eq 1 ]; then
+        for image in $images; do docker tag "$image:previous" "$image:vm"; done
+        docker compose -f "$compose" up -d --no-build
+        echo "auto-deploy: $head did not answer: back to the previous version" >&2
+    else
+        echo "auto-deploy: $head did not answer, and there is no previous version" >&2
+    fi
+    exit 1
+fi
 echo "$head" > "$state"
 echo "auto-deploy: deployed $head"
 # Idle until the next deploy; its cache stays, bounded.

@@ -1,6 +1,6 @@
 <!-- ITSACV-STATE
-NEXT: 6.4g
-TITLE: the premium backup restored once, on the owner's machines (sheet 7 of the recette)
+NEXT: 6.19
+TITLE: the manual recette sheets 1, 8, 9, 10 and 11 become real-browser and real-router tests on the CI
 WRITTEN-AT: 2026-12-17
 -->
 
@@ -111,8 +111,22 @@ Traps met, each cost time once:
 Tick a step only when it is merged on `main` (or, for a manual sheet, when
 the owner says it passed). Only open steps are here, NEXT first; each says
 what is done, what is left and how to check it. Their history and every
-finished step (1.1 to 6.17) are in `HANDOVER-ARCHIVE.md`.
+finished step (1.1 to 6.18) are in `HANDOVER-ARCHIVE.md`.
 
+- [ ] **6.19** (the owner, 2026-12-17: "do not stop because it depends on
+  me") **The manual recette, automated as sheet 2 was.** With the WebDriver
+  helper of `test/print.test.js` (move it to `test/fixtures/browser.js`),
+  required on the CI's Linux, skipped elsewhere: sheet 8 (a status and a
+  note survive a reload, the filter, the CSV, the follow-up mark), sheet 10
+  (4 visitors on one invitation, the 4th refused; own profile without an
+  invitation refused), sheet 1 (the add-on loaded unpacked in Chrome, a
+  test profile, an invented offer page, a fake model: the popup's progress
+  then the PDF link). Sheets 9 and 11 against the real router binary, a
+  fake `claude` program and the fake key: the backend that answers, the
+  journal's audience, 403 without it, 429 past `customer_daily_requests`.
+  Check first what `tests/audience.rs`, `test/addon.test.js` and
+  `test/premium-limits.test.js` already prove; tick each sheet in
+  `docs/RECETTE-MANUELLE.md` once the CI holds it.
 - [ ] **6.4g** (2026-11-19, the owner) **An off-machine copy of the
   premium base, restored once.** Done and deployed: `premium/journal.js`
   (a base a day by `VACUUM INTO`, then a SQLite changeset per 5 minutes
@@ -130,11 +144,6 @@ finished step (1.1 to 6.17) are in `HANDOVER-ARCHIVE.md`.
   becomes a call to it.
 - [ ] **2.5** The owner's profile edits, recompiled (private data, on his
   machine; nothing in the repository).
-- [ ] **2.24** (the owner, 2026-10-06) **The A4 page in the browser.**
-  Code done (2.24a-d: `GET /api/jobs/:id/page`, `web/cv.html`, `cv.css`,
-  `cv.js`). Left: sheet 2 of the recette (Firefox print: one A4 page, the
-  colours, no toolbar printed). Known loss, said in the page: the server's
-  ATS check of the PDF (the browser prints it, the server never sees it).
 - [ ] **2.26** (the owner, 2026-10-13) **Run-to-run variance.** Sonnet
   measured: about 6 points, mostly from the listing. Left: sheet 3 of the
   recette (Bionic at temperature 0, `variance.mjs`, 5 runs); scores that
@@ -174,27 +183,15 @@ finished step (1.1 to 6.17) are in `HANDOVER-ARCHIVE.md`.
 
 ## 9. Open on purpose
 
-- **Seen 2026-10-06 on a real offer (both models, private run in
-  `~/.itsaresume/out`): requirements matched to the wrong profile skill by
-  name.** "stockage" became yes through the skill `p2p` (both runs), "AI"
-  through `alerting` (Sonnet), "SRE" through `devops` (the local model);
-  each "named like the profile skill" repair keeps that one skill and drops
-  the right ones (PostgreSQL, Prometheus...). The local model also scored
-  88 where Sonnet scored 70, and a misspelt requirement ("scalarment")
-  passed the stated-in-the-offer rule. Not caused by router 8.46: no
-  refusal, no leak (links and the recruiter's name absent from both PDFs).
-  2.3b-i closed the terms ("stockage", "AI": a term no longer settles a
-  requirement); the shortlist is 2.3b-ii.
 - **The owner's own Bionic use** (2026-10-06, not tested): a visitor's
   local job loads qwen3-coder-next (48 GB) at its first request; if the
   owner is using another model in Bionic then, Bionic's JIT eviction may
   unload his, or memory may run short. Measure before calling it safe.
-- **Calls that fail before an answer count no tokens** (left open by the
-  2026-10-05 red team; its fixed items are in the archive).
-
 - The VM deploys whatever `main` holds (3.5): the gate is the CI that a
-  merge needs, nothing after it. No rollback but a revert on `main`; a
-  failed build leaves the running containers as they were.
+  merge needs. A failed build leaves the running containers as they
+  were; a version that does not answer within 5 minutes is taken back to
+  the previous images (3.6). One that answers but is wrong still needs a
+  revert on `main`, and a base migrated by the new version is not undone.
 
 - An invitation code rides in the URL (`?i=`): it stays in the visitor's
   history and address bar and in the VM's Caddy access log. 96 random

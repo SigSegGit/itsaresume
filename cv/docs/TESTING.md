@@ -37,6 +37,7 @@ property it proves.
 | reused: the offer keywords an experience already says, none it does not | — |
 | detail 1 keeps two items per experience; detail 3 lifts the reference cap | A4 2.61: detail 1 keeps CONCISE items per experience |
 | fill says how many ranked items were left out: two pages only when some were | A4 2.61: two pages do not stretch the spacing |
+| two pages only when the second one holds something | 2.24: no blank second page; 2.24: a must is never cut for one page |
 | the page offers the four options and lays out columns, two pages and highlights | — |
 | 4.x: the A4 page knows the docx palettes and draws with them | — |
 | the keywords the visible CV covers, and the ones it leaves out | A4: a keyword is a whole word |
@@ -261,6 +262,7 @@ property it proves.
 | a monitoring tool ("Centreon") is adjacent to the Geneos the profile practises, whatever the model says | 6.5d: Centreon is a monitoring tool |
 | a monitoring product the profile lacks ("Dynatrace") is adjacent to the one it practises, run after run | 6.16: Dynatrace is a monitoring tool |
 | a short product name is a yes only through a skill that names it; "QA" stays with the model | 2.1d: a short product is judged whole |
+| a requirement the offer states by another of its names is kept; a neighbour or a wider word is not | 6.18: another name of what the offer says is stated; 6.18: a word no label takes is not another name |
 | a product of a practised family is adjacent: databases, as-code, CI/CD, containers, clouds, schedulers | — |
 | a sibling held at lab level brings nothing near ("OpenShift" beside a lab Docker) | Coverage (2.28b): a lab sibling brings nothing near |
 | a short term ("AI" on an alerting skill) does not place the skill on a concept | Lexicon (2.28b): a short term places nothing; Vocabulary (2.28b): a two-character term says nothing |
@@ -992,6 +994,12 @@ property it proves.
 | GDPR: the server needs the notice accepted, and serves export and erasure | GDPR: registration needs the notice accepted |
 | database: a snapshot is a whole, readable copy; only the last ones are kept | Database: old snapshots are dropped |
 
+## `test/print.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| the browsers the recette names are there where they must be | — |
+
 ## `test/profiles.test.js`
 
 | Property (the test name) | Sabotage defences |
@@ -1017,6 +1025,7 @@ property it proves.
 | the card of a running job is not rebuilt while its step is the same: the animation goes on | — |
 | before sending: the time of the chosen model, in the menu and under it, in both languages | — |
 | the animation is light, and stops for who asked for less motion | — |
+| a call that fails before an answer is counted, its tokens unknown, never written as zero | Tokens: a failed call is heard; Tokens: a failed call is no backend's |
 
 ## `test/qa.test.js`
 
@@ -1387,6 +1396,6 @@ property it proves.
 | 2.40: a yes is never lowered by the count (an umbrella skill no bullet cites counts 0) | — |
 | 2.40: a requirement stating no number of years is left to the other rules | — |
 
-**923 tests, 738 of them covered by at least one sabotage defence.**
+**927 tests, 741 of them covered by at least one sabotage defence.**
 
 Defences naming a test that does not exist: "Anglais professionnel" is met by the profile's "Anglais — bilingue", and counts, "Compétences obligatoires : Ansible, DevOps.": DevOps is must, "Conteneurisation" marked no by the model comes out yes through Docker, "Cycle de delivery" marked no by the model comes out yes through Jenkins, "Expérience SQL" marked no is met through the profile's expert PostgreSQL, "Idéalement, une première expérience GCP.": GCP is nice, "Il y a plus de 10 serveurs Linux à administrer.": Linux is left to the model, "It would be a big plus to know Sigstore.": Sigstore is nice, "Kafka serait un plus. | Compétences requises : Kafka, Linux.": Kafka is must, "Kubernetes is not required for this role.": Kubernetes is left to the model, "La connaissance d'Ansible n'est pas obligatoire mais sera appréciée.": Ansible is nice, "Maîtrise du SQL" marked no is met through the profile's expert PostgreSQL, "Nice to have: | - Kafka | - Terraform | ": Terraform is nice, "Profil souhaité : | - PostgreSQL | ": PostgreSQL is left to the model, "Scrum Master" asks for no degree, "Un plus grand nombre de clusters PostgreSQL.": PostgreSQL is left to the model, "Une certification AWS est un atout.": AWS is left to the model, "Une connaissance de Kafka, Terraform et Ansible serait appréciée.": Kafka is nice, a Bac+5 in the education meets "Diplôme ingénieur ou Master informatique", a Bac+5 in the education meets "école d'ingénieurs ou équivalent", stem: automation and automated are one word, stem: process and processes are one word, stem: product and production are two words

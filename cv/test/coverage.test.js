@@ -163,6 +163,18 @@ test('a short product name is a yes only through a skill that names it; "QA" sta
   assert.equal(judge('QA', { match: 'yes', skills: ['python'] }).row.match, 'yes');
 });
 
+// 6.18: the offer says "PostgreSQL", the model "Postgres": the same thing by
+// another name, a must that vanished as "not stated in the offer".
+test('a requirement the offer states by another of its names is kept; a neighbour or a wider word is not', () => {
+  const kept = (name, offer) => normalize(answer([{ name, importance: 'must', match: 'no', skills: [], note: '' }]), v4(), { offer }).analysis.requirements.some((row) => row.name === name);
+  for (const [name, offer] of [['Postgres', 'Maîtrise de PostgreSQL exigée.'], ['PostgreSQL', 'Postgres en production.'], ['Infrastructure as Code', 'Vous pratiquez l’IaC.'], ['OVH', 'Hébergement OVHcloud.']]) {
+    assert.equal(kept(name, offer), true, `${name} / ${offer}`);
+  }
+  for (const [name, offer] of [['MySQL', 'Maîtrise de PostgreSQL exigée.'], ['Terraform', 'Vous pratiquez l’IaC.'], ['Infrastructure as Code', 'Terraform exigé.'], ['Postgres Enterprise Manager', 'PostgreSQL exigé.'], ['Postgres', 'Maîtrise d’Oracle exigée.']]) {
+    assert.equal(kept(name, offer), false, `${name} / ${offer}`);
+  }
+});
+
 // 2.1d: products offers name often and the table lacked: the model alone
 // decided them, and changed its mind between runs.
 test('a product of a practised family is adjacent: databases, as-code, CI/CD, containers, clouds, schedulers', () => {

@@ -11,7 +11,7 @@ import { identityNames, kindOf, LANGUAGES } from './profile.js';
 import { blocked } from './evidence.js';
 import { backsRequirement } from './tailor.js';
 import { cleanName, LIMITS } from './guard.js';
-import { alike, defaultIndex, members, skillConcepts } from './lexicon.js';
+import { alike, defaultIndex, members, otherName, skillConcepts, technologies } from './lexicon.js';
 import { coverage, STRONG_LEVELS } from './coverage.js';
 import { importanceIn } from './importance.js';
 import { linkedSkills, placesOnConcept, sameConcepts } from './links.js';
@@ -126,8 +126,9 @@ export function normalize(input, profile, { assessment, offer } = {}) {
   // A requirement the offer does not state is the model's invention (it would
   // bring R&D projects and short missions onto the CV, and score): dropped.
   if (offer !== undefined) {
+    const named = technologies(defaultIndex(), offer);
     analysis.requirements = (analysis.requirements ?? []).filter((requirement) => {
-      if (statedIn(offer, String(requirement.name ?? ''))) return true;
+      if (statedIn(offer, String(requirement.name ?? '')) || otherName(defaultIndex(), named, String(requirement.name ?? ''))) return true;
       repairs.push(`requirement ${requirement.name}: not stated in the offer, dropped`);
       return false;
     });

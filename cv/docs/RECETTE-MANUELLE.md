@@ -40,21 +40,11 @@ est un CV sur une page, au nom du profil de test, adapté à l'offre.
 
 ---
 
-## 2. L'impression de la page A4 dans Firefox (2.24) — [ ]
+## 2. L'impression de la page A4 dans Firefox (2.24) — [x]
 
-**Il faut** : Firefox, un CV déjà généré.
-
-1. Sur la page d'accueil (locale ou publique), sur la carte d'un CV
-   terminé → « Page A4 ».
-2. Essayer « Couleurs » (nouveau : Marine, Bordeaux, Forêt, Ardoise,
-   Graphite) : les titres et les filets changent de couleur.
-3. Cliquer « Imprimer / PDF » → destination « Enregistrer au format PDF »,
-   marges « Aucune ».
-
-**Attendu** : une seule page A4, le texte sélectionnable dans le PDF, pas
-de bouton ni de barre d'options imprimés, les couleurs choisies présentes.
-
-**Si ça rate** : noter le nombre de pages et ce qui déborde ; joindre le PDF.
+**Rien à faire** : la CI imprime la page avec Firefox et Chrome à chaque
+changement (`test/print.test.js`) : une page A4, texte sélectionnable,
+couleurs choisies, aucune barre d'outils.
 
 ---
 
