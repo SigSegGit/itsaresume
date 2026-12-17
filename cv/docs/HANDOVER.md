@@ -1,6 +1,6 @@
 <!-- ITSACV-STATE
-NEXT: 6.4g
-TITLE: the premium backup restored once, on the owner's machines (sheet 7 of the recette)
+NEXT: 6.19
+TITLE: the manual recette sheets 1, 8, 9, 10 and 11 become real-browser and real-router tests on the CI
 WRITTEN-AT: 2026-12-17
 -->
 
@@ -113,6 +113,20 @@ the owner says it passed). Only open steps are here, NEXT first; each says
 what is done, what is left and how to check it. Their history and every
 finished step (1.1 to 6.18) are in `HANDOVER-ARCHIVE.md`.
 
+- [ ] **6.19** (the owner, 2026-12-17: "do not stop because it depends on
+  me") **The manual recette, automated as sheet 2 was.** With the WebDriver
+  helper of `test/print.test.js` (move it to `test/fixtures/browser.js`),
+  required on the CI's Linux, skipped elsewhere: sheet 8 (a status and a
+  note survive a reload, the filter, the CSV, the follow-up mark), sheet 10
+  (4 visitors on one invitation, the 4th refused; own profile without an
+  invitation refused), sheet 1 (the add-on loaded unpacked in Chrome, a
+  test profile, an invented offer page, a fake model: the popup's progress
+  then the PDF link). Sheets 9 and 11 against the real router binary, a
+  fake `claude` program and the fake key: the backend that answers, the
+  journal's audience, 403 without it, 429 past `customer_daily_requests`.
+  Check first what `tests/audience.rs`, `test/addon.test.js` and
+  `test/premium-limits.test.js` already prove; tick each sheet in
+  `docs/RECETTE-MANUELLE.md` once the CI holds it.
 - [ ] **6.4g** (2026-11-19, the owner) **An off-machine copy of the
   premium base, restored once.** Done and deployed: `premium/journal.js`
   (a base a day by `VACUUM INTO`, then a SQLite changeset per 5 minutes
