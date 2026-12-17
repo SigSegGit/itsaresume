@@ -77,6 +77,9 @@
     "src/coverage.js",
     "data/tech.json",
     "test/coverage.test.js",
+    "test/corpus-match.test.js",
+    "test/slim.test.js",
+    "src/measure.js",
     "bin/itsacv.js",
     "test/degree.test.js",
     "src/compare.js",
@@ -1823,6 +1826,55 @@
       "dead": "      repairs = [...merged.repairs, ...normalised.repairs];",
       "expect": [
         "an answer whose keys sit inside an unclosed \"fit\" is put back in shape, the repair reported"
+      ]
+    },
+    "6.5f: the importance comes from the listing": {
+      "file": "src/listing.js",
+      "live": "importance: listed[at].importance, match: row.match",
+      "dead": "importance: row.importance, match: row.match",
+      "expect": [
+        "a listed requirement answered by its id alone takes its name and importance from the listing"
+      ]
+    },
+    "6.5f: an untrusted nameless row is dropped": {
+      "file": "src/listing.js",
+      "live": "if (nameless && (at < 0 || at >= listed.length || used.get(id) > 1)) {",
+      "dead": "if (nameless && (at < 0 || at >= listed.length)) {",
+      "expect": [
+        "a nameless row whose id is unknown or given twice is dropped, its listed row comes back as \"no\""
+      ]
+    },
+    "6.5f: slim changes the instructions": {
+      "file": "src/prompt.js",
+      "live": "slim && listed.length ? slimSystem(profile) : SYSTEM",
+      "dead": "false && listed.length ? slimSystem(profile) : SYSTEM",
+      "expect": [
+        "ITSACV_PROMPT=slim asks for listed rows by id and, with titles, for no free text"
+      ]
+    },
+    "2.1d: a short product is judged whole": {
+      "file": "src/kinds.js",
+      "live": "if (SHORT_PRODUCTS.has(whole))",
+      "dead": "if (false)",
+      "expect": [
+        "a short product name is a yes only through a skill that names it; \"QA\" stays with the model",
+        "a model that says \"yes\" through an unrelated skill gains no yes the label refuses"
+      ]
+    },
+    "2.1d: DB2 is a database": {
+      "file": "data/tech.json",
+      "live": "\"id\": \"tech:db2\",\n   \"fr\": \"DB2\",\n   \"en\": \"DB2\",",
+      "dead": "\"id\": \"tech:db2\",\n   \"fr\": \"DB2-sabotaged\",\n   \"en\": \"DB2-sabotaged\",",
+      "expect": [
+        "a model that says \"no\" to everything takes nothing the profile holds: the code restores each labelled match"
+      ]
+    },
+    "6.15: an obstacle is no operation": {
+      "file": "src/text.js",
+      "live": "OPERATIONS = `anomal incident",
+      "dead": "OPERATIONS = `détect anomal incident",
+      "expect": [
+        "detecting people's obstacles stays a quality"
       ]
     },
     "Quality: a technical activity is never a quality": {

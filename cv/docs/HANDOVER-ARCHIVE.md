@@ -1294,10 +1294,22 @@ so "HANDOVER 3.1" in a test or a comment is found here.
   (`checkout.session.expired`) drops its pending order; a delayed method
   (`checkout.session.async_payment_succeeded`) credits as a card. The
   owner subscribes the endpoint to those four events. 3 tests, 5 defences.
+- [x] **6.16** (seen 2026-12-14, an SRE offer run three times) A named
+  product the profile lacks read "no" or "adjacent" by run (Dynatrace).
+  It is adjacent: the owner's ruling of 2026-10-25, a tool of a practised
+  family is near it. `data/tech.json` gained 8 monitoring products, so the
+  code decides, whatever the model says. 1 test (24 cases), 1 defence.
+- [x] **2.1d** (2026-12-17) The corpus says, for 156 technical
+  requirements, the match the synthetic profile deserves (`match`), and
+  `test/corpus-match.test.js` holds the code to it against a model that
+  says "no" to everything, then "yes" through an unrelated skill. Found:
+  "Go" or "z/OS" through Terraform was a full yes (no word long enough to
+  check); now judged whole (`SHORT_PRODUCTS`, `src/kinds.js`). 15 products
+  added. One known gap, `match_known`: Control Tower (AWS).
 - [x] **6.15** (seen on an SRE offer, 2026-12-14) Three readings
   fixed. "Détection proactive des incidents" held a quality word
   ("proactiv") and was set apart, unscored: a name holding a technical
-  activity (`OPERATIONS` in `src/text.js`: détect, incident, monitor,
+  activity (`OPERATIONS` in `src/text.js`: anomal, incident, monitor,
   supervis, alert, observab) is never a quality (`isQuality`,
   `src/kinds.js`). "Esprit critique", "sens critique", "critical thinking"
   are qualities (they counted as unmet must-haves). A layout failure names
@@ -1399,9 +1411,7 @@ so "HANDOVER 3.1" in a test or a comment is found here.
     the first attempt, 132-205 s each, 0.83-0.91 page, ATS ok. The low
     scores (15-47 on SRE/platform offers) come from the profile (Kubernetes
     "never claimed", DNS/TCP/IP waiting for the owner), not from the code.
-  - [ ] **2.1d** (deferred: no ground truth to measure it against; label
-    the expected grounding of the corpus first, or drop it) The equivalents of 2.7 (`relate()`) measured on the
-    corpus: grounding of each label against the synthetic profile.
+  - [x] **2.1d** Done 2026-12-17, above.
 
 - [ ] **2.5** The owner's profile edits, recompiled (private data).
 

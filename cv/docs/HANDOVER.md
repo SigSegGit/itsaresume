@@ -1,7 +1,7 @@
 <!-- ITSACV-STATE
 NEXT: 6.5f
 TITLE: an analysis takes about 15 s on the laptop (Haiku) and the VM (Sonnet); the owner says if that closes 6.5
-WRITTEN-AT: 2026-12-03
+WRITTEN-AT: 2026-12-17
 -->
 
 # Handover — the CV generator (`cv/`)
@@ -111,7 +111,7 @@ Traps met, each cost time once:
 Tick a step only when it is merged on `main` (or, for a manual sheet, when
 the owner says it passed). Only open steps are here, NEXT first; each says
 what is done, what is left and how to check it. Their history and every
-finished step (1.1 to 6.15) are in `HANDOVER-ARCHIVE.md`.
+finished step (1.1 to 6.16) are in `HANDOVER-ARCHIVE.md`.
 
 - [ ] **6.4g** (2026-11-19, the owner) **An off-machine copy of the
   premium base, restored once.** Done and deployed: `premium/journal.js`
@@ -128,18 +128,6 @@ finished step (1.1 to 6.15) are in `HANDOVER-ARCHIVE.md`.
   `"integrity": "ok"`). Tick when it does. Later: when ITSaNAS ships
   `itsanas copies --newest`, `readCopies` in `premium/backup-watch.js`
   becomes a call to it.
-- [ ] **6.16** (seen 2026-12-14, an SRE offer run three times) **A named
-  product the profile lacks reads "no" or "adjacent" by run.** Dynatrace
-  (a must) was `no` twice, then `adjacent` through Prometheus, Grafana,
-  ELK (score 54 then 58). Decide by code, as `coverage.js` does for
-  names: a requirement naming one product (a `tech:` concept of
-  `data/tech.json`) that no profile skill names is `no`, whatever the
-  model says; or say why adjacent stands. A test in `test/coverage.test.js`
-  with a sabotage line; then rerun one offer three times and compare
-  `analysis.json` (`itsacv compare`).
-- [~] **2.1** Measure quality. Left: **2.1d**, deferred: the grounding of
-  the corpus labels against the synthetic profile (2.7's `relate()`).
-  Label the expected grounding in `corpus/` first, or drop the step.
 - [ ] **2.5** The owner's profile edits, recompiled (private data, on his
   machine; nothing in the repository).
 - [ ] **2.24** (the owner, 2026-10-06) **The A4 page in the browser.**
@@ -268,6 +256,11 @@ finished step (1.1 to 6.15) are in `HANDOVER-ARCHIVE.md`.
 
 - **6.4g**: his age key and sheet 7 of the recette (§8).
 - **6.5f**: is an analysis in about 15 s (10 s was the aim) enough to close
-  the step? Recommended: yes.
+  the step? Recommended: yes. If not, the shorter answer is written and off:
+  `ITSACV_PROMPT=compact,shortlist,slim` (a listed requirement answered by
+  its id). Its real runs are missing: the laptop's Claude login expired
+  (2026-12-17). Once he has logged in again, replay the offers (arms
+  `base`, `base2`, `slim`, `slim2`); on by default only if no stable "yes"
+  is lost.
 
 In `~/.itsaresume/HANDOVER-prive.md` (private).
