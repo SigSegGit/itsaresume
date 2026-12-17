@@ -107,7 +107,7 @@ class FakeElement extends FakeNode {
  * play a background tab), `settle()` to let pending work finish, `tick()` to fire
  * the timers due, and `close()` to leave every later fetch pending.
  */
-export function loadPage(server, { token = 't'.repeat(48), lang } = {}) {
+export function loadPage(server, { token = 't'.repeat(48), lang, now } = {}) {
   const byId = new Map();
   // An element written with the hidden attribute starts hidden, as in a browser.
   for (const match of HTML.matchAll(/<(\w+)([^>]*)>/g)) {
@@ -126,6 +126,7 @@ export function loadPage(server, { token = 't'.repeat(48), lang } = {}) {
   const fetches = [];
   const timers = [];
   const delays = [];
+  const intervals = [];
   let closed = false;
   const fetch = async (path, init = {}) => {
     if (closed) return new Promise(() => {});
@@ -133,7 +134,7 @@ export function loadPage(server, { token = 't'.repeat(48), lang } = {}) {
     const { status = 200, body = {} } = await server(path, init);
     return { ok: status >= 200 && status < 300, status, json: async () => JSON.parse(JSON.stringify(body)) };
   };
-  const context = createContext({ document, Node: FakeNode, fetch, console, btoa, setTimeout: (fn, ms) => { delays.push(ms); timers.push(fn); }, clearTimeout: () => {}, ...(lang ? { navigator: { languages: [lang] } } : {}) });
+  const context = createContext({ document, Node: FakeNode, fetch, console, btoa, setTimeout: (fn, ms) => { delays.push(ms); timers.push(fn); }, clearTimeout: () => {}, setInterval: (fn, ms) => { intervals.push({ fn, ms }); }, ...(now ? { Date: class extends Date { static now() { return now(); } } } : {}), ...(lang ? { navigator: { languages: [lang] } } : {}) });
   // 6.7: i18n.js first, as in the page (no browser language: French; `lang`, the browser's).
   runInContext(I18N, context, { filename: 'web/i18n.js' });
   runInContext(`'use strict';\n${SOURCE}`, context, { filename: 'web/app.js' });
@@ -149,6 +150,10 @@ export function loadPage(server, { token = 't'.repeat(48), lang } = {}) {
     async tick() {
       for (const fn of timers.splice(0)) fn();
       await settle();
+    },
+    /** Fire the intervals shorter than `under` ms: the page's own clock, no fetch. */
+    beat(under = 1000) {
+      for (const { fn, ms } of intervals) if (ms < under) fn();
     },
     close() {
       closed = true;
