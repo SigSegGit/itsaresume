@@ -5,31 +5,38 @@
   "requirements": [
     {
       "name": "Red Hat",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Debian",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Veeam",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Zabbix",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Linux",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "VMware",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Ansible",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "adjacent"
     },
     {
       "name": "permis B",

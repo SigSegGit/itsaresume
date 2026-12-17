@@ -5,11 +5,13 @@
   "requirements": [
     {
       "name": "VMware",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Azure",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "adjacent"
     },
     {
       "name": "ITIL",

@@ -5,19 +5,23 @@
   "requirements": [
     {
       "name": "Cisco",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Fortinet",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "OSPF",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "BGP",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "CCNP",
@@ -25,19 +29,23 @@
     },
     {
       "name": "Linux",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Python",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "yes"
     },
     {
       "name": "Ansible",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "adjacent"
     },
     {
       "name": "Aruba",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     }
   ],
   "expected": {

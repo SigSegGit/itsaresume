@@ -5,31 +5,38 @@
   "requirements": [
     {
       "name": "GCP",
-      "importance": "must"
+      "importance": "must",
+      "match": "adjacent"
     },
     {
       "name": "Linux",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Kubernetes",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "DNS",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "TCP/IP",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Datadog",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Istio",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "CKA",

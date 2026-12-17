@@ -5,55 +5,68 @@
   "requirements": [
     {
       "name": "Kubernetes",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "AWS",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "EKS",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Terraform",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "Linux",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Python",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "Go",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Helm",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Argo CD",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "GitLab CI",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Prometheus",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Grafana",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Vault",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "CKA",

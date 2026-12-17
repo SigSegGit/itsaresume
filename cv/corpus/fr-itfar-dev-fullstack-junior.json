@@ -5,39 +5,48 @@
   "requirements": [
     {
       "name": "React",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Node.js",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "TypeScript",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "JavaScript",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "MongoDB",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Jest",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Cypress",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Figma",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Docker",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "yes"
     }
   ],
   "expected": {

@@ -5,35 +5,43 @@
   "requirements": [
     {
       "name": "COBOL",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "z/OS",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "DB2",
-      "importance": "must"
+      "importance": "must",
+      "match": "adjacent"
     },
     {
       "name": "JCL",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "CICS",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Control-M",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Java",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Git",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     }
   ],
   "expected": {

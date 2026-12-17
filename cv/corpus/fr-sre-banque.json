@@ -5,43 +5,53 @@
   "requirements": [
     {
       "name": "Kubernetes",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "AWS",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "Terraform",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "Ansible",
-      "importance": "must"
+      "importance": "must",
+      "match": "adjacent"
     },
     {
       "name": "Prometheus",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Grafana",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Linux",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Python",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "Go",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Kafka",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Anglais",

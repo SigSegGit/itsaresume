@@ -5,27 +5,33 @@
   "requirements": [
     {
       "name": "PHP",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Zend Framework",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "MySQL",
-      "importance": "must"
+      "importance": "must",
+      "match": "adjacent"
     },
     {
       "name": "jQuery",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Symfony",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "PHPUnit",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     }
   ],
   "expected": {

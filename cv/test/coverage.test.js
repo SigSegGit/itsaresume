@@ -151,6 +151,31 @@ test('a monitoring product the profile lacks ("Dynatrace") is adjacent to the on
   }
 });
 
+// 2.1d: a name of one or two letters has no content word to check, so any
+// skill the model gave made it a full yes ("Go" through Terraform).
+test('a short product name is a yes only through a skill that names it; "QA" stays with the model', () => {
+  for (const name of ['Go', 'R', 'C', 'C++', 'C#', 'z/OS']) {
+    const { row } = judge(name, { match: 'yes', skills: ['terraform'] });
+    assert.deepEqual([name, row.match, row.judged], [name, 'adjacent', true]);
+    const held = { ...v4(), skills: [...v4().skills, { id: 'held', name, aliases: [], group: 'ai', level: 'proficient' }] };
+    assert.equal(judge(name, { profile: held, match: 'yes', skills: ['held'] }).row.match, 'yes', name);
+  }
+  assert.equal(judge('QA', { match: 'yes', skills: ['python'] }).row.match, 'yes');
+});
+
+// 2.1d: products offers name often and the table lacked: the model alone
+// decided them, and changed its mind between runs.
+test('a product of a practised family is adjacent: databases, as-code, CI/CD, containers, clouds, schedulers', () => {
+  const held = { MySQL: ['DB2', 'Sybase', 'CockroachDB'], Terraform: ['SaltStack'], Jenkins: ['CircleCI', 'FluxCD', 'TeamCity'], Docker: ['Rancher', 'HashiCorp Nomad'], AWS: ['OVHcloud', 'Scaleway'], 'Control-M': ['Dollar Universe', 'VTOM', 'IBM Workload Scheduler'], MongoDB: ['Cassandra'] };
+  for (const [name, products] of Object.entries(held)) {
+    const profile = { ...v4(), skills: [...v4().skills.filter((skill) => !['aws', 'terraform', 'docker', 'postgresql', 'oracle', 'gcp'].includes(skill.id)), { id: 'held', name, aliases: [], group: 'ai', level: 'proficient' }] };
+    for (const product of products) {
+      const { row } = judge(product, { profile });
+      assert.deepEqual([product, row.match, row.skills], [product, 'adjacent', ['held']], JSON.stringify(row));
+    }
+  }
+});
+
 test('a sibling held at lab level brings nothing near ("OpenShift" beside a lab Docker)', () => {
   assert.equal(judge('OpenShift').row.match, 'no');
 });

@@ -5,47 +5,58 @@
   "requirements": [
     {
       "name": "Argo CD",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Helm",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "PostgreSQL",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "Redis",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "GitHub Actions",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Kubernetes",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Terraform",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "Go",
-      "importance": "must"
+      "importance": "must",
+      "match": "no"
     },
     {
       "name": "Python",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "Rust",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "Datadog",
-      "importance": "nice"
+      "importance": "nice",
+      "match": "no"
     },
     {
       "name": "SOC 2",

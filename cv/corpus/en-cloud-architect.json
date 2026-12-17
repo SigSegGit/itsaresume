@@ -5,27 +5,34 @@
   "requirements": [
     {
       "name": "AWS Solutions Architect Professional",
-      "importance": "must"
+      "importance": "must",
+      "match": "adjacent"
     },
     {
       "name": "AWS Organizations",
-      "importance": "must"
+      "importance": "must",
+      "match": "adjacent"
     },
     {
       "name": "Control Tower",
-      "importance": "must"
+      "importance": "must",
+      "match": "adjacent",
+      "match_known": true
     },
     {
       "name": "Terraform",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "CloudFormation",
-      "importance": "must"
+      "importance": "must",
+      "match": "adjacent"
     },
     {
       "name": "Python",
-      "importance": "must"
+      "importance": "must",
+      "match": "yes"
     },
     {
       "name": "ISO 27001",
