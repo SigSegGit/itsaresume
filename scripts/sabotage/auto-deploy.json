@@ -9,6 +9,46 @@
     "cv/deploy/vm-generator/test-auto-deploy.sh"
   ],
   "defences": {
+    "Auto-deploy: a silent version is seen": {
+      "file": "cv/deploy/vm-generator/auto-deploy.sh",
+      "live": "if [ \"$healthy\" -eq 0 ]; then",
+      "dead": "if false; then",
+      "expect": [
+        "a_version_that_never_answers_is_taken_back"
+      ]
+    },
+    "Auto-deploy: the serving images are kept": {
+      "file": "cv/deploy/vm-generator/auto-deploy.sh",
+      "live": "then docker tag \"$image:vm\" \"$image:previous\"; else",
+      "dead": "then :; else",
+      "expect": [
+        "a_version_that_never_answers_is_taken_back"
+      ]
+    },
+    "Auto-deploy: the previous version runs again": {
+      "file": "cv/deploy/vm-generator/auto-deploy.sh",
+      "live": "        docker compose -f \"$compose\" up -d --no-build\n",
+      "dead": "",
+      "expect": [
+        "a_version_that_never_answers_is_taken_back"
+      ]
+    },
+    "Auto-deploy: a silent commit is not rebuilt": {
+      "file": "cv/deploy/vm-generator/auto-deploy.sh",
+      "live": "if [ \"$(cat \"$broken\" 2>/dev/null)\" = \"$head\" ]; then",
+      "dead": "if false; then",
+      "expect": [
+        "a_version_that_never_answers_is_taken_back"
+      ]
+    },
+    "Auto-deploy: no version to go back to": {
+      "file": "cv/deploy/vm-generator/auto-deploy.sh",
+      "live": "    if [ \"$kept\" -eq 1 ]; then",
+      "dead": "    if true; then",
+      "expect": [
+        "a_first_version_has_nothing_to_go_back_to"
+      ]
+    },
     "Auto-deploy: the builder is capped": {
       "file": "cv/deploy/vm-generator/auto-deploy.sh",
       "live": "limits=cpu-quota=50000,cpu-period=100000,",

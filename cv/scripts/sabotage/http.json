@@ -86,6 +86,38 @@
     "src/retention.js"
   ],
   "defences": {
+    "Tokens: a failed call is heard": {
+      "file": "src/llm.js",
+      "live": "      onAnswer({ failed: true });\n",
+      "dead": "",
+      "expect": [
+        "a call that fails before an answer is counted, its tokens unknown, never written as zero"
+      ]
+    },
+    "Tokens: a failed call is no backend's": {
+      "file": "src/server.js",
+      "live": "if (answer.failed) job.failedCalls = (job.failedCalls ?? 0) + 1;",
+      "dead": "if (false) job.failedCalls = 0;",
+      "expect": [
+        "a call that fails before an answer is counted, its tokens unknown, never written as zero"
+      ]
+    },
+    "2.24: no blank second page": {
+      "file": "web/cv.js",
+      "live": "(one.left > 0 && two.fill >= SECOND_PAGE)",
+      "dead": "one.left > 0",
+      "expect": [
+        "two pages only when the second one holds something"
+      ]
+    },
+    "2.24: a must is never cut for one page": {
+      "file": "web/cv.js",
+      "live": "one.overflow || (one.left > 0",
+      "dead": "(one.left > 0",
+      "expect": [
+        "two pages only when the second one holds something"
+      ]
+    },
     "Menu (2.34): an unavailable model stays in sight": {
       "file": "web/app.js",
       "live": "    option.disabled = !state?.available;\n",
@@ -379,8 +411,8 @@
     },
     "Tokens: a job keeps the sum of its answers": {
       "file": "src/server.js",
-      "live": "const onAnswer = (answer) => addTokens((job.tokens ??= {}), answer);",
-      "dead": "const onAnswer = (answer) => addTokens({}, answer);",
+      "live": "else addTokens((job.tokens ??= {}), answer);",
+      "dead": "else addTokens({}, answer);",
       "expect": [
         "a job's log line sums the tokens of its model answers per backend, failed or not"
       ]

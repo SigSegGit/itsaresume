@@ -161,6 +161,10 @@ function fill(page, sheet, { detail = DEFAULTS.detail, pages = DEFAULTS.pages } 
   return { spacing, shrunk, overflow: false, fill: ratio(), left };
 }
 
+/** Two pages when one leaves something out and the second would hold some lines at least, not a blank sheet; always when one page would cut a must. */
+const SECOND_PAGE = 0.58;
+const twoPages = (one, two) => one.overflow || (one.left > 0 && two.fill >= SECOND_PAGE);
+
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -297,10 +301,13 @@ async function start() {
     let result;
     if (chosen.pages === 2) {
       // Two pages only when one page leaves ranked items out.
-      const one = fill(page, render(page, sheet, { ...chosen, pages: 1 }), { ...chosen, pages: 1 });
-      if (one.left === 0 && !one.overflow) {
-        result = one;
-        notes.push(t('Tout tient sur une page : la deuxième page n’apporterait rien.'));
+      const single = () => fill(page, render(page, sheet, { ...chosen, pages: 1 }), { ...chosen, pages: 1 });
+      const one = single();
+      const two = fill(page, render(page, sheet, chosen), chosen);
+      if (twoPages(one, two)) result = two;
+      else {
+        result = single();
+        notes.push(one.left === 0 ? t('Tout tient sur une page : la deuxième page n’apporterait rien.') : t('Une seule page : la deuxième serait presque vide.'));
       }
     }
     result ??= fill(page, render(page, sheet, chosen), chosen);

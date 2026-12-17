@@ -492,6 +492,7 @@
     "Deux pages si le contenu le justifie": "Two pages if the content warrants it",
     "Imprimer / PDF": "Print / PDF",
     "CV introuvable : relancez la génération depuis la page d’accueil.": "CV not found: run the generation again from the home page.",
+    "Une seule page : la deuxième serait presque vide.": "One page only: the second one would be almost empty.",
     "Tout tient sur une page : la deuxième page n’apporterait rien.": "Everything fits on one page: a second page would add nothing.",
     "Le contenu obligatoire dépasse la page, même à l’interligne minimal.": "The required content overflows the page, even at the tightest line spacing.",
     "Le contenu obligatoire ne tenait qu’en resserrant l’interligne.": "The required content fitted only by tightening the line spacing.",
