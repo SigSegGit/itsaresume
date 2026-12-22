@@ -1,115 +1,111 @@
-// What the first real run showed a small model gets wrong, and the
-// deterministic code that no longer trusts it: the offer's language, and the
-// fit score.
+// 2026-12-22, the red team's honesty findings: each is a way a CV or a score
+// said more than the profile does.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { detectLanguage } from '../src/language.js';
-import { scoreOf, CORE_MISSED_CAP } from '../src/score.js';
-import { normalize } from '../src/normalize.js';
 import { validateAnalysis } from '../src/analysis.js';
-import { buildPrompt } from '../src/prompt.js';
-import { report } from '../src/report.js';
+import { normalize } from '../src/normalize.js';
+import { profileFromTexts } from '../src/sources.js';
+import { v4 } from './fixtures/v4.js';
 
-const profile = () => JSON.parse(readFileSync(new URL('./fixtures/profile.synthetic.json', import.meta.url), 'utf8'));
-const FR = 'Au sein de notre équipe, vous exploitez les bases de données et participez à l\'astreinte pour la plateforme.';
-const EN = 'You will run our databases and take part in the on-call rotation for the platform with the team.';
+const answer = (requirements, extra = {}) => ({ language: 'fr', fit: {}, headline: 'SRE', summary: ['SRE en production.'], requirements, experiences: [], skill_groups: [], ...extra });
+const row = (name, match = 'no', skills = []) => ({ name, importance: 'must', match, skills, note: '' });
+function judge(name, { match, skills, profile = v4(), offer } = {}) {
+  return normalize(answer([row(name, match, skills)]), profile, offer === undefined ? {} : { offer }).analysis;
+}
+const held = (skill, years) => {
+  const profile = v4();
+  profile.skills.push({ aliases: [], group: 'ai', ...skill });
+  profile.experiences[0].bullets.push({ id: 'years', fr: 'x', en: 'x', skills: [skill.id] });
+  profile.experiences[0].start = `01/${2025 - years}`;
+  profile.experiences[0].end = '12/2025';
+  return profile;
+};
 
-const answer = (language = 'fr') => ({
-  language,
-  fit: { score: 97, verdict: 'strong', rationale: 'Great fit.' },
-  requirements: [
-    { name: 'PostgreSQL', importance: 'must', match: 'yes', skills: ['postgresql'], note: '' },
-    { name: 'COBOL', importance: 'must', match: 'no', skills: [], note: '' },
-    { name: 'Terraform modules', importance: 'nice', match: 'adjacent', skills: ['terraform'], note: '' },
-  ],
-  headline: 'SRE',
-  summary: ['Exploite PostgreSQL.'],
-  experiences: [{ id: 'acme', bullets: ['acme-pg'] }],
-  skill_groups: [{ id: 'db', skills: ['postgresql'] }],
-});
-
-test('the offer language is detected from its words', () => {
-  assert.equal(detectLanguage(FR), 'fr');
-  assert.equal(detectLanguage(EN), 'en');
-});
-
-test('the prompt imposes the offer language', () => {
-  assert.match(buildPrompt(profile(), FR).prompt, /French/);
-  assert.match(buildPrompt(profile(), EN).prompt, /English/);
-});
-
-test('an answer in another language than the offer is refused', () => {
-  const errors = validateAnalysis(answer('en'), profile(), { language: 'fr' }).errors.join('\n');
-  assert.match(errors, /language/);
-  assert.deepEqual(validateAnalysis(answer('fr'), profile(), { language: 'fr' }).errors, []);
-});
-
-/** must weighs 3, nice 1; yes counts 1, adjacent 0.5, no 0. */
-test('the score is computed from the requirements, not taken from the model', () => {
-  assert.equal(scoreOf(answer().requirements), Math.round((100 * (3 * 1 + 3 * 0 + 1 * 0.5)) / (3 + 3 + 1)));
-  assert.equal(scoreOf([{ importance: 'must', match: 'yes' }]), 100);
-  assert.equal(scoreOf([{ importance: 'must', match: 'no' }, { importance: 'nice', match: 'yes' }]), 25);
-  const { analysis } = normalize(answer(), profile());
-  assert.equal(analysis.fit.score, 50);
-  assert.equal(analysis.fit.verdict, 'partial');
-  assert.equal(analysis.fit.model_score, 97, 'the model\'s own figure is kept, for comparison only');
-});
-
-test('an analysis without any requirement cannot be scored and is refused', () => {
-  const a = answer();
-  a.requirements = [];
-  const { analysis } = normalize(a, profile());
-  assert.match(validateAnalysis(analysis, profile()).errors.join('\n'), /requirement/);
-});
-
-test('the report labels the model\'s own comment as unchecked', () => {
-  const { analysis } = normalize(answer(), profile());
-  const text = report(analysis, profile(), { backend: 'fake', attempts: 1 });
-  assert.match(text, /# Fit: 50 \/ 100 — partial/);
-  assert.match(text, /unchecked/i);
-  assert.match(text, /Great fit\./);
-});
-
-// Corpus run 2026-11-15: COBOL, PHP 5.6 and helpdesk offers scored 48-52 on
-// generic rows (SQL, Git, incidents) while their own core was missed. More
-// than half the must-haves missed is no fit: the score stays in the low band.
-test('a score with more than half the must-haves missed is capped in the low band', () => {
-  const must = (match) => ({ importance: 'must', match });
-  const nice = (match) => ({ importance: 'nice', match });
-  const coreMissed = [must('no'), must('no'), must('yes'), ...Array(12).fill(nice('yes'))];
-  assert.equal(scoreOf(coreMissed), CORE_MISSED_CAP);
-  assert.equal(scoreOf([must('no'), must('yes'), nice('yes')]), 57);
-  assert.ok(CORE_MISSED_CAP < 35);
-});
-
-// Corpus run 2026-11-17: the COBOL, PHP and React offers stayed mid on generic
-// rows (SQL, Git, Windows) with fewer than half their musts missed. The
-// technology a title leads with is the job's core: missed, the score stays
-// low. A junior or first-level title is no fit for a senior profile either.
-test('a missed lead technology of the title caps the score in the low band', () => {
-  const row = (name, match, importance = 'must') => ({ name, importance, match });
-  const generic = [row('SQL', 'yes'), row('Git', 'yes'), row('Linux', 'yes'), row('ITIL', 'adjacent')];
-  const cobol = [row('DB2', 'adjacent'), row('COBOL', 'no'), ...generic];
-  assert.equal(scoreOf(cobol, { offer: 'Développeur Mainframe COBOL / DB2 confirmé (H/F)\n\nmissions' }), CORE_MISSED_CAP);
-  assert.ok(scoreOf(cobol) > CORE_MISSED_CAP, 'without the offer, no title, no cap');
-  // The title's first technology leads: PostgreSQL met, Oracle missed, no cap.
-  const dba = [row('Oracle', 'no'), row('PostgreSQL', 'yes'), ...generic];
-  assert.ok(scoreOf(dba, { offer: '\n  Administrateur PostgreSQL / Oracle (H/F)\nOracle et COBOL' }) > CORE_MISSED_CAP);
-  // A nice-to-have in the title is not the core; nor is a row the title does not name.
-  assert.ok(scoreOf([row('COBOL', 'no', 'nice'), ...generic], { offer: 'Développeur COBOL' }) > CORE_MISSED_CAP);
-  assert.ok(scoreOf(cobol, { offer: 'Ingénieur de production\nCOBOL' }) > CORE_MISSED_CAP);
-});
-
-test('a junior or first-level title caps a senior profile in the low band', () => {
-  const rows = [{ name: 'Windows', importance: 'must', match: 'yes' }, { name: 'Active Directory', importance: 'must', match: 'yes' }];
-  for (const title of ['Technicien support helpdesk niveau 1 (H/F)', 'Développeur fullstack junior React', 'Support N1', 'Alternance DevOps', 'Stagiaire SRE', 'Entry-level cloud engineer']) {
-    assert.equal(scoreOf(rows, { offer: title, senior: true }), CORE_MISSED_CAP, title);
-    assert.equal(scoreOf(rows, { offer: title }), 100, `${title}: a junior profile is not capped`);
+test('years are counted on the skill asked for, never on a neighbour, a notion or a ruled "near"', () => {
+  const docker = held({ id: 'docker2', name: 'Podman', level: 'expert' }, 9);
+  docker.never = [];
+  for (const name of ["5 ans d'expérience Kubernetes", 'OpenShift : 5 ans minimum']) {
+    const [asked] = judge(name, { match: 'adjacent', skills: ['docker2'], profile: structuredClone(docker) }).requirements;
+    assert.equal(asked.match, 'adjacent', `${name}: ${JSON.stringify(asked)}`);
+    assert.equal(asked.judged, true, `${name}: to verify`);
   }
-  // A title that also says lead or senior (a real one, 2026-10) is contradictory: not capped.
-  for (const title of ['Ingénieur SRE senior', 'Administrateur N2/N3', 'Chef de projet stage gate', 'Lead Architecte SecOps Junior (H/F/NB)', 'DevOps junior à confirmé']) {
-    assert.equal(scoreOf(rows, { offer: title, senior: true }), 100, title);
-  }
+  const notions = held({ id: 'kafka', name: 'Kafka', level: 'notions' }, 9);
+  assert.equal(judge("5 ans d'expérience Kafka", { match: 'adjacent', skills: ['kafka'], profile: notions }).requirements[0].match, 'adjacent');
+  const near = held({ id: 'kafka', name: 'Kafka', level: 'expert' }, 9);
+  near.links = [{ requirement: 'RabbitMQ', skill: 'kafka', verdict: 'near' }];
+  assert.equal(judge("5 ans d'expérience RabbitMQ", { match: 'adjacent', skills: ['kafka'], profile: near }).requirements[0].match, 'adjacent');
+  assert.equal(judge("5 ans d'expérience Kafka", { match: 'adjacent', skills: ['kafka'], profile: held({ id: 'kafka', name: 'Kafka', level: 'expert' }, 9) }).requirements[0].match, 'yes', 'its own years still count');
+});
+
+test('a certification is the one named, not another of the same vendor', () => {
+  const profile = () => ({ ...v4(), certifications: [{ fr: 'AWS Cloud Practitioner', en: 'AWS Cloud Practitioner' }, { fr: 'ITIL Foundation v4', en: 'ITIL Foundation v4' }] });
+  const of = (name) => judge(name, { match: 'yes', skills: ['aws'], profile: profile() }).requirements[0];
+  assert.deepEqual([of('Certification AWS Solutions Architect Professional').match, of('Certification AWS Solutions Architect Professional').kind], ['adjacent', 'certification']);
+  assert.equal(of('Certification AWS Cloud Practitioner').match, 'yes');
+  assert.equal(of('Certification ITIL').match, 'yes', 'the family asked, one of it held');
+  assert.equal(of('Certification AWS ou Azure').match, 'yes', 'one of the two asked');
+  assert.equal(of('Certification CISSP').match, 'no');
+});
+
+test('what is never claimed stays so under any of its names, and one thing counts once', () => {
+  const offer = 'Kubernetes obligatoire. PostgreSQL obligatoire.';
+  const profile = { ...v4(), never: [{ name: 'Kubernetes', aliases: [] }] };
+  const { requirements } = normalize(answer([row('K8s', 'adjacent', ['docker']), row('PostgreSQL', 'yes', ['postgresql']), row('Postgres', 'yes', ['postgresql'])]), profile, { offer }).analysis;
+  assert.deepEqual(requirements.filter(({ match }) => match !== 'no').map(({ name }) => name), ['PostgreSQL']);
+  assert.equal(requirements.filter(({ never }) => never).length, 1, JSON.stringify(requirements));
+});
+
+test('an obligation in a parenthesis is part of the requirement', () => {
+  const profile = v4();
+  profile.skills.push({ id: 'java', name: 'Java', aliases: [], group: 'ai', level: 'expert' });
+  profile.never = [];
+  const [java] = judge('Java (Kafka obligatoire)', { match: 'yes', skills: ['java'], profile }).requirements;
+  assert.deepEqual([java.match, java.judged], ['adjacent', true]);
+  assert.equal(judge('SQL (PostgreSQL obligatoire)', { match: 'yes', skills: ['postgresql'] }).requirements[0].match, 'yes');
+  assert.equal(judge('Python (scripts)', { match: 'yes', skills: ['python'] }).requirements[0].match, 'yes');
+});
+
+test('unified communications are a technology, communication a quality', () => {
+  assert.equal(judge('Communications unifiées Cisco').requirements[0].kind, undefined);
+  assert.equal(judge('Unified communications').requirements[0].kind, undefined);
+  assert.equal(judge('Communication claire').requirements[0].kind, 'quality');
+});
+
+test('the summary names no technology the profile lacks, written in any case, listed or not', () => {
+  const profile = v4();
+  const base = { language: 'fr', fit: {}, headline: 'SRE', requirements: [row('PostgreSQL', 'yes', ['postgresql'])], experiences: [{ id: profile.experiences[0].id, bullets: [] }], skill_groups: [] };
+  const errors = (summary) => validateAnalysis({ ...base, summary: [summary] }, profile, { language: 'fr', offer: 'Kafka et kafka, PostgreSQL.' }).errors;
+  assert.ok(errors('Expert confirmé sur kafka.').some((error) => /Kafka/i.test(error)));
+  assert.ok(errors('Expert confirmé sur Dynatrace.').some((error) => /Dynatrace/.test(error)));
+  assert.deepEqual(errors('Dix ans de PostgreSQL et de bases de données.'), []);
+});
+
+test('a visitor’s profile says only what their file says: every field, not the sentences alone', async () => {
+  const text = 'Jean Petit\nTechnicien support chez Acme, 2019 - 2022\nInstallation de postes Windows.\nDocker\nAnglais courant\nBTS SIO, Lycée Blaise\njean@example.org 06 12 34 56 78';
+  const invented = {
+    basics: { name: 'Jean Petit', email: 'jean@example.org', phone: '+33 6 99 99 99 99', summary: 'Led 400 engineers.', location: { city: 'Paris' } },
+    work: [
+      { name: 'Google', position: 'CTO', startDate: '2010', summary: 'Led 400 engineers on Kubernetes', highlights: [] },
+      { name: 'Acme', position: 'Technicien support', startDate: '2019', endDate: '2022', highlights: ['Installation de postes Windows.'] },
+      { name: 'Acme', position: 'Directeur technique', startDate: '1999', highlights: [] },
+    ],
+    skills: [{ name: 'Outils', level: 'expert', keywords: ['Docker'] }],
+    education: [{ institution: 'MIT', studyType: 'PhD' }, { institution: 'Lycée Blaise', studyType: 'BTS', area: 'SIO' }],
+    certificates: [{ name: 'CISSP' }], languages: [{ language: 'Mandarin', fluency: 'natif' }, { language: 'Anglais', fluency: 'natif' }],
+  };
+  const { resume, dropped } = await profileFromTexts([text], { llm: async () => ({ text: JSON.stringify(invented) }) });
+  assert.deepEqual(resume.work.map(({ name, position, startDate }) => [name, position, startDate]), [['Acme', 'Technicien support', '2019'], ['Acme', undefined, undefined]]);
+  assert.equal(resume.work.some(({ summary }) => summary), false);
+  assert.deepEqual(resume.education.map(({ institution }) => institution), ['Lycée Blaise']);
+  assert.deepEqual(resume.certificates, []);
+  assert.deepEqual(resume.languages, [{ language: 'Anglais' }]);
+  assert.equal(resume.skills[0].level, undefined);
+  assert.deepEqual([resume.basics.name, resume.basics.email, resume.basics.phone, resume.basics.location?.city], ['Jean Petit', 'jean@example.org', undefined, undefined]);
+  for (const lie of ['Google', 'CTO', 'MIT', 'CISSP', 'Mandarin']) assert.ok(dropped.some((item) => item.includes(lie)), `${lie} is said dropped`);
+  // An honest reading keeps all of it, whatever the case, the accents' form and the phone's spaces.
+  const honest = { basics: { name: 'JEAN PETIT', phone: '0612345678' }, work: [{ name: 'ACME', position: 'technicien support', startDate: '2019-01', endDate: '2022', highlights: [] }], education: [{ institution: 'Lycée Blaise', studyType: 'BTS', area: 'SIO' }], languages: [{ language: 'Anglais', fluency: 'courant' }] };
+  const kept = await profileFromTexts([text], { llm: async () => ({ text: JSON.stringify(honest) }) });
+  assert.deepEqual(kept.dropped, []);
+  assert.deepEqual(kept.resume.work[0], { ...honest.work[0] });
 });

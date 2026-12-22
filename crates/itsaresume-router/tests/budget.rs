@@ -161,6 +161,65 @@ fn the_budget_is_configured_and_shown() {
     );
 }
 
+struct Failing {
+    error: BackendError,
+    calls: Arc<AtomicUsize>,
+}
+
+impl Backend for Failing {
+    fn name(&self) -> &str {
+        "anthropic-api"
+    }
+
+    fn billing(&self) -> Billing {
+        Billing::Api
+    }
+
+    fn complete(&self, _request: &Request) -> Result<Completion, BackendError> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        Err(self.error.clone())
+    }
+}
+
+/// 2026-12-22 (red team): a call that times out or whose answer is unusable
+/// may have been billed; giving its place back let customers ask for ever.
+#[test]
+fn a_failed_call_that_may_have_been_billed_keeps_its_place_a_refused_one_does_not() {
+    let asked = |error: BackendError| {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let calls = Arc::new(AtomicUsize::new(0));
+        let backend = Failing {
+            error,
+            calls: Arc::clone(&calls),
+        };
+        let router = Router::new(
+            vec![Box::new(backend)],
+            Journal::new(dir.path().join("j.jsonl")),
+        )
+        .expect("backends")
+        .with_customer_budget(None, Some(2));
+        for _ in 0..5 {
+            assert!(ask(&router, Audience::Customer).is_err());
+        }
+        calls.load(Ordering::SeqCst)
+    };
+    for billed in [
+        BackendError::Unreachable("claude did not answer within 5 s and was killed".into()),
+        BackendError::Unreachable("api at https://x: timeout: global".into()),
+        BackendError::Other("answer truncated at the token limit (finish_reason length)".into()),
+    ] {
+        assert_eq!(asked(billed.clone()), 2, "{billed}");
+    }
+    for free in [
+        BackendError::QuotaExceeded("HTTP 429".into()),
+        BackendError::Unreachable("api at https://x: connection refused".into()),
+        BackendError::Unreachable("claude CLI not found at claude: x".into()),
+        BackendError::Other("ANTHROPIC_API_KEY is not set".into()),
+    ] {
+        assert_eq!(asked(free.clone()), 5, "{free}");
+    }
+}
+
 struct Slow;
 
 impl Backend for Slow {
