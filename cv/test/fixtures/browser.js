@@ -20,7 +20,9 @@ export const CHROMIUM = (process.platform === 'win32' ? undefined : process.env.
 export const hasOpenssl = spawnSync('openssl', ['version']).status === 0;
 export const required = process.env.BROWSER_REQUIRED === '1';
 /** The reason to skip, or false: never a silent skip where the CI must run it. */
-export const skip = required || (CHROMIUM && hasOpenssl) ? false : refusal() ?? 'needs Chromium and openssl';
+export const skip = required ? false
+  : refusal() ?? (process.platform !== 'win32' ? 'only where BROWSER_REQUIRED=1 (the sabotage runs the suite hundreds of times)'
+    : CHROMIUM && hasOpenssl ? false : 'needs Chromium and openssl');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -86,6 +88,9 @@ export async function openBrowser(t, { args = [] } = {}) {
   async function attach(targetId) {
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const ask = (method, params) => send(method, params, sessionId);
+    // A French reader, whatever the machine speaks (the CI's says English).
+    await ask('Page.enable');
+    await ask('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(Navigator.prototype, 'languages', { get: () => ['fr-FR', 'fr'] })" });
     /** An expression's value, awaited; an exception in the page is one here. */
     const see = async (expression) => {
       const { result, exceptionDetails } = await ask('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true });
@@ -96,7 +101,6 @@ export async function openBrowser(t, { args = [] } = {}) {
     return {
       see,
       before: async (source) => {
-        await ask('Page.enable');
         await ask('Page.addScriptToEvaluateOnNewDocument', { source });
       },
       until: (expression, ms) => until(() => see(expression), expression, ms),
