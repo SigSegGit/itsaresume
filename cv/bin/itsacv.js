@@ -20,6 +20,7 @@ import { ID, listProfiles } from '../src/profiles.js';
 import { fileListingCache } from '../src/listing.js';
 import { listingOf, rankListed, rankMarkdown, rankProfiles } from '../src/rank.js';
 import { importProfile, writeProfile } from '../src/import.js';
+import { rehearse } from '../src/rehearse.js';
 import { resolveStyle } from '../src/style.js';
 import { profileFromSources, readOffer } from '../src/sources.js';
 import { isImageFile, offerFromImage } from '../src/image.js';
@@ -33,6 +34,7 @@ const USAGE = `usage:
                [--ban-after N] [--ban-hours N] [--invite-only] [--service [--service-invite-only] [--per-invite N]] [--contact TEXT] [--controller TEXT]]
   itsacv invite <label> [--out DIR] [--public-host NAME]
   itsacv invite --list | --usage | --feedback | --funnel | --revoke <label|code> | --many FILE [--out DIR]
+  itsacv rehearse <invitation link>
   itsacv applications [--csv | --week] [--out DIR]
   itsacv questions [<run-dir>...] [--profile FILE] [--out DIR]
   itsacv matrix [<run-dir>...] [--profile FILE] [--profiles DIR] [--out DIR] [--csv]
@@ -51,6 +53,8 @@ const USAGE = `usage:
              --feedback the opinions given on the CVs (feedback.jsonl), per invitation,
              --many one link per line of FILE ("label<TAB>link"; a refused label on stderr, exit 2),
              --revoke ends one (by label or code), at once, no restart
+  rehearse   an invited stranger's whole way on the real site, with an invented person:
+             the link, a CV file of an ordinary size, the wait, the PDF (one CV of the link)
   questions  what the offers ask that no profile skill meets, most asked first, minus
              what answers.json (beside the profile) already answers: of every run in
              --out, or of the run directories named
@@ -114,7 +118,7 @@ function fail(code, message) {
 
 function parse(argv) {
   const [command, ...rest] = argv;
-  if (!['tailor', 'transcribe', 'split', 'serve', 'invite', 'applications', 'questions', 'matrix', 'rank', 'match', 'import', 'fit'].includes(command)) fail(2, `a command is needed\n\n${USAGE}`);
+  if (!['tailor', 'transcribe', 'split', 'serve', 'invite', 'applications', 'questions', 'matrix', 'rank', 'match', 'import', 'fit', 'rehearse'].includes(command)) fail(2, `a command is needed\n\n${USAGE}`);
   const options = {
     command,
     files: [],
@@ -218,6 +222,16 @@ async function main() {
 `);
     } catch (error) {
       fail(2, error.message);
+    }
+    return;
+  }
+
+  if (options.command === 'rehearse') {
+    try {
+      const seconds = await rehearse(options.files[0], { say: (line) => process.stdout.write(`${line}\n`) });
+      process.stdout.write(`ready: a stranger gets their CV in ${seconds} s\n`);
+    } catch (error) {
+      fail(1, `a stranger would be stopped: ${error.message}`);
     }
     return;
   }

@@ -11,32 +11,11 @@ lancent sur le portable, les commandes `bash` sur la VM (en SSH).
 
 ---
 
-## 1. L'add-on dans un vrai Chrome (6.2, 6.3) — [ ]
+## 1. L'add-on dans un vrai Chrome (6.2, 6.3) — [x]
 
-**Il faut** : Chrome ou Edge, une offre ouverte dans un onglet (LinkedIn,
-Indeed, n'importe quelle page d'offre).
-
-1. Récupérer l'add-on : GitHub → Actions → le dernier run vert de `main` →
-   artefact `itsaresume-addon` → dézipper dans un dossier.
-   (Ou, depuis le dépôt :)
-   ```powershell
-   cd D:\GitHub\itsaresume\cv; node tools/pack-addon.mjs dist
-   ```
-2. `chrome://extensions` → activer « Mode développeur » → « Charger
-   l'extension non empaquetée » → choisir le dossier dézippé.
-3. Clic droit sur l'icône → « Options » : indiquer l'adresse de la page
-   (`https://cv.<domaine>`), puis importer **un profil de test** (un JSON
-   Resume ou un export LinkedIn `.zip`, pas le tien si tu veux tester le
-   mode service comme un inconnu).
-4. Ouvrir l'offre, cliquer sur l'icône de l'add-on → « Mon CV pour cette
-   offre (service) ». (L'autre bouton, « Copier l'offre et ouvrir le
-   générateur », ouvre ta propre page avec l'offre collée : à tester aussi.)
-
-**Attendu** : le popup affiche l'avancement, puis un lien vers le PDF. Le PDF
-est un CV sur une page, au nom du profil de test, adapté à l'offre.
-
-**Si ça rate** : noter le message du popup, et la console de l'add-on
-(`chrome://extensions` → « Inspecter les vues : popup »).
+**Rien à faire** : la CI charge l'add-on dans Chromium, avec un profil de test et une
+offre inventée, jusqu'au PDF (`test/browser.test.js`). Reste ta décision sur le
+Chrome Web Store.
 
 ---
 
@@ -235,83 +214,30 @@ Changer la phrase de passe temporaire du compte ITSaNAS plus tard :
 
 ---
 
-## 8. Le suivi de tes candidatures — [ ]
+## 8. Le suivi de tes candidatures — [x]
 
-**Il faut** : ta page locale (`itsacv serve`), quelques CV déjà générés.
-
-1. Carte « Mes candidatures » : chaque CV généré y est, le plus récent en
-   haut, « À envoyer ».
-2. Passer un CV à « Envoyée », écrire une remarque (« via LinkedIn »),
-   cliquer ailleurs.
-3. Recharger la page.
-
-**Attendu** : le statut et la remarque sont toujours là ; la ligne
-« Envoyées par semaine » compte 1 cette semaine ; le filtre « Envoyée »
-ne montre que celle-ci ; « Exporter en CSV » télécharge
-`candidatures.csv` (s'ouvre dans Excel). Les liens « PDF » et « Word » de
-chaque ligne téléchargent son CV ; une candidature « Envoyée » depuis plus
-de 7 jours porte « À relancer ». Dans un terminal :
-```powershell
-cd D:\GitHub\itsaresume\cv; node bin/itsacv.js applications --out $HOME\.itsaresume\out
-```
+**Rien à faire** : la CI le joue dans Chromium (statut, remarque, filtre, semaine,
+CSV, fichiers, brouillon de relance).
 
 ---
 
-## 9. La route « client » du routeur, avec la fausse clé — [ ]
+## 9. La route « client » du routeur, avec la fausse clé — [x]
 
-**Il faut** : le routeur local, ta config avec un backend `anthropic-api`.
-
-1. Dans `config.local.toml` (jamais commité), ajouter :
-   ```toml
-   customer_billing = ["api"]
-
-   [[backend]]
-   kind = "anthropic-api"
-   model = "claude-haiku-5-5"
-   program = "claude"
-   ```
-2. Démarrer le routeur avec la fausse clé :
-   ```powershell
-   $env:ANTHROPIC_API_KEY = "fake-key-uses-the-subscription"; cargo run -q -- serve
-   ```
-3. Une requête client :
-   ```powershell
-   Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8787/v1/complete -ContentType 'application/json' -Body '{"prompt":"Reply ok","audience":"customer"}'
-   ```
-
-**Attendu** : au démarrage, la ligne « WARNING … uses the fake API key » ;
-la réponse vient de `anthropic-api` (et non de `claude-code`) ; le journal
-porte `"audience":"customer"`. Sans backend `anthropic-api`, la même
-requête répond 403 `not_allowed`. Quand tu vendras : une vraie clé dans
-`ANTHROPIC_API_KEY`, rien d'autre à changer.
+**Rien à faire** : la CI le joue avec le vrai routeur (`tests/customer_e2e.rs`).
+Quand tu vendras : une vraie clé dans `ANTHROPIC_API_KEY`, rien d'autre à changer.
 
 ---
 
-## 10. Les essais gratuits ne s'exploitent pas — [ ]
+## 10. Les essais gratuits ne s'exploitent pas — [x]
 
-1. Un lien d'invitation ouvert par 4 personnes (4 fenêtres privées) : les 3
-   premiers CV sur leur propre profil passent, le 4e répond « Cette
-   invitation donne 3 CV … déjà utilisés ».
-2. Sans lien, dans une fenêtre privée : « Mon propre profil » refuse
-   (« sur invitation »), le CV de ton profil reste possible.
-3. Premium : un compte dont l'adresse n'est pas confirmée n'a pas
-   d'aperçu gratuit.
+**Rien à faire** : la CI le joue dans Chromium (quatre personnes sur un lien à trois
+CV, puis quelqu'un sans lien).
 
 ---
 
-## 11. Le plafond du jour des clients — [ ]
+## 11. Le plafond du jour des clients — [x]
 
-1. Dans `config.local.toml` : `customer_daily_requests = 2`.
-2. Avec la fausse clé (fiche 9), trois requêtes `"audience":"customer"`.
-
-**Attendu** : les deux premières répondent, la troisième 429
-`over_budget` ; `GET http://127.0.0.1:8787/status` montre
-`customer_budget` (`requests: 2`, `requests_limit: 2`). Une requête sans
-`audience` (la tienne) passe toujours.
-
-**Sur l'add-on** (fiche 1) : coller le lien d'invitation dans ses options ;
-« Mon CV pour cette offre (service) » marche alors sur la VM (sur
-invitation), et compte sur le quota de ce lien.
+**Rien à faire** : la CI le joue avec le vrai routeur (`tests/customer_e2e.rs`).
 
 ---
 

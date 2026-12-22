@@ -6,6 +6,7 @@
     "--test-reporter=tap"
   ],
   "files": [
+    "src/reader.js",
     "src/style.js",
     "src/sources.js",
     "src/import.js",

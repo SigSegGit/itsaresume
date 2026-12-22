@@ -35,7 +35,7 @@ test('4.7: the add-on may reach the generator only through hosts the user grants
 // (chrome.storage.local, never sync, never a server but the one run); the
 // popup takes the public page's visitor token, posts offer + profile, polls,
 // and offers the PDF.
-import { tokenFromPage, packProfile, serviceJob, jobUrl, pdfUrl, PROFILE_KINDS } from '../addon/service.js';
+import { progressLine, tokenFromPage, packProfile, serviceJob, jobUrl, pdfUrl, PROFILE_KINDS } from '../addon/service.js';
 
 test('6.2: the visitor token is read from the public page, nothing else', () => {
   const token = 'a'.repeat(48);
@@ -92,4 +92,12 @@ test('the add-on takes the invitation link or its code, and sends the code with 
   const { readFileSync } = await import('node:fs');
   assert.match(readFileSync(new URL('../addon/options.html', import.meta.url), 'utf8'), /<input id="invite"/);
   assert.match(readFileSync(new URL('../addon/popup.js', import.meta.url), 'utf8'), /serviceJob\(\{ site, token, title: tab\.title, text, sources: profile, invite \}\)/);
+});
+
+test('the popup says the step and how far, never the raw object (2026-12-22)', () => {
+  assert.equal(progressLine({ status: 'running', steps: [{ step: 'listing' }, { step: 'analysis', attempt: 1 }], elapsed_ms: 10_000, eta_ms: 30_000 }), 'CV en préparation… Analyse de l’offre · 30 %');
+  assert.equal(progressLine({ status: 'running', steps: [{ step: 'analysis' }], elapsed_ms: 900_000, eta_ms: 30_000 }), 'CV en préparation… Analyse de l’offre · 95 %', 'never done before it is');
+  assert.equal(progressLine({ status: 'running', steps: [] }), 'CV en préparation… Démarrage');
+  assert.equal(progressLine({ status: 'queued', position: 2 }), 'CV en préparation… (file : 2)');
+  assert.equal(progressLine({ status: 'queued', waits_limit: true, starts_in_ms: 61_000 }), 'Limite d’usage de l’IA atteinte : reprise dans 2 min.');
 });

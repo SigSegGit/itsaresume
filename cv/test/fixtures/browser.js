@@ -42,23 +42,24 @@ export async function until(probe, what, ms = 15_000) {
 
 export async function openBrowser(t, { args = [] } = {}) {
   const profile = mkdtempSync(join(tmpdir(), 'itsacv-browser-'));
-  const child = spawn(CHROMIUM, ['--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--ignore-certificate-errors', '--remote-debugging-port=0', `--user-data-dir=${profile}`, ...args, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
-  let said = '';
-  child.stderr.on('data', (chunk) => { said += chunk; });
+  const child = spawn(CHROMIUM, ['--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--ignore-certificate-errors', '--remote-debugging-port=0', `--user-data-dir=${profile}`, ...args, 'about:blank'], { stdio: 'ignore' });
   let socket;
   const waiting = new Map();
   t.after(async () => {
-    const gone = new Promise((resolve) => child.once('exit', resolve));
-    if (socket?.readyState === 1) socket.send(JSON.stringify({ id: 0, method: 'Browser.close' }));
-    await Promise.race([gone, sleep(3000)]);
+    // Its socket's end, not the child's: Edge hands over to another process
+    // at once, which would outlive the test and hold its output open.
+    if (socket?.readyState === 1) {
+      const gone = new Promise((resolve) => socket.addEventListener('close', resolve, { once: true }));
+      socket.send(JSON.stringify({ id: 0, method: 'Browser.close' }));
+      await Promise.race([gone, sleep(10_000)]);
+    }
     child.kill();
     try {
       rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     } catch { /* Windows frees the profile late: it is a temporary folder */ }
   });
   // The file it writes, not its stderr: Edge says nothing there on Windows.
-  const [port, path] = await until(() => existsSync(join(profile, 'DevToolsActivePort')) && readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').trim().split('\n'), 'the browser started', 30_000)
-    .catch((error) => { throw new Error(`${error.message}: ${said.slice(-300)}`); });
+  const [port, path] = await until(() => existsSync(join(profile, 'DevToolsActivePort')) && readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').trim().split('\n'), 'the browser started', 30_000);
   const address = `ws://127.0.0.1:${port}${path}`;
   socket = new WebSocket(address);
   await new Promise((resolve, reject) => {

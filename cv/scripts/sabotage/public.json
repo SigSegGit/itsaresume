@@ -6,6 +6,9 @@
     "--test-reporter=tap"
   ],
   "files": [
+    "src/rehearse.js",
+    "src/reader.js",
+    "addon/service.js",
     "src/eta.js",
     "src/style.js",
     "src/import.js",

@@ -9,6 +9,38 @@
     "cv/deploy/vm-generator/test-auto-deploy.sh"
   ],
   "defences": {
+    "Auto-deploy: an unproven image is never the one to go back to": {
+      "file": "cv/deploy/vm-generator/auto-deploy.sh",
+      "live": "if [ ! -f \"$state.tried\" ] && docker",
+      "dead": "if docker",
+      "expect": [
+        "only_a_version_that_answered_is_gone_back_to"
+      ]
+    },
+    "Auto-deploy: a failed start is taken back too": {
+      "file": "cv/deploy/vm-generator/auto-deploy.sh",
+      "live": "    back || true\n",
+      "dead": "",
+      "expect": [
+        "only_a_version_that_answered_is_gone_back_to"
+      ]
+    },
+    "Auto-deploy: a paid generation defers it": {
+      "file": "cv/deploy/vm-generator/auto-deploy.sh",
+      "live": "if curl -fsS --max-time 5 http://127.0.0.1:18791/api/busy 2>/dev/null | grep -Eq '\"busy\":[1-9]'; then",
+      "dead": "if false; then",
+      "expect": [
+        "a_paid_generation_defers_the_deploy"
+      ]
+    },
+    "Auto-deploy: a builder left up is stopped later": {
+      "file": "cv/deploy/vm-generator/auto-deploy.sh",
+      "live": "if [ -f \"$state.builder\" ]; then stop_builder; fi",
+      "dead": "true",
+      "expect": [
+        "a_builder_left_up_is_stopped_later"
+      ]
+    },
     "Auto-deploy: a silent version is seen": {
       "file": "cv/deploy/vm-generator/auto-deploy.sh",
       "live": "if [ \"$healthy\" -eq 0 ]; then",
@@ -19,15 +51,15 @@
     },
     "Auto-deploy: the serving images are kept": {
       "file": "cv/deploy/vm-generator/auto-deploy.sh",
-      "live": "then docker tag \"$image:vm\" \"$image:previous\"; else",
-      "dead": "then :; else",
+      "live": "then docker tag \"$image:vm\" \"$image:previous\"; fi",
+      "dead": "then :; fi",
       "expect": [
         "a_version_that_never_answers_is_taken_back"
       ]
     },
     "Auto-deploy: the previous version runs again": {
       "file": "cv/deploy/vm-generator/auto-deploy.sh",
-      "live": "        docker compose -f \"$compose\" up -d --no-build\n",
+      "live": "    docker compose -f \"$compose\" up -d --no-build\n",
       "dead": "",
       "expect": [
         "a_version_that_never_answers_is_taken_back"
@@ -43,8 +75,8 @@
     },
     "Auto-deploy: no version to go back to": {
       "file": "cv/deploy/vm-generator/auto-deploy.sh",
-      "live": "    if [ \"$kept\" -eq 1 ]; then",
-      "dead": "    if true; then",
+      "live": "    [ \"$kept\" -eq 1 ] || return 1\n",
+      "dead": "",
       "expect": [
         "a_first_version_has_nothing_to_go_back_to"
       ]

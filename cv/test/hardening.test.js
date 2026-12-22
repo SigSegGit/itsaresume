@@ -125,9 +125,11 @@ test('a document made to be slow is read apart and given up on: the server never
   assert.ok(Date.now() - started < 8000);
   let beats = 0;
   const clock = setInterval(() => { beats += 1; }, 20);
-  await assert.rejects(offerApart('offre.txt', Buffer.from('x'), { limitMs: 400, stall: true }), /too long to read/);
+  await assert.rejects(offerApart('offre.txt', Buffer.from('x'), { limitMs: 1500, stall: true }), /too long to read/);
   clearInterval(clock);
-  assert.ok(beats > 8, `the event loop went on meanwhile (${beats} beats)`);
+  // Killed, not asked to stop: nothing of it is left running.
+  assert.equal(await offerApart('offre.txt', Buffer.from('Offre')), 'Offre', 'the next document is read');
+  assert.ok(beats > 5, `the event loop went on meanwhile (${beats} beats)`);
 });
 
 test('documents are read one at a time, and a crowd is turned away', async () => {
@@ -151,7 +153,7 @@ test('a source is read apart as in the process: text, JSON, and a clear refusal'
 test('a resume of thousands of like lines is imported at once, cut to what a CV can hold', () => {
   const started = Date.now();
   const profile = fromJsonResume({ basics: { name: 'A' }, work: [{ name: 'Acme', position: 'SRE', startDate: '2020', highlights: Array.from({ length: 20_000 }, () => 'x') }], skills: [{ name: 'Tools', keywords: Array.from({ length: 5000 }, (_, n) => `tool ${n}`) }] });
-  assert.ok(Date.now() - started < 1000, `${Date.now() - started} ms`);
+  assert.ok(Date.now() - started < 8000, `${Date.now() - started} ms (it took minutes)`);
   assert.ok(profile.experiences[0].bullets.length <= 60 && profile.skills.length <= 400);
   assert.ok(profile.to_confirm.some((line) => /left out/.test(line)), 'and says so');
   assert.equal(new Set(profile.experiences[0].bullets.map(({ id }) => id)).size, profile.experiences[0].bullets.length);

@@ -1326,6 +1326,32 @@ so "HANDOVER 3.1" in a test or a comment is found here.
   6.5. No: the output is now the answer itself (1.6-3.3k tokens), so drop or
   shorten its fields, measured with `effort-replay.mjs`.
   (f) 2026-12-17: the owner accepts about 15 s; closed.
+- [x] **6.21** (2026-12-22) **`itsacv rehearse <link>`** plays an invited
+  stranger's way on the real site: the link, a CV of 900 kB, the wait, the
+  PDF read back (one page, the name, no invented skill). It would have
+  shown that the front refused any file over 300 kB while the page said
+  3 MB (`deploy/vm/Caddyfile`: 9 MB for the two paths that take files).
+- [x] **6.20** (2026-12-22) **A run waits for a model's limit to lift.** 21
+  of the VM's 93 runs had failed, nearly all on a quota or an outage. A
+  refusal that says when it lifts, soon (30 min for a visitor, 6 h for the
+  owner), puts the job aside with its files and runs it again, twice at
+  most (`resumeAt`, `waitsForLimit`); later than that, the page says when to
+  come back.
+- [x] **6.19** (2026-12-22) **The manual recette, automated.** Sheets 1, 8
+  and 10 in Chromium (`test/browser.test.js`, `test/fixtures/browser.js`),
+  9 and 11 against the real router (`tests/customer_e2e.rs`). Found: the
+  add-on's popup said "[object Object]", the follow-up draft button threw.
+- [x] **Red team of the whole code** (2026-12-22, one Opus agent, 19
+  findings, all closed; `test/hardening.test.js`,
+  `test/honest-profile.test.js`, plan `hardening.json`). Servers: an
+  unreadable address, a full disk or a restart no longer stop premium or
+  lose a credit; a visitor's document is read in a process of its own,
+  killed after 15 s (`src/reader.js`); nothing of a visitor outlives their
+  CV. Honesty: every field of an uploaded profile is held to the file, not
+  its sentences alone; years are the skill's own; a certification is the one
+  named; a product has one identity under all its names (`sameProducts`).
+  Money: a customer's call that may have been billed keeps its place in the
+  day's ceiling. Deploy: only a version that answered is gone back to.
 - [x] **6.18** (2026-12-17) A requirement the offer states by another of its
   names ("Postgres" for "PostgreSQL") was dropped as not stated: kept now
   when the whole name is the same curated technology (`otherName`,
