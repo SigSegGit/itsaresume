@@ -31,6 +31,7 @@ import { invitationOf } from './invites.js';
 import { decoded, escapeHtml, HEADERS, HttpError, MAX_BODY, readBody, sameToken, send } from './http.js';
 import { PUBLIC_FILES, publicStatus, view } from './view.js';
 import { createEstimates, typicalTimes } from './eta.js';
+import { resumeAt } from './models.js';
 import { etaSeconds, failureKind, inviteStatus, privacyPage, PUBLIC_TEXT, serviceEntry } from './invitee.js';
 
 export { HEADERS, MAX_BODY };
@@ -77,6 +78,9 @@ const STATIC = {
 const PRIVACY = fileURLToPath(new URL('./privacy.html', import.meta.url));
 /** Service runs whose durations make the wait a visitor is promised. */
 const MEASURED = 20;
+/** 6.20: how long the owner's run waits for a limit to lift (a session's is 5 h), and how many times any run does. */
+const OWNER_WAIT_MS = 6 * 3600_000;
+const MAX_WAITS = 2;
 const LOCAL_ONLY = new Set(['/questions.html', '/questions.js', '/api/questions', '/api/answers']);
 /** 2026-11-24: own-profile CVs an invitation gives (publicMode.perInvite overrides). */
 const DEFAULT_PER_INVITE = 3;
@@ -101,14 +105,16 @@ const VISITOR_DAYS = 7;
  */
 const COMPARE = 'compare';
 
-export function createApp({ deps, token = randomBytes(24).toString('hex'), publicMode = null, clock = Date.now, addon = null }) {
+export function createApp({ deps, token = randomBytes(24).toString('hex'), publicMode = null, clock = Date.now, addon = null, later = (fn, ms) => setTimeout(fn, ms).unref?.() }) {
   const jobs = new Map();
   // Two lanes, each one job at a time (2026-10-06): a Claude job never
   // waits behind a slow local one, and the local model keeps its one slot.
   const laneOf = (job) => (job.model === 'local' ? 'local' : 'claude');
   const queues = { claude: [], local: [] };
   const running = { claude: false, local: false };
-  const inFlight = () => queues.claude.length + queues.local.length + Number(running.claude) + Number(running.local);
+  // 6.20: jobs waiting for a model's limit to lift, out of their lane's way.
+  const waiting = new Set();
+  const inFlight = () => queues.claude.length + queues.local.length + Number(running.claude) + Number(running.local) + waiting.size;
   /** A queued job's place in its lane: 1 is next. */
   const positionOf = (job) => {
     if (job.status !== 'queued') return undefined;
@@ -155,6 +161,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
   /** A job's own time, and for a queued one when its turn comes (unknown if one ahead is). */
   const timesOf = (job) => {
     if (job.status !== 'queued') return { eta_ms: job.eta ?? null };
+    if (waiting.has(job)) return { eta_ms: job.eta ?? null, starts_in_ms: Math.max(0, job.resumesAt - clock()), waits_limit: true };
     const lane = laneOf(job);
     const ahead = queues[lane].slice(0, queues[lane].indexOf(job)).map((other) => other.eta);
     const active = [...jobs.values()].find((other) => other.status === 'running' && laneOf(other) === lane);
@@ -412,6 +419,26 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
     }
   }
 
+  /**
+   * 6.20: a run refused because every model is at its limit waits for the
+   * first to lift, if that is soon, and starts over: twice at most. A visitor
+   * waits no longer than their CV would be kept (their files wait with it);
+   * the owner, a session limit. A comparison measures: it never waits.
+   */
+  function waitsForLimit(job, message) {
+    const at = job.group ? null : resumeAt(message, clock(), publicMode ? serviceTtl : OWNER_WAIT_MS);
+    if (at === null || (job.waits ?? 0) >= MAX_WAITS) return false;
+    job.waits = (job.waits ?? 0) + 1;
+    Object.assign(job, { status: 'queued', steps: [], times: [], elapsed: undefined, resumesAt: at });
+    waiting.add(job);
+    later(() => {
+      waiting.delete(job);
+      queues[laneOf(job)].unshift(job);
+      void work(laneOf(job));
+    }, at - clock());
+    return true;
+  }
+
   async function work(lane) {
     if (running[lane]) return;
     running[lane] = true;
@@ -445,11 +472,14 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
           if (!job.result.view?.files?.some((name) => name.startsWith('cv.'))) refund(job);
         }
       } catch (error) {
+        const message = String(error.message ?? error).slice(0, 2000);
+        if (waitsForLimit(job, message)) continue;
         job.status = 'failed';
         job.endedAt = clock();
-        job.error = String(error.message ?? error).slice(0, 2000);
+        job.error = message;
         if (job.service) {
-          job.failure = failureKind(job.error, job.steps);
+          job.retryAt = resumeAt(message, clock(), Infinity);
+          job.failure = job.retryAt === null ? failureKind(job.error, job.steps) : 'limit';
           refund(job);
           expire(job);
         }
@@ -576,7 +606,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
           // 4.x: the page follows the palette the run was made with.
           return send(response, 200, { ...job.result.page, palette: job.style?.palette ?? null });
         }
-        if (!match[2]) return send(response, 200, view(job, { detail: true, publicMode }));
+        if (!match[2]) return send(response, 200, { ...view(job, { detail: true, publicMode }), ...timesOf(job) });
         const type = DOWNLOADS[match[2]];
         const listed = type && job.result?.view.files.includes(match[2]) && (!publicMode || PUBLIC_FILES.has(match[2]));
         const file = listed && join(job.result.dir, match[2]);

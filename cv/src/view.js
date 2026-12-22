@@ -103,7 +103,7 @@ export function view(job, { detail = false, publicMode = null, position } = {}) 
   // 2026-11-30: a visitor's own CV says when it goes; a failed run, which
   // part failed ('source', 'offer', 'service') and whether its credit came back.
   if (job.expiresAt != null) base.expires_at = new Date(job.expiresAt).toISOString();
-  if (job.status === 'failed' && job.failure) base.failure = { kind: job.failure, refunded: Boolean(job.refunded) };
+  if (job.status === 'failed' && job.failure) base.failure = { kind: job.failure, refunded: Boolean(job.refunded), ...(job.retryAt ? { retry_at: new Date(job.retryAt).toISOString() } : {}) };
   if (!job.result) return base;
   const { fit } = job.result.view;
   base.fit = { score: fit.score, verdict: fit.verdict, qualification: fit.qualification?.level ?? null };

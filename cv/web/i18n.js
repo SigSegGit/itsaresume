@@ -492,6 +492,8 @@
     "Deux pages si le contenu le justifie": "Two pages if the content warrants it",
     "Imprimer / PDF": "Print / PDF",
     "CV introuvable : relancez la génération depuis la page d’accueil.": "CV not found: run the generation again from the home page.",
+    "La limite d’usage de l’IA est atteinte : la génération reprend d’elle-même dans {v0} environ. Tu peux laisser l’onglet ouvert.": "The AI’s usage limit is reached: the generation starts again by itself in about {v0}. You can leave the tab open.",
+    "La limite d’usage de l’IA est atteinte. Réessaie à partir de {v0}.": "The AI’s usage limit is reached. Try again from {v0}.",
     "Une seule page : la deuxième serait presque vide.": "One page only: the second one would be almost empty.",
     "Tout tient sur une page : la deuxième page n’apporterait rien.": "Everything fits on one page: a second page would add nothing.",
     "Le contenu obligatoire dépasse la page, même à l’interligne minimal.": "The required content overflows the page, even at the tightest line spacing.",

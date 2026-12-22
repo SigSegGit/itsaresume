@@ -31,6 +31,23 @@ export function resetAt(reason, since) {
   return reset;
 }
 
+/** After the time a limit gives, before running again: its clock is not ours. */
+const LIFTED_MS = 60_000;
+
+/**
+ * 6.20: when a run refused by every backend may run again: the first limit to
+ * lift, a minute after, if that is within `wait` ms; null for a failure that
+ * is no limit, or lifts later. `error` is the router's own sentence.
+ */
+export function resumeAt(error, now, wait) {
+  const said = String(error ?? '');
+  if (!/^itsaresume answered 503: every backend failed with a quota/.test(said) && !/^every backend failed/.test(said)) return null;
+  const lifts = (said.match(/resets [^()]{1,30} \(UTC\)/gi) ?? []).map((phrase) => resetAt(phrase, now / 1000)).filter((at) => at !== null);
+  if (!lifts.length) return null;
+  const at = Math.min(...lifts) * 1000 + LIFTED_MS;
+  return at - now <= wait ? at : null;
+}
+
 function cloudOption(backend, now) {
   if (!backend) return { available: false, note: 'non configuré' };
   // 2.35: no credits never lifts by itself; adding some is per-token billing (§1).

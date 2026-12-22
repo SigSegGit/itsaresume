@@ -3,7 +3,7 @@
 // code (test/web.test.js keeps every such sink out of this file).
 
 // 6.7: every text through t() (web/i18n.js, loaded first); the French is the key.
-const { t, serverText } = globalThis.i18n;
+const { t, serverText, lang } = globalThis.i18n;
 const token = document.querySelector('meta[name="csrf-token"]').content;
 const $ = (id) => document.getElementById(id);
 const MAX_TEXT = 60000;
@@ -644,6 +644,10 @@ function doneShare(job, elapsed) {
 
 function showProgress(entry) {
   const { job, seenAt, bar, fill, text } = entry;
+  if (job.waits_limit) {
+    text.textContent = t('La limite d’usage de l’IA est atteinte : la génération reprend d’elle-même dans {v0} environ. Tu peux laisser l’onglet ouvert.', { v0: duration(job.starts_in_ms) });
+    return;
+  }
   if (job.status === 'queued') {
     text.textContent = Number.isFinite(job.starts_in_ms) && job.eta_ms ? t('Départ dans {v0} environ, puis {v1} de génération.', { v0: duration(job.starts_in_ms), v1: duration(job.eta_ms) }) : '';
     return;
@@ -769,10 +773,17 @@ function resultOf(job, detail) {
 /* 2026-11-30: a visitor's failed run says whose fault and what next: the
    server's public category (failure.kind, src/view.js), and whether its free
    CV came back (failure.refunded: any failed counted run, not only 'service'). */
+const retryTime = (at) => {
+  const when = new Date(at ?? NaN);
+  if (Number.isNaN(when.getTime())) return '—';
+  const time = `${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`;
+  return when.getTime() - Date.now() > 24 * 3600_000 ? `${when.toLocaleDateString(lang)} ${time}` : time;
+};
 function failureText(job) {
   const kind = job.failure?.kind ?? job.error_kind ?? job.error;
   const text = {
     service: t('Service IA indisponible : réessaie dans 5 min.'),
+    limit: t('La limite d’usage de l’IA est atteinte. Réessaie à partir de {v0}.', { v0: retryTime(job.failure?.retry_at) }),
     source: t('Ton fichier n’a pas pu être lu : essaie le PDF LinkedIn (Plus → Enregistrer au format PDF).'),
     offer: t('L’offre n’a pas pu être lue : colle le texte complet de l’annonce, puis relance.'),
   }[kind] ?? t('La génération a échoué : réessaie dans quelques minutes. Si cela se reproduit, essaie le PDF de ton profil LinkedIn.');
