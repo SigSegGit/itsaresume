@@ -92,6 +92,10 @@ export async function openBrowser(t, { args = [] } = {}) {
     const $ = (selector) => `document.querySelector(${JSON.stringify(selector)})`;
     return {
       see,
+      before: async (source) => {
+        await ask('Page.enable');
+        await ask('Page.addScriptToEvaluateOnNewDocument', { source });
+      },
       until: (expression, ms) => until(() => see(expression), expression, ms),
       go: async (url) => {
         const { errorText } = await ask('Page.navigate', { url });
@@ -125,15 +129,14 @@ export async function openBrowser(t, { args = [] } = {}) {
       await page.go(url);
       return page;
     },
-    /** A tab of the browser's own profile, where the add-ons live. */
-    tab: async (url) => {
+    /** A tab of the browser's own profile, where the add-ons live; `first`, a script run before the page's own. */
+    tab: async (url, first) => {
       const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
       const page = await attach(targetId);
+      if (first) await page.before(first);
       await page.go(url);
       return page;
     },
-    /** The target whose address holds `part`, once it exists. */
-    target: async (part) => attach((await until(async () => (await send('Target.getTargets')).targetInfos.find(({ url }) => url.includes(part)), `a target at ${part}`)).targetId),
   };
 }
 

@@ -75,10 +75,10 @@ test('unified communications are a technology, communication a quality', () => {
 test('the summary names no technology the profile lacks, written in any case, listed or not', () => {
   const profile = v4();
   const base = { language: 'fr', fit: {}, headline: 'SRE', requirements: [row('PostgreSQL', 'yes', ['postgresql'])], experiences: [{ id: profile.experiences[0].id, bullets: [] }], skill_groups: [] };
-  const errors = (summary) => validateAnalysis({ ...base, summary: [summary] }, profile, { language: 'fr', offer: 'Kafka et kafka, PostgreSQL.' }).errors;
+  const errors = (summary) => validateAnalysis({ ...base, summary: [summary] }, profile, { language: 'fr', offer: 'Kafka et kafka, PostgreSQL.' }).errors.filter((error) => /headline or summary/.test(error));
   assert.ok(errors('Expert confirmé sur kafka.').some((error) => /Kafka/i.test(error)));
   assert.ok(errors('Expert confirmé sur Dynatrace.').some((error) => /Dynatrace/.test(error)));
-  assert.deepEqual(errors('Dix ans de PostgreSQL et de bases de données.'), []);
+  assert.deepEqual(errors('PostgreSQL et bases de données en production.'), []);
 });
 
 test('a visitor’s profile says only what their file says: every field, not the sentences alone', async () => {

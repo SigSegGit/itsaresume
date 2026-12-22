@@ -31,20 +31,37 @@ const sortKey = (value) => {
   return found ? Number(found[1]) * 12 + Number(found[2] ?? 1) : 0;
 };
 
+/** The next number of each name, per set of ids: thousands of like names stay one step each. */
+const numbers = new WeakMap();
 /** A unique id from `text` among `taken`. */
 function idFor(text, taken) {
   const base = slug(text);
-  let id = base;
-  for (let n = 2; taken.has(id); n += 1) id = `${base}-${n}`;
+  const next = numbers.get(taken) ?? numbers.set(taken, new Map()).get(taken);
+  let n = next.get(base) ?? 1;
+  let id = n === 1 ? base : `${base}-${n}`;
+  while (taken.has(id)) {
+    n += 1;
+    id = `${base}-${n}`;
+  }
+  next.set(base, n + 1);
   taken.add(id);
   return id;
 }
 
+/** More than any CV holds: past it, the rest is left out and said so (a file made to be slow, 2026-12-22). */
+const MOST = { jobs: 60, bullets: 60, groups: 60, skills: 400 };
+
 export function fromJsonResume(resume) {
   const basics = resume?.basics ?? {};
-  const work = (resume?.work ?? []).filter((job) => oneLine(job.name ?? job.company) || oneLine(job.position));
+  const worked = (resume?.work ?? []).filter((job) => oneLine(job.name ?? job.company) || oneLine(job.position));
+  const work = worked.slice(0, MOST.jobs);
   if (!work.length) throw new Error('the resume has no work: a profile needs one experience at least');
   const toConfirm = [];
+  const cut = (items, most, what) => {
+    if (items.length > most) toConfirm.push(`${items.length - most} ${what} left out: ${most} at most are read`);
+    return items.slice(0, most);
+  };
+  cut(worked, MOST.jobs, 'positions');
 
   // Skills: one group per entry of `skills`, its keywords as skills (or the
   // entry's own name when it lists none), the entry's level for each.
@@ -52,14 +69,14 @@ export function fromJsonResume(resume) {
   const skillIds = new Set();
   const skillGroups = [];
   const skills = [];
-  for (const entry of resume.skills ?? []) {
+  for (const entry of cut(resume.skills ?? [], MOST.groups, 'skill groups')) {
     const name = oneLine(entry.name);
     if (!name) continue;
     const group = idFor(`g-${name}`, groupIds);
     skillGroups.push({ id: group, title: both(name) });
     const stated = LEVEL_WORDS.find(([pattern]) => pattern.test(oneLine(entry.level)))?.[1];
     const names = (entry.keywords ?? []).map(oneLine).filter(Boolean);
-    for (const skillName of names.length ? names : [name]) {
+    for (const skillName of cut(names.length ? names : [name], Math.max(0, MOST.skills - skills.length), `skills of ${name}`)) {
       if (skillIds.has(slug(skillName))) continue;
       skills.push({ id: idFor(skillName, skillIds), name: skillName, group, level: stated ?? 'working', aliases: [] });
       if (!stated) toConfirm.push(`${skillName}: level not stated in the resume, read as working`);
@@ -73,7 +90,7 @@ export function fromJsonResume(resume) {
     const org = oneLine(job.name ?? job.company) || DASH;
     const position = oneLine(job.position) || DASH;
     const id = idFor(org === DASH ? position : org, experienceIds);
-    const highlights = (job.highlights ?? []).map(oneLine).filter(Boolean);
+    const highlights = cut((job.highlights ?? []).map(oneLine).filter(Boolean), MOST.bullets, `lines of ${position}`);
     const sentences = highlights.length ? highlights : oneLine(job.summary) ? [oneLine(job.summary)] : [`${position} — ${org}`];
     const bullets = sentences.map((text) => ({
       id: idFor(`${id}-b`, bulletIds),

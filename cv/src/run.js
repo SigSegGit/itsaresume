@@ -234,11 +234,14 @@ async function writeCv({ profile, analysis, dir, useWord, startLayout, onStep, s
   }
 }
 
+/** A page of text takes milliseconds; a PDF made to be slow is given up on. */
+const PDF_LIMIT_MS = 12_000;
+
 /** The PDF's text layer, as an ATS reads it (tools/pdftext.py, PyMuPDF). */
 export function pdfText(pdf) {
   const script = fileURLToPath(new URL('../tools/pdftext.py', import.meta.url));
   try {
-    return execFileSync(process.env.ITSACV_PYTHON || 'python', [script, pdf], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    return execFileSync(process.env.ITSACV_PYTHON || 'python', [script, pdf], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: PDF_LIMIT_MS, killSignal: 'SIGKILL' });
   } catch (error) {
     // Python's last line says what went wrong; the traceback above it does not.
     throw new Error(String(error.stderr ?? '').trim().split(/\r?\n/).at(-1) || error.message);

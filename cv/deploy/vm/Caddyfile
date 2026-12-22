@@ -16,7 +16,20 @@
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 		-Server
 	}
-	request_body {
+	# A profile's files and an offer's document (src/server.js MAX_IMAGE_BODY);
+	# nothing else is larger than a pasted offer.
+	@uploads {
+		method POST
+		path /api/jobs /api/offer-text
+	}
+	@others not {
+		method POST
+		path /api/jobs /api/offer-text
+	}
+	request_body @uploads {
+		max_size 9MB
+	}
+	request_body @others {
 		max_size 300KB
 	}
 	# 6.4e: the paid demo (premium/server.js), its own server, under /premium/.

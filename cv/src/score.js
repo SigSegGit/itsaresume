@@ -3,6 +3,7 @@
 // The table itself is still the model's reading of the offer, and it is shown
 // in full in the report so that reading can be checked.
 
+import { defaultIndex, sameProducts } from './lexicon.js';
 import { mentions } from './text.js';
 
 export const IMPORTANCE_WEIGHT = { must: 3, nice: 1 };
@@ -44,6 +45,9 @@ export function capOf(requirements, { offer, senior = false } = {}) {
 const labOnly = (requirement, lab) =>
   requirement.match !== 'no' && (requirement.skills ?? []).length > 0 && requirement.skills.every((id) => lab.has(id));
 
+/** Whether `text` names a never-claimed entry: by its name, an alias, or another name of the same product. */
+export const neverSays = (entry, text) => [entry.name, ...(entry.aliases ?? [])].some((name) => mentions(text, name) || sameProducts(defaultIndex(), name, text).length > 0);
+
 /**
  * Whether a requirement names something the candidate never claims. A row of
  * merged examples (normalize.js) is, only when every example is: one
@@ -51,7 +55,7 @@ const labOnly = (requirement, lab) =>
  */
 export const isNever = (requirement, never = []) =>
   requirement.never === true ||
-  (!requirement.members && never.some((entry) => [entry.name, ...(entry.aliases ?? [])].some((name) => mentions(String(requirement.name ?? ''), name))));
+  (!requirement.members && never.some((entry) => neverSays(entry, String(requirement.name ?? ''))));
 
 /** The requirements that count: a personal quality is for the interview (normalize.js says which). */
 function scored(requirements) {

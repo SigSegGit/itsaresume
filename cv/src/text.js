@@ -77,7 +77,8 @@ export function namesCondition(name) {
 
 /** Whether a name holds a word, or a run of words, of the qualities above. */
 export function namesQuality(name) {
-  return holds(name, QUALITIES);
+  // "Communications unifiées" is telephony (2026-12-22).
+  return holds(name, QUALITIES) && !holds(name, ['communications unifi', 'communication unifi', 'unified communication']);
 }
 
 function holds(name, entries) {

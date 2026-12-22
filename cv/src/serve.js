@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createApp } from './server.js';
 import { loadedFrom, loadProfile, readRun, reusableRun, runName, tailorOffer } from './run.js';
-import { offerFromFile, profileFromSources, readOffer } from './sources.js';
+import { offerApart } from './reader.js';
+import { profileFromSources, readOffer } from './sources.js';
 import { isImageFile, offerFromImage } from './image.js';
 import { pageData } from './tailor.js';
 import { appendQaLog, readQaLog, SPLIT, withModel } from './qa.js';
@@ -18,7 +19,7 @@ import { asCustomer, contractProblem, counted } from './llm.js';
 import { loadInvites } from './invites.js';
 import { DEFAULT_PROFILE, listProfiles } from './profiles.js';
 import { modelMenu } from './models.js';
-import { ensureLocal, laptopAwake } from './wake.js';
+import { ensureLocal, ensureLocalFor, laptopAwake } from './wake.js';
 import { addAnswer } from './answers.js';
 import { pageQuestions } from './questions.js';
 import { blocked } from './evidence.js';
@@ -26,7 +27,7 @@ import { DEFAULT_STYLE, PALETTES, listTemplates } from './style.js';
 import { listingOf, rankListed, rankProfiles } from './rank.js';
 import { fromJsonResume, fromLinkedInFiles, writeProfile } from './import.js';
 import { fileListingCache } from './listing.js';
-import { everyDay, purgeLogs, removedOnFailure } from './retention.js';
+import { everyDay, purgeLogs, removedOnFailure, sweepServiceFolders } from './retention.js';
 
 /** 2.44: the public caps, bans and visitors, beside the runs (the owner's only). */
 const PUBLIC_STATE = '.public-state.json';
@@ -177,12 +178,13 @@ export async function serve({ profile: profilePath, profilesDir, out, url, port,
         loaded = loadProfile(path);
       }
       // 8.44: the local model asked for while it sleeps is woken; the job waits.
-      if (model === 'local') await ensureLocal({ out, backends: () => routerBackends(url), onStep, warm: () => withModel(llm, 'local')({ system: 'Answer with OK.', prompt: 'OK' }) });
+      await ensureLocalFor({ model, visitorsOwn: Boolean(sources && publicMode) }, () => ensureLocal({ out, backends: () => routerBackends(url), onStep, warm: () => withModel(llm, 'local')({ system: 'Answer with OK.', prompt: 'OK' }) }));
       const run = (outDir) => tailorOffer({ loaded, offer, llm: counted(withModel(billed, sources && publicMode ? 'auto' : model), onAnswer), listingLlm: counted(withModel(billed, 'auto'), onAnswer), outDir, useWord, onStep, profileId: sources || links ? 'sources' : profile, title, split: SPLIT.has(model), minScore: threshold, style });
       // 2026-11-30: a visitor's run writes in a folder of its own, removed when
       // the run fails (the server removes a finished one when its CV expires).
-      const result = sources && publicMode ? await removedOnFailure(mkdtempSync(join(tmpdir(), 'itsacv-service-')), run) : await run(out);
-      return { ...result, view: jobView(result, loaded), page: pageData(loaded.profile, result.analysis) };
+      const folder = sources && publicMode ? mkdtempSync(join(tmpdir(), 'itsacv-service-')) : null;
+      const result = folder ? await removedOnFailure(folder, run) : await run(out);
+      return { ...result, ...(folder ? { folder } : {}), view: jobView(result, loaded), page: pageData(loaded.profile, result.analysis) };
     },
     // Public mode: the same offer is answered from its best-rated run, with no model call.
     reuse: publicMode
@@ -216,7 +218,7 @@ export async function serve({ profile: profilePath, profilesDir, out, url, port,
     // 2.53: an offer dropped as a document, its text.
     // 2026-11-24: an image, transcribed by a model that reads images, then
     // checked (src/image.js); the server lets only the owner send one.
-    offerText: (name, buffer) => (isImageFile(name) ? offerFromImage({ name, buffer, llm: withModel(llm, 'auto') }) : offerFromFile(name, buffer)),
+    offerText: (name, buffer) => (isImageFile(name) ? offerFromImage({ name, buffer, llm: withModel(llm, 'auto') }) : offerApart(name, buffer)),
     // 2.44: the public caps, bans and visitors, so a deploy does not reset them.
     state: publicMode
       ? {
@@ -231,7 +233,10 @@ export async function serve({ profile: profilePath, profilesDir, out, url, port,
   };
   const { server } = createApp({ deps, publicMode, addon });
   // 2026-11-30: the public host keeps the QA log and the opinions 12 months (src/privacy.html).
-  if (publicMode) everyDay(() => purgeLogs(out));
+  if (publicMode) {
+    everyDay(() => purgeLogs(out));
+    sweepServiceFolders(tmpdir());
+  }
   await new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, '127.0.0.1', resolve);

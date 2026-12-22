@@ -542,8 +542,8 @@
     },
     "Invitee: a failed run gives its credit back": {
       "file": "src/server.js",
-      "live": "job.failure = failureKind(job.error, job.steps);\n          refund(job);",
-      "dead": "job.failure = failureKind(job.error, job.steps);",
+      "live": "failureKind(job.error, job.steps) : 'limit';\n          refund(job);",
+      "dead": "failureKind(job.error, job.steps) : 'limit';",
       "expect": [
         "a failed service run gives its credit back and says what failed, never the raw error"
       ]
@@ -630,8 +630,8 @@
     },
     "Invitee: a run with no CV gives its credit back": {
       "file": "src/server.js",
-      "live": "if (!job.result.view?.files?.some((name) => name.startsWith('cv.'))) refund(job);",
-      "dead": "if (false) refund(job);",
+      "live": "            job.result.page = undefined;\n            refund(job);",
+      "dead": "            job.result.page = undefined;",
       "expect": [
         "an own-profile run makes a CV whatever the fit unless the visitor sets a threshold; a run with no CV gives its credit back"
       ]

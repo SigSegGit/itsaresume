@@ -494,6 +494,8 @@
     "CV introuvable : relancez la génération depuis la page d’accueil.": "CV not found: run the generation again from the home page.",
     "La limite d’usage de l’IA est atteinte : la génération reprend d’elle-même dans {v0} environ. Tu peux laisser l’onglet ouvert.": "The AI’s usage limit is reached: the generation starts again by itself in about {v0}. You can leave the tab open.",
     "La limite d’usage de l’IA est atteinte. Réessaie à partir de {v0}.": "The AI’s usage limit is reached. Try again from {v0}.",
+    "Ton avis est déjà enregistré : merci.": "Your opinion is already recorded: thank you.",
+    "Trop de fichiers lus : colle le texte de l’offre, ou réessaie dans une heure.": "Too many files read: paste the offer’s text, or try again in an hour.",
     "Une seule page : la deuxième serait presque vide.": "One page only: the second one would be almost empty.",
     "Tout tient sur une page : la deuxième page n’apporterait rien.": "Everything fits on one page: a second page would add nothing.",
     "Le contenu obligatoire dépasse la page, même à l’interligne minimal.": "The required content overflows the page, even at the tightest line spacing.",
@@ -671,6 +673,7 @@
     "wrong password": "mot de passe incorrect",
     "password: 8 characters at least": "mot de passe : 8 caractères au moins",
     "internal error": "erreur interne",
+    "not an address": "adresse illisible",
     "confirm your e-mail address first": "confirmez d’abord votre adresse e-mail (lien envoyé par e-mail)",
   };
   /** A server's error message in the page's language (unknown ones as they are):

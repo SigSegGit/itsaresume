@@ -5,12 +5,23 @@
 // where invention would happen, so they may not name a required technology
 // the profile does not contain.
 
+import { defaultIndex, technologies } from './lexicon.js';
 import { LANGUAGES, identityNames, skillNames } from './profile.js';
 import { blocked } from './evidence.js';
 import { mentions } from './text.js';
 import { checkFreeText, UNTRUSTED } from './guard.js';
 import { SYSTEM } from './prompt.js';
 import { LISTING_SYSTEM } from './listing.js';
+
+/** The technologies a profile names anywhere it speaks of the person; read once per profile. */
+const spoken = new WeakMap();
+function saidBy(profile) {
+  if (!spoken.has(profile)) {
+    const { never: _never, to_confirm: _open, links: _links, ...own } = profile;
+    spoken.set(profile, technologies(defaultIndex(), JSON.stringify(own).replace(/[{}[\]":,]/g, ' ')));
+  }
+  return spoken.get(profile);
+}
 
 /** A skill's own names, three characters or more ("C" is not looked for in text). */
 const skillNamesOnly = (skill) => identityNames(skill).filter((name) => name.length >= 3);
@@ -102,6 +113,14 @@ export function validateAnalysis(analysis, profile, { language, assessment, offe
     if (!known.has(requirement.name.toLowerCase()) && mentions(freeText, requirement.name)) {
       errors.push(`the headline or summary claims ${requirement.name}, which is not in the profile (if the profile does cover it, add it as an alias of the skill that does)`);
     }
+  }
+  // Listed or not, in any case: a product named in the free text is one the
+  // profile says somewhere (2026-12-22: "kafka", its row left out).
+  const index = defaultIndex();
+  const said = saidBy(profile);
+  for (const id of technologies(index, freeText)) {
+    const { kind, en } = index.byId.get(id);
+    if (kind === 'Tool' && !said.has(id)) errors.push(`the headline or summary names ${en}, which the profile never does`);
   }
   // Merged examples (normalize.js) are held to it one by one.
   for (const member of (analysis?.requirements ?? []).flatMap((requirement) => requirement.members ?? [])) {

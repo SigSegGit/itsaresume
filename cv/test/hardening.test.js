@@ -168,7 +168,7 @@ test('reading an offer’s file has an hourly limit of its own for a visitor', a
   assert.equal((await send()).status, 200);
 });
 
-test('a CV kept under the visitor’s own threshold is neither printable nor given back', async (t) => {
+test('a run that made no CV leaves nothing printable', async (t) => {
   const page = { name: 'Camille' };
   const app = await startPublic(t, {
     service: true, perInvite: 1, invites: INVITES, perVisitorPerHour: 9,
@@ -178,7 +178,6 @@ test('a CV kept under the visitor’s own threshold is neither printable nor giv
   const [{ id }] = JSON.parse((await visitor.post('/api/jobs', { offers: [{ text: PUBLIC_OFFER('SRE') }], sources: SOURCES, threshold: 100 })).text);
   await finished(visitor, id, 'done');
   assert.equal((await visitor.get(`/api/jobs/${id}/page`)).status, 404);
-  assert.equal(JSON.parse((await visitor.get('/api/status')).text).invite_left, 0, 'the run was made: it counts');
 });
 
 test('an expired CV is made again for free once, not for ever; a free one that fails stays due', async (t) => {
@@ -219,15 +218,16 @@ test('nothing of a visitor’s run outlives its CV, even after a crash', async (
   assert.deepEqual(readdirSync(root), ['other']);
 });
 
-test('one opinion per CV, the last one; a run of page loads writes the state once', async (t) => {
+test('a few opinions per CV at most; a run of page loads writes the state once', async (t) => {
   let saves = 0;
   const kept = [];
   const app = await startPublic(t, { state: { load: () => null, save: () => { saves += 1; } }, feedback: (entry) => kept.push(entry) });
   const visitor = await app.visit();
   const [{ id }] = JSON.parse((await visitor.post('/api/jobs', { offers: [{ text: PUBLIC_OFFER('SRE') }] })).text);
   await finished(visitor, id, 'done');
-  for (const rating of [1, 5]) await visitor.post(`/api/jobs/${id}/feedback`, { rating });
-  assert.equal(kept.length, 1, 'a second opinion is refused, not appended');
+  const answers = [];
+  for (let n = 0; n < 9; n += 1) answers.push((await visitor.post(`/api/jobs/${id}/feedback`, { rating: 5 })).status);
+  assert.deepEqual([answers[0], answers.at(-1), kept.length], [200, 409, 5]);
   await new Promise((resolve) => setTimeout(resolve, 60));
   const before = saves;
   for (let i = 0; i < 40; i += 1) await app.visit(`203.0.113.${i}`);

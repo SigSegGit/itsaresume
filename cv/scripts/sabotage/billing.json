@@ -187,8 +187,8 @@
     },
     "Wake: a local job goes through the wake check": {
       "file": "src/serve.js",
-      "live": "if (model === 'local') await ensureLocal(",
-      "dead": "if (false) await ensureLocal(",
+      "live": "await ensureLocalFor({ model, visitorsOwn: Boolean(sources && publicMode) }, () => ensureLocal(",
+      "dead": "await ensureLocalFor({ model: 'auto' }, () => ensureLocal(",
       "expect": [
         "serve() runs a local job through the wake check"
       ]

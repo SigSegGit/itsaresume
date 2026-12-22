@@ -161,16 +161,19 @@ test('sheet 1: the add-on turns the offer of a tab into a CV with the person’s
   const settings = await browser.tab(`chrome-extension://${id}/options.html`);
   const profile = join(temporary(t), 'profil.txt');
   writeFileSync(profile, 'Camille Durand\nAdministratrice PostgreSQL\n');
+  // What was kept is read first: it would overwrite what is typed.
+  await settings.until('document.getElementById("kept").textContent');
   await settings.fill('#site', `${front.origin}/`);
   await settings.fill('#invite', `${front.origin}/?i=${CODE}`);
   await settings.files('#files', [profile]);
   await settings.click('#keep');
   await settings.until('document.getElementById("kept").textContent.includes("profil.txt")');
   await browser.tab('https://jobs.example.com/');
-  // The popup asks for the active tab of its window: the offer's, as when opened from the icon.
-  await settings.see(`new Promise((resolve) => chrome.tabs.query({ url: 'https://jobs.example.com/*' }, ([tab]) => chrome.tabs.update(tab.id, { active: true }, resolve)))`);
-  await settings.see(`chrome.action.openPopup().catch(() => chrome.windows.getCurrent().then(() => null))`);
-  const popup = await browser.target(`${id}/popup.html`);
+  // The popup in a tab of its own (a real one closes as soon as it loses the
+  // focus): the active tab it asks for is the offer's, as from the icon.
+  const popup = await browser.tab(`chrome-extension://${id}/popup.html`, `
+    const query = chrome.tabs.query.bind(chrome.tabs);
+    chrome.tabs.query = (asked) => query(asked.active ? { url: 'https://jobs.example.com/*' } : asked);`);
   await popup.until('!document.getElementById("service").disabled && !document.getElementById("service").hidden');
   await popup.click('#service');
   const going = await popup.until('/CV en préparation… (?!$)/.test(document.getElementById("status").textContent) && document.getElementById("status").textContent');
