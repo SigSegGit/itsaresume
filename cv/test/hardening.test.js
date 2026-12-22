@@ -124,7 +124,7 @@ test('a document made to be slow is read apart and given up on: the server never
   assert.match(text, /Ingénieur SRE/, 'linear now: read, not refused');
   assert.ok(Date.now() - started < 8000);
   let beats = 0;
-  const clock = setInterval(() => { beats += 1; }, 20);
+  const clock = setInterval(() => { beats += 1; }, 20).unref();
   await assert.rejects(offerApart('offre.txt', Buffer.from('x'), { limitMs: 1500, stall: true }), /too long to read/);
   clearInterval(clock);
   // Killed, not asked to stop: nothing of it is left running.

@@ -67,6 +67,12 @@ are in [HANDOVER-ARCHIVE.md](HANDOVER-ARCHIVE.md), by step number.
 - CI: the app's PR status tool, not `gh run view --log`. The repository is
   public: CI minutes are not counted, but push when a step is whole, not
   sooner.
+- **Never open a browser from a test or a script on the owner's Windows PC**
+  (2026-12-22): each Edge or Chrome opened on a new profile counts as one
+  wrong Windows password (measured; none on a profile used before). Eleven
+  per full run, in a loop, locked him out of his session (it locks at 10).
+  `test/fixtures/local-browser.js` skips them on Windows and reads the count
+  before any launch asked for by hand; the CI runs them on Linux.
 - No workflow / multi-agent unless the owner asks.
 - Edit source with the Edit/Write tools; Git Bash heredocs eat backslashes.
 - The session log lives in `~/.itsaresume/SESSIONS.md` (private), written

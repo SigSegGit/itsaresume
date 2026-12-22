@@ -9,17 +9,18 @@ import { createServer } from 'node:https';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { assertMayOpen, onWindows, refusal } from './local-browser.js';
 
 // Chromium (or Edge) first: a branded Chrome no longer loads an unpacked add-on from the command line.
 const NAMES = ['chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable'];
-export const CHROMIUM = process.env.CHROMIUM
+export const CHROMIUM = (process.platform === 'win32' ? undefined : process.env.CHROMIUM)
   ?? (process.platform === 'win32'
-    ? ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find((path) => existsSync(path))
+    ? onWindows(['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe'])
     : NAMES.find((name) => spawnSync(name, ['--version']).status === 0));
 export const hasOpenssl = spawnSync('openssl', ['version']).status === 0;
 export const required = process.env.BROWSER_REQUIRED === '1';
 /** The reason to skip, or false: never a silent skip where the CI must run it. */
-export const skip = required || (CHROMIUM && hasOpenssl) ? false : 'needs Chromium and openssl';
+export const skip = required || (CHROMIUM && hasOpenssl) ? false : refusal() ?? 'needs Chromium and openssl';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -42,6 +43,7 @@ export async function until(probe, what, ms = 15_000) {
 
 export async function openBrowser(t, { args = [] } = {}) {
   const profile = mkdtempSync(join(tmpdir(), 'itsacv-browser-'));
+  assertMayOpen();
   const child = spawn(CHROMIUM, ['--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--ignore-certificate-errors', '--remote-debugging-port=0', `--user-data-dir=${profile}`, ...args, 'about:blank'], { stdio: 'ignore' });
   let socket;
   const waiting = new Map();
