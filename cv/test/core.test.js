@@ -88,6 +88,12 @@ test('a summary or headline claiming a technology absent from the profile is ref
   const b = analysis();
   b.headline = 'Kafka engineer';
   assert.match(errorsOf(b), /Kafka/);
+
+  // A product the lexicon does not know: the offer's own row is what tells.
+  const c = analysis();
+  c.requirements.push({ name: 'Quorvex', importance: 'must', match: 'no', skills: [], note: '' });
+  c.summary.push('Quorvex en production.');
+  assert.match(errorsOf(c), /Quorvex/);
 });
 
 test('naming a technology the profile has, even through an alias, is allowed', () => {

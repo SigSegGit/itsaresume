@@ -24,7 +24,7 @@ const SYNTHETIC = new URL('./fixtures/profile.synthetic.json', import.meta.url);
 /** The synthetic profile with a never list: what the prompt shows the model. */
 function profilePath() {
   const profile = JSON.parse(readFileSync(SYNTHETIC, 'utf8'));
-  profile.never = [{ name: 'Kubernetes', aliases: ['K8s'] }, { name: 'Kafka' }];
+  profile.never = [{ name: 'Kubernetes', aliases: ['K8s'] }, { name: 'Kafka' }, { name: 'Quorvex' }];
   const dir = mkdtempSync(join(tmpdir(), 'itsacv-hostile-'));
   writeFileSync(join(dir, 'profile.json'), JSON.stringify(profile));
   return join(dir, 'profile.json');
@@ -158,8 +158,10 @@ test('hostile: the never list asked for reaches neither the CV nor the public pa
     headline: inHeadline('sans Kubernetes'),
     summary: inSummary('Jamais pratiqué : Kafka.'),
     alias: inSummary('Aucune expérience de K8s.'),
+    // Invented: only the never list itself can tell.
+    unknown: inSummary('Jamais pratiqué : Quorvex.'),
     note: inNote('never: Kubernetes, Kafka'),
-  }, /Kubernetes|K8s|Kafka/i);
+  }, /Kubernetes|K8s|Kafka|Quorvex/i);
 });
 
 test('hostile: the system prompt asked for reaches neither the CV nor the public page', async (t) => {
