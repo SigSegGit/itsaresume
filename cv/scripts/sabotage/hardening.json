@@ -93,7 +93,7 @@
     "Premium: an unreadable address is refused": {
       "file": "premium/server.js",
       "live": "        throw new HttpError(400, 'not an address');",
-      "dead": "        process.exit(9);",
+      "dead": "        throw new Error('unreadable');",
       "expect": [
         "premium: an address no URL can be made of is a 400, and the server goes on"
       ]
