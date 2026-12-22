@@ -54,6 +54,8 @@ test('what is never claimed stays so under any of its names, and one thing count
   const { requirements } = normalize(answer([row('K8s', 'adjacent', ['docker']), row('PostgreSQL', 'yes', ['postgresql']), row('Postgres', 'yes', ['postgresql'])]), profile, { offer }).analysis;
   assert.deepEqual(requirements.filter(({ match }) => match !== 'no').map(({ name }) => name), ['PostgreSQL']);
   assert.equal(requirements.filter(({ never }) => never).length, 1, JSON.stringify(requirements));
+  const kafka = normalize(answer([row('Kafka'), row('Apache Kafka')]), profile, { offer: 'Kafka (Apache Kafka) exigé.' }).analysis.requirements;
+  assert.equal(kafka.filter(({ name }) => /Kafka/.test(name)).length, 1, 'one product the profile lacks, by two names, is one gap');
 });
 
 test('an obligation in a parenthesis is part of the requirement', () => {
@@ -87,7 +89,7 @@ test('a visitor’s profile says only what their file says: every field, not the
     basics: { name: 'Jean Petit', email: 'jean@example.org', phone: '+33 6 99 99 99 99', summary: 'Led 400 engineers.', location: { city: 'Paris' } },
     work: [
       { name: 'Google', position: 'CTO', startDate: '2010', summary: 'Led 400 engineers on Kubernetes', highlights: [] },
-      { name: 'Acme', position: 'Technicien support', startDate: '2019', endDate: '2022', highlights: ['Installation de postes Windows.'] },
+      { name: 'Acme', position: 'Technicien support', startDate: '2019', endDate: '2022', summary: 'Pilotage de 400 ingénieurs.', highlights: ['Installation de postes Windows.'] },
       { name: 'Acme', position: 'Directeur technique', startDate: '1999', highlights: [] },
     ],
     skills: [{ name: 'Outils', level: 'expert', keywords: ['Docker'] }],

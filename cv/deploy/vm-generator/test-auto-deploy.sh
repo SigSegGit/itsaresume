@@ -31,7 +31,7 @@ chmod +x "$work/bin/docker"
 cat > "$work/bin/curl" <<'FAKE'
 #!/usr/bin/env bash
 if [ -f "$FAKE_DIR/broken" ] && grep -q "^compose.*--build" "$FAKE_DIR/docker-calls" 2>/dev/null; then exit 7; fi
-case "$*" in *18791/api/busy*) [ -f "$FAKE_DIR/premium" ] && exec cat "$FAKE_DIR/premium" ;; esac
+case "$*" in *18791/api/busy*) [ -f "$FAKE_DIR/premium" ] && exec cat "$FAKE_DIR/premium"; exit 7 ;; esac
 [ -f "$FAKE_DIR/status" ] && exec cat "$FAKE_DIR/status"
 grep -q "^compose" "$FAKE_DIR/docker-calls" 2>/dev/null || exit 7
 FAKE
