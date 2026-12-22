@@ -54,6 +54,7 @@
     "src/qa.js",
     "src/feedback.js",
     "test/outreach-admin.test.js",
+    "test/invites.test.js",
     "deploy/vm-generator/compose.yaml",
     "premium/web/admin.html",
     "premium/age.js",
