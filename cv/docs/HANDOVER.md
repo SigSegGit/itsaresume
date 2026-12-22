@@ -122,6 +122,9 @@ finished step (1.1 to 6.21) are in `HANDOVER-ARCHIVE.md`.
 - [ ] **6.22** (2026-12-22, Rodin on the whole project) **The first
   stranger.** Until ten strangers have had a CV, no step that is not on
   their way (the figures are in the private handover):
+  0. Once, after PR 250 is deployed (not before: it isolates the reading of
+     large files): copy `cv/deploy/vm/Caddyfile` to `~/cv-front` on the VM,
+     `caddy validate`, reload, and check a 1 MB upload is no longer 413.
   1. After each deploy that touches their way, `node bin/itsacv.js rehearse
      <link>` against the real site (a link labelled "repetition", revoked
      after); what it says stops them comes first here.
