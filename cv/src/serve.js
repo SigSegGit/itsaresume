@@ -16,7 +16,7 @@ import { appendFeedback, readFeedback } from './feedback.js';
 import { splitOffers } from './split.js';
 import { jobView } from './view.js';
 import { asCustomer, contractProblem, counted } from './llm.js';
-import { loadInvites } from './invites.js';
+import { loadInvites, markOpened } from './invites.js';
 import { DEFAULT_PROFILE, listProfiles } from './profiles.js';
 import { modelMenu } from './models.js';
 import { ensureLocal, ensureLocalFor, laptopAwake } from './wake.js';
@@ -215,6 +215,8 @@ export async function serve({ profile: profilePath, profilesDir, out, url, port,
       writeFileSync(join(dir, 'compare.json'), `${JSON.stringify(comparison, null, 2)}\n`);
     },
     invites: () => loadInvites(out),
+    // A status must not wait on the lock: the next one tries again.
+    opened: (code) => markOpened(out, code, undefined, { waitMs: 100 }),
     // 2.53: an offer dropped as a document, its text.
     // 2026-11-24: an image, transcribed by a model that reads images, then
     // checked (src/image.js); the server lets only the owner send one.

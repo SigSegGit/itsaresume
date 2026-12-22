@@ -1,12 +1,13 @@
 // 2026-11-30: how long the public host keeps what it writes about visitors,
 // held by the code rather than by the owner's memory (src/privacy.html says
-// the same): the QA log and the opinions lose their lines past 12 months,
+// the same): the QA log, the opinions and the openings go past 12 months,
 // and a visitor's run that failed leaves no folder behind.
 
 import { existsSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { QA_LOG } from './qa.js';
 import { FEEDBACK_FILE } from './feedback.js';
+import { forgetOpenings } from './invites.js';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 /** 12 months, as the notice promises. */
@@ -35,9 +36,10 @@ export function purgeOlder(file, cutoff) {
   return lines.length - kept.length;
 }
 
-/** The QA log and the opinions in `out`, past 12 months; how many lines went. */
+/** The QA log's and the opinions' lines, and the invitations' openings, past 12 months; how many went. */
 export function purgeLogs(out, now = Date.now()) {
-  return [QA_LOG, FEEDBACK_FILE].reduce((gone, name) => gone + purgeOlder(join(out, name), now - RETENTION_MS), 0);
+  const cutoff = now - RETENTION_MS;
+  return [QA_LOG, FEEDBACK_FILE].reduce((gone, name) => gone + purgeOlder(join(out, name), cutoff), 0) + forgetOpenings(out, cutoff);
 }
 
 /** Folders a visitor's run left behind when the server was killed under it: removed at start. How many went. */

@@ -56,7 +56,7 @@ génère son CV, elle donne son avis, tu le lis.
 1. Créer le lien **depuis la page admin** (`https://cv.<domaine>/premium/admin.html`,
    connecté avec ton adresse admin) : carte « Invitations », un libellé par
    personne (un prénom et une initiale suffisent), « Créer le lien », puis
-   « Copier le lien ». La même carte montre, par personne : CV demandés,
+   « Copier le lien ». La même carte montre, par personne : lien ouvert ou non, CV demandés,
    faits, avis, note, dernière activité, et les commentaires reçus ;
    « Révoquer » coupe un lien. **Attendu** : le lien commence par
    `https://cv.<domaine>/?i=`, la ligne apparaît dans le tableau et dans le

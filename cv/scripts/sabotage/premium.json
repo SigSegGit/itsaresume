@@ -703,6 +703,30 @@
         "the admin page makes, lists and revokes invitations; admins only; each action in the admin log"
       ]
     },
+    "Openings: the first one stays": {
+      "file": "src/invites.js",
+      "live": "if (!invitationOf(invites, code) || invites[code].opened) return;",
+      "dead": "if (!invitationOf(invites, code)) return;",
+      "expect": [
+        "markOpened: the first opening of a live invitation, once; a revoked or unknown code marks nothing"
+      ]
+    },
+    "Openings: a revoked code marks nothing": {
+      "file": "src/invites.js",
+      "live": "if (!invitationOf(invites, code) || invites[code].opened) return;",
+      "dead": "if (!Object.hasOwn(invites, code) || invites[code].opened) return;",
+      "expect": [
+        "markOpened: the first opening of a live invitation, once; a revoked or unknown code marks nothing"
+      ]
+    },
+    "Openings: a CV asked says the link was opened": {
+      "file": "src/invites.js",
+      "live": "opened: Boolean(openedAt || asked.length),",
+      "dead": "opened: Boolean(openedAt),",
+      "expect": [
+        "funnelRows: per invitation, live code, asked, made, opinions, mean, last activity, comments"
+      ]
+    },
     "Invitations: revoked by label only": {
       "file": "premium/server.js",
       "live": "if (!label || !Object.values(loadInvites(outreachDir())).some(",

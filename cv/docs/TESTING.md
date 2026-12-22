@@ -631,6 +631,7 @@ property it proves.
 | a failed service run gives its credit back and says what failed, never the raw error | Invitee: a failed run gives its credit back; Invitee: an AI that did not answer is the service; Invitee: a failure past the profile is the offer |
 | the public status shows what can answer and the wait, never the owner’s billing or machines | Invitee: the public menu carries no reason; Invitee: the public router is a boolean; Invitee: only a waking model makes a wait of minutes |
 | an invited visitor sees how many own-profile CVs are left, and the last refusal says whom to ask | Invitee: the CVs left of an invitation; Invitee: the last refusal says whom to ask |
+| the first opening of an invitation is kept once its page runs, never at the link alone (a preview robot), and a locked file loses nothing | Openings: a busy file is tried again; Openings: written once per invitation; Openings: the link alone is no opening |
 | a revoked or mistyped invitation link is flagged at once, and the refusal names the contact | Invitee: a dead invitation link is flagged; Invitee: the invitation refusal names the contact |
 | an own-profile run makes a CV whatever the fit unless the visitor sets a threshold; a run with no CV gives its credit back | Invitee: a visitor’s CV whatever the fit by default; Invitee: a run with no CV gives its credit back |
 | a service CV says when it is deleted; once deleted a download says why (410), and the same offer runs again for free | Invitee: a visitor’s CV says when it goes; Invitee: a removed CV answers 410; Invitee: the same offer again after removal is free; Retention: the free rerun matches the offer's fingerprint |
@@ -638,7 +639,7 @@ property it proves.
 | the public status estimates the wait from the last service runs | Invitee: the wait is measured on the service runs |
 | a run keeps none of the visitor’s files once over, and after expiry the offer only as a fingerprint that still finds the free rerun | Retention: the visitor's files go when the run ends; Retention: the offer goes at expiry; Retention: the free rerun matches the offer's fingerprint; Retention: a failed run's offer goes too |
 | the notice names the controller and the contact the owner set, and the durations and AI providers the server really uses | Notice: the controller the owner set, escaped; Notice: no controller given, the site's publisher, generically; Notice: a $ in a value is text, never a replacement pattern; Notice: the ban the server uses (--ban-hours); Notice: the CV's time to live the server uses; Notice: its page styled |
-| the QA log and the opinions lose their lines older than 12 months, at start and every day | Retention: lines past 12 months are purged; Retention: the opinions are purged too; Retention: the purge runs at start; Retention: the purge runs every day |
+| the QA log and the opinions lose their lines older than 12 months, at start and every day | Retention: lines past 12 months are purged; Openings: gone past 12 months; Retention: the opinions are purged too; Retention: the purge runs at start; Retention: the purge runs every day |
 | a failed service run removes its temporary output folder; a finished one keeps it for its download | Retention: a failed service run's folder goes |
 | itsacv serve --controller goes with --public-host, on one line | Notice: --controller is one line, with --public-host |
 
@@ -658,6 +659,7 @@ property it proves.
 | §9: two owners writing invites.json at once lose nothing (a lock file), a stale lock is taken over | Invites (§9): a held lock makes the writer wait, then give up; Invites (§9): a stale lock is taken over; Invites (§9): the lock is released |
 | itsacv invite --many: one link per label of a file, a refused label named, the others made | Invites --many: a refused label does not stop the others |
 | itsacv invite --funnel: per invitation, CVs asked, made, opinions, last activity | Funnel: made counts the finished runs |
+| markOpened: the first opening of a live invitation, once; a revoked or unknown code marks nothing | Openings: the first one stays; Openings: a revoked code marks nothing |
 
 ## `test/layout.test.js`
 
@@ -835,7 +837,7 @@ property it proves.
 
 | Property (the test name) | Sabotage defences |
 |---|---|
-| funnelRows: per invitation, live code, asked, made, opinions, mean, last activity, comments | Invitations: a revoked one has no code; Invitations: comments newest first; Invitations: the mean price counts only the opinions that gave one |
+| funnelRows: per invitation, live code, asked, made, opinions, mean, last activity, comments | Invitations: a revoked one has no code; Openings: a CV asked says the link was opened; Invitations: comments newest first; Invitations: the mean price counts only the opinions that gave one |
 | outreachOf: the rows from an out folder, empty when nothing was made yet | — |
 | the admin page makes, lists and revokes invitations; admins only; each action in the admin log | Invitations: listed for admins only; Invitations: made by admins only; Invitations: revoked by admins only; Invitations: the link, never the bare code; Invitations: a revoked one has no code; Invitations: a second live link for a label is a conflict; Invitations: making one is in the admin log; Invitations: revoking one is in the admin log |
 | without the generator's folder the invitations say so (404), the rest of the admin works | Invitations: no folder, a clear 404 |
@@ -1465,6 +1467,6 @@ property it proves.
 | 2.40: a yes is never lowered by the count (an umbrella skill no bullet cites counts 0) | — |
 | 2.40: a requirement stating no number of years is left to the other rules | — |
 
-**966 tests, 771 of them covered by at least one sabotage defence.**
+**968 tests, 773 of them covered by at least one sabotage defence.**
 
 Defences naming a test that does not exist: "Anglais professionnel" is met by the profile's "Anglais — bilingue", and counts, "Compétences obligatoires : Ansible, DevOps.": DevOps is must, "Conteneurisation" marked no by the model comes out yes through Docker, "Cycle de delivery" marked no by the model comes out yes through Jenkins, "Expérience SQL" marked no is met through the profile's expert PostgreSQL, "Idéalement, une première expérience GCP.": GCP is nice, "Il y a plus de 10 serveurs Linux à administrer.": Linux is left to the model, "It would be a big plus to know Sigstore.": Sigstore is nice, "Kafka serait un plus. | Compétences requises : Kafka, Linux.": Kafka is must, "Kubernetes is not required for this role.": Kubernetes is left to the model, "La connaissance d'Ansible n'est pas obligatoire mais sera appréciée.": Ansible is nice, "Maîtrise du SQL" marked no is met through the profile's expert PostgreSQL, "Nice to have: | - Kafka | - Terraform | ": Terraform is nice, "Profil souhaité : | - PostgreSQL | ": PostgreSQL is left to the model, "Scrum Master" asks for no degree, "Un plus grand nombre de clusters PostgreSQL.": PostgreSQL is left to the model, "Une certification AWS est un atout.": AWS is left to the model, "Une connaissance de Kafka, Terraform et Ansible serait appréciée.": Kafka is nice, a Bac+5 in the education meets "Diplôme ingénieur ou Master informatique", a Bac+5 in the education meets "école d'ingénieurs ou équivalent", stem: automation and automated are one word, stem: process and processes are one word, stem: product and production are two words
