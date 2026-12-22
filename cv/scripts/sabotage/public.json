@@ -776,6 +776,38 @@
         "the QA log and the opinions lose their lines older than 12 months, at start and every day"
       ]
     },
+    "Openings: a busy file is tried again": {
+      "file": "src/server.js",
+      "live": "      deps.opened?.(code);\n      openings.add(code);",
+      "dead": "      openings.add(code);\n      deps.opened?.(code);",
+      "expect": [
+        "the first opening of an invitation is kept once its page runs, never at the link alone (a preview robot), and a locked file loses nothing"
+      ]
+    },
+    "Openings: written once per invitation": {
+      "file": "src/server.js",
+      "live": "if (openings.has(code)) return;",
+      "dead": "if (false) return;",
+      "expect": [
+        "the first opening of an invitation is kept once its page runs, never at the link alone (a preview robot), and a locked file loses nothing"
+      ]
+    },
+    "Openings: the link alone is no opening": {
+      "file": "src/server.js",
+      "live": "      invited.set(visitor, live);\n      deadLinks.delete(visitor);",
+      "dead": "      invited.set(visitor, live);\n      noteOpening(visitor);\n      deadLinks.delete(visitor);",
+      "expect": [
+        "the first opening of an invitation is kept once its page runs, never at the link alone (a preview robot), and a locked file loses nothing"
+      ]
+    },
+    "Openings: gone past 12 months": {
+      "file": "src/retention.js",
+      "live": " + forgetOpenings(out, cutoff);",
+      "dead": " + 0;",
+      "expect": [
+        "the QA log and the opinions lose their lines older than 12 months, at start and every day"
+      ]
+    },
     "Retention: the opinions are purged too": {
       "file": "src/retention.js",
       "live": "[QA_LOG, FEEDBACK_FILE]",

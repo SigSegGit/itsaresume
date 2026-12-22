@@ -156,6 +156,19 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
   // Memory only, on purpose: after a restart (a deploy) a dead link reads
   // 'none' until the page is opened again with it, or the visitor uploads.
   const deadLinks = new Set();
+  // 6.22: the invitations whose opening is written. Told by the page's own
+  // status call, never by the link alone: LinkedIn's preview robot fetches it.
+  const openings = new Set();
+  const noteOpening = (visitor) => {
+    const code = invited.get(visitor);
+    if (openings.has(code)) return;
+    try {
+      deps.opened?.(code);
+      openings.add(code);
+    } catch (error) {
+      process.stderr.write(`itsacv serve: an opening is not written, the next status tries again: ${error.message ?? error}\n`);
+    }
+  };
   // The last service runs' durations (ms), for the wait promised in the status.
   const durations = [];
   // 6.17: each model's usual time, from the runs the log holds; what "auto"
@@ -612,6 +625,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
           // the label; 2026-11-30: a dead link, the CVs left, and the wait.
           const reader = visitorOf(request);
           const label = inviteOf(reader);
+          if (label) noteOpening(reader);
           const quota = publicMode.perInvite ?? DEFAULT_PER_INVITE;
           const shown = publicStatus(status, publicMode.service);
           const measured = etaSeconds(durations, queues.claude.length + Number(running.claude));

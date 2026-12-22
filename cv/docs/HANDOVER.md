@@ -1,6 +1,6 @@
 <!-- ITSACV-STATE
 NEXT: 6.22
-TITLE: the first stranger: rehearse the real site, then the owner sends ten links
+TITLE: the first stranger: the site is rehearsed, the owner sends ten links, then read the funnel
 WRITTEN-AT: 2026-12-22
 -->
 
@@ -122,15 +122,17 @@ finished step (1.1 to 6.21) are in `HANDOVER-ARCHIVE.md`.
 - [ ] **6.22** (2026-12-22, Rodin on the whole project) **The first
   stranger.** Until ten strangers have had a CV, no step that is not on
   their way (the figures are in the private handover):
-  0. Once, after PR 250 is deployed (not before: it isolates the reading of
-     large files): copy `cv/deploy/vm/Caddyfile` to `~/cv-front` on the VM,
-     `caddy validate`, reload, and check a 1 MB upload is no longer 413.
-  1. After each deploy that touches their way, `node bin/itsacv.js rehearse
-     <link>` against the real site (a link labelled "repetition", revoked
-     after); what it says stops them comes first here.
-  2. The owner sends the first links (`invite --many`, sheet 4).
-  3. `invite --funnel` read each session: opened, generated, opinion; the
-     step where people stop is the next step of this section.
+  0. Done 2026-12-22: the front takes 9 MB on the two upload paths.
+  1. Rehearsed on the real site 2026-12-22: a 900 kB CV and an offer, the
+     PDF in 61 s, nothing invented. Again after each deploy that touches
+     their way: `node bin/itsacv.js rehearse <link>` (a link labelled
+     "repetition", revoked after); what it says stops them comes first here.
+  2. **Waiting on the owner**: he sends the first links (`invite --many`,
+     sheet 4).
+  3. `invite --funnel` read each session: opened (the page ran, kept in
+     `invites.json` by `markOpened`; a preview robot does not count), asked,
+     made, opinions; the step where people stop is the next step of this
+     section. While nobody has a link, there is no code to write here.
 - [ ] **6.4g** (2026-11-19, the owner) **An off-machine copy of the
   premium base, restored once.** Done and deployed: `premium/journal.js`
   (a base a day by `VACUUM INTO`, then a SQLite changeset per 5 minutes
@@ -226,6 +228,7 @@ finished step (1.1 to 6.21) are in `HANDOVER-ARCHIVE.md`.
 
 - **6.4g**: his age key and sheet 7 of the recette (§8).
 
-- **6.22**: ten people to send a link to. The site is rehearsed first.
+- **6.22**: ten people to send a link to (sheet 4 of the recette). The site was
+  rehearsed on 2026-12-22: ready.
 
 In `~/.itsaresume/HANDOVER-prive.md` (private).

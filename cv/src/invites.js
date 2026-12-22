@@ -100,6 +100,32 @@ export function revokeInvite(out, which, { waitMs } = {}) {
 }
 
 /**
+ * 6.22: the day a live invitation's page first ran, once, so the funnel tells
+ * "never opened" from "opened, then left". Another code marks nothing.
+ */
+export function markOpened(out, code, at = new Date().toISOString(), { waitMs } = {}) {
+  locked(out, () => {
+    const invites = loadInvites(out);
+    if (!invitationOf(invites, code) || invites[code].opened) return;
+    invites[code].opened = at;
+    save(out, invites);
+  }, waitMs);
+}
+
+/** Forgets the openings before `cutoff` (ms), the invitations stay; how many went. */
+export function forgetOpenings(out, cutoff) {
+  const past = (invites) => Object.values(invites).filter((invite) => Date.parse(invite?.opened) < cutoff);
+  if (!past(loadInvites(out)).length) return 0;
+  return locked(out, () => {
+    const invites = loadInvites(out);
+    const gone = past(invites);
+    for (const invite of gone) delete invite.opened;
+    save(out, invites);
+    return gone.length;
+  });
+}
+
+/**
  * The label a live code names, else null. `hasOwn` is belt and braces: an
  * inherited key ("__proto__") has no string label either, so no test can
  * tell it from the ternary below.
@@ -173,7 +199,8 @@ const meanPrice = (given) => {
 
 /**
  * 2026-11-24: per invitation, live or revoked, its live code (null once
- * revoked), the own-profile CVs asked and made (QA log), the opinions given
+ * revoked), its first opening (unknown before 6.22 or past 12 months: a CV
+ * asked says it was opened), the own-profile CVs asked and made (QA log), the opinions given
  * (feedback.jsonl), their mean, the last activity and the comments, newest
  * first. A line that is not JSON is skipped.
  */
@@ -186,11 +213,14 @@ export function funnelRows(invites, log, feedback) {
     const code = entries.find(([, invite]) => invite.label === label && !invite.revoked)?.[0] ?? null;
     const asked = runs.filter((entry) => entry.invite === label);
     const given = opinions.filter((entry) => entry.invite === label);
-    const last = [...asked, ...given].map((entry) => String(entry.at ?? '')).filter(Boolean).sort().at(-1) ?? null;
+    const openedAt = entries.filter(([, invite]) => invite.label === label && invite.opened).map(([, invite]) => invite.opened).sort()[0] ?? null;
+    const last = [...asked, ...given, { at: openedAt }].map((entry) => String(entry.at ?? '')).filter(Boolean).sort().at(-1) ?? null;
     return {
       label,
       live: code !== null,
       code,
+      opened: Boolean(openedAt || asked.length),
+      opened_at: openedAt,
       asked: asked.length,
       made: asked.filter((entry) => entry.status === 'done').length,
       opinions: given.length,
@@ -212,7 +242,7 @@ export function outreachOf(out) {
 export function outreachFunnel(invites, log, feedback) {
   return funnelRows(invites, log, feedback).map((row) => {
     const mean = row.opinions ? ` (${row.mean.toFixed(1)}/5)` : '';
-    const cells = [row.label, row.live ? 'live' : 'revoked', `${row.asked} asked`, `${row.made} made`, `${plural(row.opinions, 'opinion')}${mean}`, row.last ? `last ${row.last.slice(0, 10)}` : 'never used'];
+    const cells = [row.label, row.live ? 'live' : 'revoked', row.opened_at ? `opened ${row.opened_at.slice(0, 10)}` : row.opened ? 'opened' : 'not opened', `${row.asked} asked`, `${row.made} made`, `${plural(row.opinions, 'opinion')}${mean}`, row.last ? `last ${row.last.slice(0, 10)}` : 'never used'];
     return `${cells.join('\t')}\n`;
   }).join('');
 }

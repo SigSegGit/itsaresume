@@ -66,6 +66,7 @@ test('the public host serves the privacy notice of the invite flow, with the con
   const page = await call(plain.port, { path: '/privacy.html', headers: plain.host });
   assert.equal(page.status, 200);
   assert.match(page.headers['content-type'], /^text\/html/);
+  assert.match(page.text, /première ouverture de ton lien/, 'the notice says the opening is kept');
   for (const said of ['30 min', '7 jours', 'Anthropic', 'Google', 'Groq', 'ngas.fr', 'CNIL', 'LinkedIn']) assert.ok(page.text.includes(said), `the notice says ${said}`);
   assert.ok(!/\{\{contact\}\}|__CONTACT__/.test(page.text), 'no placeholder left');
   const named = await startPublic(t, { service: true, contact: 'contact <at> example.org' });
@@ -154,6 +155,26 @@ test('an invited visitor sees how many own-profile CVs are left, and the last re
   assert.equal(JSON.parse((await guest.get('/api/status')).text).invite_left, 0);
   const passer = JSON.parse((await (await app.visit('203.0.113.43')).get('/api/status')).text);
   assert.equal(passer.invite_left, null, 'no invitation, no count');
+});
+
+test('the first opening of an invitation is kept once its page runs, never at the link alone (a preview robot), and a locked file loses nothing', async (t) => {
+  const { code, invites } = await invitation();
+  const marks = [];
+  let busy = true;
+  const opened = (which) => {
+    marks.push(which);
+    if (busy) throw new Error('invites.json is busy');
+  };
+  const app = await startPublic(t, { ...roomy, invites, opened });
+  const guest = await app.visit('203.0.113.50', `/?i=${code}`);
+  assert.deepEqual(marks, [], 'the link fetched is not the page opened');
+  await (await app.visit('203.0.113.51')).get('/api/status');
+  assert.deepEqual(marks, [], 'a passer-by opens no invitation');
+  assert.equal((await guest.get('/api/status')).status, 200, 'the visitor never sees that the file was busy');
+  busy = false;
+  await guest.get('/api/status');
+  await guest.get('/api/status');
+  assert.deepEqual(marks, [code, code], 'tried again after a busy file, then never again');
 });
 
 test('a revoked or mistyped invitation link is flagged at once, and the refusal names the contact', async (t) => {
@@ -293,6 +314,12 @@ test('the QA log and the opinions lose their lines older than 12 months, at star
   assert.equal(purgeLogs(out, now), 2);
   assert.deepEqual(lines('qa-log.jsonl').map((entry) => entry.id), ['new']);
   assert.deepEqual(lines('feedback.jsonl').map((entry) => entry.job), ['new']);
+  const { createInvite, markOpened, loadInvites } = await import('../src/invites.js');
+  const [past, fresh] = ['Old', 'New'].map((label) => createInvite(out, label));
+  markOpened(out, past, new Date(now - RETENTION_MS - DAY_MS).toISOString());
+  markOpened(out, fresh, new Date(now - DAY_MS).toISOString());
+  assert.equal(purgeLogs(out, now), 1, 'an opening past 12 months goes too');
+  assert.deepEqual(Object.values(loadInvites(out)), [{ label: 'Old' }, { label: 'New', opened: new Date(now - DAY_MS).toISOString() }], 'the invitation itself stays');
   assert.equal(purgeLogs(mkdtempSync(join(tmpdir(), 'itsacv-purge-')), now), 0, 'no log yet: nothing to do, no error');
   const runs = [];
   const timers = [];

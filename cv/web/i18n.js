@@ -172,6 +172,7 @@
     "Prénom N.": "First name I.",
     "Libellé": "Label",
     "État": "State",
+    "Ouvert": "Opened",
     "Demandés": "Asked",
     "Faits": "Made",
     "Avis": "Opinions",
