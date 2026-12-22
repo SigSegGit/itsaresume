@@ -1668,6 +1668,156 @@
     "tech:scheduling"
    ],
    "kind": "Tool"
+  },
+  {
+   "id": "tech:kafka",
+   "fr": "Kafka",
+   "en": "Kafka",
+   "alt": {
+    "fr": [],
+    "en": [
+     "Apache Kafka"
+    ]
+   },
+   "broader": [],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:rabbitmq",
+   "fr": "RabbitMQ",
+   "en": "RabbitMQ",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:redis",
+   "fr": "Redis",
+   "en": "Redis",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:cisco",
+   "fr": "Cisco",
+   "en": "Cisco",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:hashicorp-vault",
+   "fr": "HashiCorp Vault",
+   "en": "HashiCorp Vault",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:istio",
+   "fr": "Istio",
+   "en": "Istio",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:spark",
+   "fr": "Apache Spark",
+   "en": "Apache Spark",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:airflow",
+   "fr": "Airflow",
+   "en": "Airflow",
+   "alt": {
+    "fr": [],
+    "en": [
+     "Apache Airflow"
+    ]
+   },
+   "broader": [],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:snowflake",
+   "fr": "Snowflake",
+   "en": "Snowflake",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:nginx",
+   "fr": "Nginx",
+   "en": "Nginx",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:java",
+   "fr": "Java",
+   "en": "Java",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:vmware",
+   "fr": "VMware",
+   "en": "VMware",
+   "alt": {
+    "fr": [],
+    "en": [
+     "vSphere",
+     "VMware vSphere"
+    ]
+   },
+   "broader": [],
+   "kind": "Tool"
+  },
+  {
+   "id": "tech:servicenow",
+   "fr": "ServiceNow",
+   "en": "ServiceNow",
+   "alt": {
+    "fr": [],
+    "en": []
+   },
+   "broader": [],
+   "kind": "Tool"
   }
  ]
 }

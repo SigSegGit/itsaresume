@@ -3,7 +3,7 @@
 // the same): the QA log and the opinions lose their lines past 12 months,
 // and a visitor's run that failed leaves no folder behind.
 
-import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { QA_LOG } from './qa.js';
 import { FEEDBACK_FILE } from './feedback.js';
@@ -38,6 +38,13 @@ export function purgeOlder(file, cutoff) {
 /** The QA log and the opinions in `out`, past 12 months; how many lines went. */
 export function purgeLogs(out, now = Date.now()) {
   return [QA_LOG, FEEDBACK_FILE].reduce((gone, name) => gone + purgeOlder(join(out, name), now - RETENTION_MS), 0);
+}
+
+/** Folders a visitor's run left behind when the server was killed under it: removed at start. How many went. */
+export function sweepServiceFolders(root) {
+  const left = readdirSync(root).filter((name) => /^itsacv-(?:service|sources|offer)-/.test(name));
+  for (const name of left) rmSync(join(root, name), { recursive: true, force: true });
+  return left.length;
 }
 
 /** `run` now, then every day; the timer does not keep the process alive. */

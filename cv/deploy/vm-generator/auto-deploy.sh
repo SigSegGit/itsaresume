@@ -40,6 +40,12 @@ head=$(git rev-parse HEAD)
 if [ "$head" != "$before" ]; then
     exec bash "$repo/cv/deploy/vm-generator/auto-deploy.sh"
 fi
+builder=itsaresume-capped
+# Idle between two deploys; one that did not stop is stopped by a later run.
+stop_builder() {
+    if docker buildx stop "$builder" > /dev/null 2>&1; then rm -f "$state.builder"; else touch "$state.builder"; fi
+}
+if [ -f "$state.builder" ]; then stop_builder; fi
 if [ "$(cat "$state" 2>/dev/null)" = "$head" ]; then
     exit 0
 fi
@@ -54,6 +60,11 @@ fi
 status=$(curl -fsS --max-time 5 "${ITSACV_STATUS_URL:-http://127.0.0.1:18790/api/status}" 2>/dev/null || true)
 if printf '%s' "$status" | grep -Eq '"busy":[1-9]'; then
     echo "auto-deploy: $head waits: a CV is being generated"
+    exit 0
+fi
+# A paid generation is cut by a restart too (premium/server.js).
+if curl -fsS --max-time 5 http://127.0.0.1:18791/api/busy 2>/dev/null | grep -Eq '"busy":[1-9]'; then
+    echo "auto-deploy: $head waits: a paid CV is being generated"
     exit 0
 fi
 # 2.44: a failed build waits before the next try, 5 minutes doubled at
@@ -76,18 +87,26 @@ fi
 # ITSaNAS, the cameras and SSH. compose caps the containers, not their build:
 # it runs in a builder held to half a core, last in line, 2 GB. Without that
 # builder nothing is built.
-builder=itsaresume-capped
 limits=cpu-quota=50000,cpu-period=100000,cpu-shares=64,memory=2g,memory-swap=2g
 capped() {
     docker buildx inspect "$builder" > /dev/null 2>&1 ||
         docker buildx create --name "$builder" --driver docker-container --driver-opt "$limits" > /dev/null
 }
-# The images that serve now, kept to go back to.
+# The images that serve now, kept to go back to: only when the last deploy
+# answered ($state is written then alone) and nothing was tried since; an
+# image a failed attempt built is never one of them.
 images="itsaresume-router itsacv"
 kept=1
 for image in $images; do
-    if docker image inspect "$image:vm" > /dev/null 2>&1; then docker tag "$image:vm" "$image:previous"; else kept=0; fi
+    if [ ! -f "$state.tried" ] && docker image inspect "$image:vm" > /dev/null 2>&1; then docker tag "$image:vm" "$image:previous"; fi
+    docker image inspect "$image:previous" > /dev/null 2>&1 || kept=0
 done
+touch "$state.tried"
+back() {
+    [ "$kept" -eq 1 ] || return 1
+    for image in $images; do docker tag "$image:previous" "$image:vm"; done
+    docker compose -f "$compose" up -d --no-build
+}
 # The router, the generator and the accounts' page, each on its own port: any
 # HTTP answer from the last one, its pages being its own business.
 answers() {
@@ -96,7 +115,8 @@ answers() {
         curl -sS --max-time 5 http://127.0.0.1:18791/ > /dev/null 2>&1
 }
 if ! { capped && BUILDX_BUILDER="$builder" docker compose -f "$compose" up -d --build; }; then
-    docker buildx stop "$builder" > /dev/null 2>&1 || true
+    stop_builder
+    back || true
     echo "$head $((failures + 1)) $now" > "$failed"
     echo "auto-deploy: building $head failed (failure $((failures + 1)))" >&2
     exit 1
@@ -110,10 +130,9 @@ for _ in $(seq "${ITSACV_HEALTH_TRIES:-30}"); do
 done
 if [ "$healthy" -eq 0 ]; then
     echo "$head" > "$broken"
-    docker buildx stop "$builder" > /dev/null 2>&1 || true
-    if [ "$kept" -eq 1 ]; then
-        for image in $images; do docker tag "$image:previous" "$image:vm"; done
-        docker compose -f "$compose" up -d --no-build
+    stop_builder
+    if back; then
+        rm -f "$state.tried"
         echo "auto-deploy: $head did not answer: back to the previous version" >&2
     else
         echo "auto-deploy: $head did not answer, and there is no previous version" >&2
@@ -121,9 +140,10 @@ if [ "$healthy" -eq 0 ]; then
     exit 1
 fi
 echo "$head" > "$state"
+rm -f "$state.tried"
 echo "auto-deploy: deployed $head"
-# Idle until the next deploy; its cache stays, bounded.
+# Its cache stays, bounded.
 docker buildx prune --builder "$builder" -f --max-used-space 6gb > /dev/null 2>&1 || true
-docker buildx stop "$builder" > /dev/null 2>&1 || true
+stop_builder
 # The layers of replaced images (dangling) only fill the disk.
 docker image prune -f > /dev/null || echo "auto-deploy: the image prune failed" >&2

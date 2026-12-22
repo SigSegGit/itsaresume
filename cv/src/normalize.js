@@ -6,8 +6,8 @@
 // guess. It never touches the headline or the summary: the free text is where
 // invention lives, and it is either valid as written or refused.
 
-import { capOf, CORE_MISSED_CAP, isNever, qualification, scoreOf } from './score.js';
-import { identityNames, kindOf, LANGUAGES } from './profile.js';
+import { capOf, CORE_MISSED_CAP, isNever, neverSays, qualification, scoreOf } from './score.js';
+import { identityNames, kindOf, LANGUAGES, skillNames } from './profile.js';
 import { blocked } from './evidence.js';
 import { backsRequirement } from './tailor.js';
 import { cleanName, LIMITS } from './guard.js';
@@ -16,7 +16,7 @@ import { coverage, STRONG_LEVELS } from './coverage.js';
 import { importanceIn } from './importance.js';
 import { linkedSkills, placesOnConcept, sameConcepts } from './links.js';
 import { canonical, mentions, statedIn } from './text.js';
-import { asked, ASKS_EXPERIENCE, certificationOf, degreeOf, grounded, isCondition, isQuality, languageOf, mergeExamples, partsNamed, SENIOR_YEARS, settledKind, STATES_YEARS, STRICTNESS, yearOf, yearsAsked, yearsCited } from './kinds.js';
+import { asked, ASKS_EXPERIENCE, certificationOf, degreeOf, grounded, isCondition, isQuality, languageOf, mergeExamples, partsNamed, requiredInside, SENIOR_YEARS, settledKind, STATES_YEARS, STRICTNESS, yearOf, yearsAsked, yearsCited } from './kinds.js';
 
 export { SENIOR_YEARS, settledKind, yearsAsked, yearsCited };
 
@@ -152,6 +152,15 @@ export function normalize(input, profile, { assessment, offer } = {}) {
   }
 
   const keys = [];
+  // "Postgres" beside "PostgreSQL": one thing by two names, one row.
+  const index = defaultIndex();
+  const productKey = (name) => {
+    const ids = technologies(index, String(name ?? ''));
+    if (ids.size !== 1 || !otherName(index, ids, String(name))) return null;
+    const [id] = ids;
+    const skill = index.byId.get(id)?.kind === 'Tool' && profile.skills.find((owned) => otherName(index, ids, owned.name));
+    return skill ? `skill:${skill.id}` : index.byId.get(id)?.kind === 'Tool' ? `product:${id}` : null;
+  };
   for (const requirement of analysis.requirements ?? []) {
     const named = byIdentity.get(String(requirement.name ?? '').trim().toLowerCase());
     // The profile's own name settles it, and that skill alone meets it: an
@@ -171,7 +180,7 @@ export function normalize(input, profile, { assessment, offer } = {}) {
       requirement.match = 'yes';
       requirement.skills = parts;
     }
-    keys.push(named ? `skill:${named}` : parts ? `skill:${parts.join('+')}` : `name:${String(requirement.name ?? '').trim().toLowerCase()}`);
+    keys.push(named ? `skill:${named}` : parts ? `skill:${parts.join('+')}` : productKey(requirement.name) ?? `name:${String(requirement.name ?? '').trim().toLowerCase()}`);
     // Profile v4, §3.10: what the candidate never claims stays a gap, whatever the model thought.
     if (isNever(requirement, profile.never)) {
       if (requirement.match !== 'no' || !requirement.never) repairs.push(`requirement ${requirement.name}: never claimed in the profile, now no${requirement.match !== 'no' ? ` (was ${requirement.match})` : ''}`);
@@ -271,7 +280,7 @@ export function normalize(input, profile, { assessment, offer } = {}) {
     // line says it expired, no otherwise, whatever the model read.
     const certified = requirement.never || requirement.kind === 'quality' || requirement.kind === 'condition' || spoken ? null : certificationOf(requirement, profile, analysis.language);
     if (certified) {
-      const match = certified.stated.length === 0 ? 'no' : certified.expired ? 'adjacent' : 'yes';
+      const match = certified.stated.length === 0 ? 'no' : certified.expired || certified.partial ? 'adjacent' : 'yes';
       if (requirement.match !== match) repairs.push(`requirement ${requirement.name}: a certification, ${match} by the profile's certifications (was ${requirement.match})`);
       requirement.kind = 'certification';
       requirement.match = match;
@@ -340,12 +349,23 @@ export function normalize(input, profile, { assessment, offer } = {}) {
     // replay of 2026-11-12 showed a lowering rule would refuse 10 honest yes.
     const wanted = yearsAsked(requirement.name);
     if (wanted && !requirement.never && requirement.kind === undefined && requirement.match !== 'yes' && requirement.skills?.length) {
-      const span = yearsCited(profile.experiences, new Set(requirement.skills));
+      // The years of the skill asked for alone: not a neighbour's, nor of a
+      // skill held at notions or ruled "near" (2026-12-22).
+      const own = new Set(members(defaultIndex(), asked(requirement.name), placedByName()));
+      const its = requirement.skills.filter((id) => (own.has(id) || skillNames(skills.get(id)).some((known) => mentions(requirement.name, known)))
+        && !['notions', 'lab'].includes(skills.get(id).level) && !ruled.near.includes(id));
+      const span = yearsCited(profile.experiences, new Set(its));
       if (span >= wanted) {
         repairs.push(`requirement ${requirement.name}: ${wanted} years asked, the experiences citing it span ${span} years: yes (was ${requirement.match})`);
         requirement.match = 'yes';
         delete requirement.judged;
       }
+    }
+    // "Java (Kafka obligatoire)": what the parenthesis requires is required.
+    const missing = requirement.match === 'yes' && requirement.kind === undefined ? requiredInside(requirement.name).filter((label) => !members(defaultIndex(), label, placedByName()).length) : [];
+    if (missing.length) {
+      repairs.push(`requirement ${requirement.name}: it requires ${missing.join(', ')} too, which the profile does not hold: adjacent, to verify (was yes)`);
+      Object.assign(requirement, { match: 'adjacent', judged: true });
     }
   }
 
@@ -353,7 +373,7 @@ export function normalize(input, profile, { assessment, offer } = {}) {
   // skill) counts once, with the stricter match and the higher importance.
   const merged = new Map();
   (analysis.requirements ?? []).forEach((requirement, index) => {
-    const key = requirement.never ? `never:${requirement.name.toLowerCase()}` : keys[index];
+    const key = requirement.never ? `never:${(profile.never ?? []).find((entry) => neverSays(entry, requirement.name) && otherName(defaultIndex(), technologies(defaultIndex(), entry.name), requirement.name))?.name.toLowerCase() ?? requirement.name.toLowerCase()}` : keys[index];
     const kept = merged.get(key);
     if (!kept) return merged.set(key, { row: requirement, count: 1 });
     kept.count += 1;

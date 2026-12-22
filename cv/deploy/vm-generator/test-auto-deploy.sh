@@ -19,6 +19,7 @@ echo "$* [${BUILDX_BUILDER:-default}]" >> "$FAKE_DIR/docker-calls"
 case "$1 ${2:-}" in
     "compose "*) [ ! -f "$FAKE_DIR/docker-fails" ] ;;
     "image inspect") [ ! -f "$FAKE_DIR/no-images" ] ;;
+    "buildx stop") [ ! -f "$FAKE_DIR/stop-fails" ] || { rm "$FAKE_DIR/stop-fails"; exit 1; } ;;
     "buildx inspect") [ -f "$FAKE_DIR/builder" ] ;;
     "buildx create") [ ! -f "$FAKE_DIR/no-builder" ] && touch "$FAKE_DIR/builder" ;;
 esac
@@ -30,6 +31,7 @@ chmod +x "$work/bin/docker"
 cat > "$work/bin/curl" <<'FAKE'
 #!/usr/bin/env bash
 if [ -f "$FAKE_DIR/broken" ] && grep -q "^compose.*--build" "$FAKE_DIR/docker-calls" 2>/dev/null; then exit 7; fi
+case "$*" in *18791/api/busy*) [ -f "$FAKE_DIR/premium" ] && exec cat "$FAKE_DIR/premium"; exit 7 ;; esac
 [ -f "$FAKE_DIR/status" ] && exec cat "$FAKE_DIR/status"
 grep -q "^compose" "$FAKE_DIR/docker-calls" 2>/dev/null || exit 7
 FAKE
@@ -50,7 +52,7 @@ report() {
 # A fresh origin with one commit, cloned as the VM's checkout; the script
 # under test runs from the clone, as the timer would run it.
 fresh() {
-    rm -rf "$work/origin.git" "$work/seed" "$work/vm" "$work/docker-calls" "$work/docker-fails" "$work/status" "$work/builder" "$work/no-builder" "$work/broken" "$work/no-images"
+    rm -rf "$work/origin.git" "$work/seed" "$work/vm" "$work/docker-calls" "$work/docker-fails" "$work/status" "$work/builder" "$work/no-builder" "$work/broken" "$work/no-images" "$work/premium" "$work/stop-fails"
     git init -q --bare -b main "$work/origin.git"
     git clone -q "$work/origin.git" "$work/seed" 2>/dev/null
     mkdir -p "$work/seed/cv/deploy/vm-generator"
@@ -66,7 +68,7 @@ upstream() {
 }
 deploy() { bash "$work/vm/cv/deploy/vm-generator/auto-deploy.sh" >"$work/out" 2>&1; }
 # Builds only: a prune after a deploy is counted apart (2.44).
-calls() { cat "$work/docker-calls" 2>/dev/null | grep -c "^compose"; }
+calls() { cat "$work/docker-calls" 2>/dev/null | grep -c "^compose.*--build"; }
 
 # 1. A new commit on origin/main: fast-forwarded, then built and started.
 fresh; deploy; rm -f "$work/docker-calls"; upstream two
@@ -216,6 +218,31 @@ deploy && fail "a first version that never answers was a success"
 grep -q "^tag" "$work/docker-calls" && fail "tagged an image that does not exist"
 grep -q -- "--no-build" "$work/docker-calls" && fail "went back to nothing"
 report a_first_version_has_nothing_to_go_back_to
+
+# 11. 2026-12-22 (red team): the version to go back to is one that answered,
+# never the image a failed attempt has just built.
+fresh; deploy; rm -f "$work/docker-calls"; upstream two; touch "$work/docker-fails"
+ITSACV_NOW=1000000 deploy
+grep -q "up -d --no-build" "$work/docker-calls" || fail "a failed start left the containers as they fell"
+rm -f "$work/docker-fails" "$work/docker-calls"; touch "$work/broken"
+ITSACV_NOW=1000301 deploy && fail "a silent version was a success"
+grep -q "^tag itsacv:vm itsacv:previous" "$work/docker-calls" && fail "an unproven image became the one to go back to"
+grep -q "^tag itsacv:previous itsacv:vm" "$work/docker-calls" || fail "the proven image was not put back"
+report only_a_version_that_answered_is_gone_back_to
+
+# 12. A paid generation runs: the deploy waits for it too.
+fresh; deploy; rm -f "$work/docker-calls"; upstream two; echo '{"busy":1}' > "$work/premium"
+deploy || fail "a busy accounts' page is an error"
+[ "$(calls)" -eq 0 ] || fail "a paid generation was cut"
+echo '{"busy":0}' > "$work/premium"; deploy
+[ "$(calls)" -eq 1 ] || fail "not deployed once idle"
+report a_paid_generation_defers_the_deploy
+
+# 13. A builder that did not stop is stopped by the next run, nothing to deploy.
+fresh; deploy; upstream two; touch "$work/stop-fails"; deploy; rm -f "$work/docker-calls"
+deploy || fail "an idle run is an error"
+grep -q "buildx stop itsaresume-capped" "$work/docker-calls" || fail "the builder stays up"
+report a_builder_left_up_is_stopped_later
 
 # 6. A checkout on another branch: refused.
 fresh; deploy; rm -f "$work/docker-calls"; upstream two; git -C "$work/vm" checkout -qb elsewhere

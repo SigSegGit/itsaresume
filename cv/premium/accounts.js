@@ -361,6 +361,17 @@ export function createStore(file) {
         run('DELETE FROM pending_orders WHERE at < ?', iso(now - 7 * DAY));
       });
     },
+    /** At start: the generations a stop cut short fail, and give their credit back, once. How many. */
+    recover() {
+      return transaction(() => {
+        const cut = all("SELECT id, email FROM jobs WHERE status = 'running'");
+        for (const { id, email } of cut) {
+          run("UPDATE jobs SET status = 'failed', error = 'interrupted by a restart: the credit came back' WHERE id = ?", id);
+          run('UPDATE users SET credits = credits + 1 WHERE email = ?', email);
+        }
+        return cut.length;
+      });
+    },
     /** Counts, for tests and the founder's view. */
     stats() {
       return Object.fromEntries(['users', 'sessions', 'orders', 'jobs', 'chat'].map((table) => [table, one(`SELECT COUNT(*) AS n FROM ${table}`).n]));

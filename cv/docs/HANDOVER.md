@@ -1,7 +1,7 @@
 <!-- ITSACV-STATE
-NEXT: 6.19
-TITLE: the manual recette sheets 1, 8, 9, 10 and 11 become real-browser and real-router tests on the CI
-WRITTEN-AT: 2026-12-17
+NEXT: 6.22
+TITLE: the first stranger: rehearse the real site, then the owner sends ten links
+WRITTEN-AT: 2026-12-22
 -->
 
 # Handover — the CV generator (`cv/`)
@@ -67,6 +67,12 @@ are in [HANDOVER-ARCHIVE.md](HANDOVER-ARCHIVE.md), by step number.
 - CI: the app's PR status tool, not `gh run view --log`. The repository is
   public: CI minutes are not counted, but push when a step is whole, not
   sooner.
+- **Never open a browser from a test or a script on the owner's Windows PC**
+  (2026-12-22): each Edge or Chrome opened on a new profile counts as one
+  wrong Windows password (measured; none on a profile used before). Eleven
+  per full run, in a loop, locked him out of his session (it locks at 10).
+  `test/fixtures/local-browser.js` skips them on Windows and reads the count
+  before any launch asked for by hand; the CI runs them on Linux.
 - No workflow / multi-agent unless the owner asks.
 - Edit source with the Edit/Write tools; Git Bash heredocs eat backslashes.
 - The session log lives in `~/.itsaresume/SESSIONS.md` (private), written
@@ -111,22 +117,20 @@ Traps met, each cost time once:
 Tick a step only when it is merged on `main` (or, for a manual sheet, when
 the owner says it passed). Only open steps are here, NEXT first; each says
 what is done, what is left and how to check it. Their history and every
-finished step (1.1 to 6.18) are in `HANDOVER-ARCHIVE.md`.
+finished step (1.1 to 6.21) are in `HANDOVER-ARCHIVE.md`.
 
-- [ ] **6.19** (the owner, 2026-12-17: "do not stop because it depends on
-  me") **The manual recette, automated as sheet 2 was.** With the WebDriver
-  helper of `test/print.test.js` (move it to `test/fixtures/browser.js`),
-  required on the CI's Linux, skipped elsewhere: sheet 8 (a status and a
-  note survive a reload, the filter, the CSV, the follow-up mark), sheet 10
-  (4 visitors on one invitation, the 4th refused; own profile without an
-  invitation refused), sheet 1 (the add-on loaded unpacked in Chrome, a
-  test profile, an invented offer page, a fake model: the popup's progress
-  then the PDF link). Sheets 9 and 11 against the real router binary, a
-  fake `claude` program and the fake key: the backend that answers, the
-  journal's audience, 403 without it, 429 past `customer_daily_requests`.
-  Check first what `tests/audience.rs`, `test/addon.test.js` and
-  `test/premium-limits.test.js` already prove; tick each sheet in
-  `docs/RECETTE-MANUELLE.md` once the CI holds it.
+- [ ] **6.22** (2026-12-22, Rodin on the whole project) **The first
+  stranger.** Until ten strangers have had a CV, no step that is not on
+  their way (the figures are in the private handover):
+  0. Once, after PR 250 is deployed (not before: it isolates the reading of
+     large files): copy `cv/deploy/vm/Caddyfile` to `~/cv-front` on the VM,
+     `caddy validate`, reload, and check a 1 MB upload is no longer 413.
+  1. After each deploy that touches their way, `node bin/itsacv.js rehearse
+     <link>` against the real site (a link labelled "repetition", revoked
+     after); what it says stops them comes first here.
+  2. The owner sends the first links (`invite --many`, sheet 4).
+  3. `invite --funnel` read each session: opened, generated, opinion; the
+     step where people stop is the next step of this section.
 - [ ] **6.4g** (2026-11-19, the owner) **An off-machine copy of the
   premium base, restored once.** Done and deployed: `premium/journal.js`
   (a base a day by `VACUUM INTO`, then a SQLite changeset per 5 minutes
@@ -178,8 +182,8 @@ finished step (1.1 to 6.18) are in `HANDOVER-ARCHIVE.md`.
   (`tools/pack-addon.mjs`, artifact `itsaresume-addon`, README "Browser
   add-on"), 6.3's README screenshots (2026-12-02: the real add-on in a
   headless Edge, an invented offer; no CV was requested). Left, **6.3**:
-  sheet 1 of the recette, then the Chrome Web Store if the owner wants it
-  (his account, his decision).
+  the Chrome Web Store if the owner wants it (his account, his decision);
+  sheet 1 is played by the CI (`test/browser.test.js`).
 
 ## 9. Open on purpose
 
@@ -221,5 +225,7 @@ finished step (1.1 to 6.18) are in `HANDOVER-ARCHIVE.md`.
   copy `cv/deploy/vm/{compose.yaml,Caddyfile}` there when they change.)
 
 - **6.4g**: his age key and sheet 7 of the recette (§8).
+
+- **6.22**: ten people to send a link to. The site is rehearsed first.
 
 In `~/.itsaresume/HANDOVER-prive.md` (private).

@@ -31,6 +31,7 @@ import { invitationOf } from './invites.js';
 import { decoded, escapeHtml, HEADERS, HttpError, MAX_BODY, readBody, sameToken, send } from './http.js';
 import { PUBLIC_FILES, publicStatus, view } from './view.js';
 import { createEstimates, typicalTimes } from './eta.js';
+import { resumeAt } from './models.js';
 import { etaSeconds, failureKind, inviteStatus, privacyPage, PUBLIC_TEXT, serviceEntry } from './invitee.js';
 
 export { HEADERS, MAX_BODY };
@@ -77,6 +78,13 @@ const STATIC = {
 const PRIVACY = fileURLToPath(new URL('./privacy.html', import.meta.url));
 /** Service runs whose durations make the wait a visitor is promised. */
 const MEASURED = 20;
+/** Opinions one CV may be given: the last one counts. */
+const MAX_OPINIONS = 5;
+/** Offer files a visitor may have read in an hour. */
+const READS_PER_HOUR = 20;
+/** 6.20: how long the owner's run waits for a limit to lift (a session's is 5 h), and how many times any run does. */
+const OWNER_WAIT_MS = 6 * 3600_000;
+const MAX_WAITS = 2;
 const LOCAL_ONLY = new Set(['/questions.html', '/questions.js', '/api/questions', '/api/answers']);
 /** 2026-11-24: own-profile CVs an invitation gives (publicMode.perInvite overrides). */
 const DEFAULT_PER_INVITE = 3;
@@ -101,14 +109,16 @@ const VISITOR_DAYS = 7;
  */
 const COMPARE = 'compare';
 
-export function createApp({ deps, token = randomBytes(24).toString('hex'), publicMode = null, clock = Date.now, addon = null }) {
+export function createApp({ deps, token = randomBytes(24).toString('hex'), publicMode = null, clock = Date.now, addon = null, later = (fn, ms) => setTimeout(fn, ms).unref?.() }) {
   const jobs = new Map();
   // Two lanes, each one job at a time (2026-10-06): a Claude job never
   // waits behind a slow local one, and the local model keeps its one slot.
   const laneOf = (job) => (job.model === 'local' ? 'local' : 'claude');
   const queues = { claude: [], local: [] };
   const running = { claude: false, local: false };
-  const inFlight = () => queues.claude.length + queues.local.length + Number(running.claude) + Number(running.local);
+  // 6.20: jobs waiting for a model's limit to lift, out of their lane's way.
+  const waiting = new Set();
+  const inFlight = () => queues.claude.length + queues.local.length + Number(running.claude) + Number(running.local) + waiting.size;
   /** A queued job's place in its lane: 1 is next. */
   const positionOf = (job) => {
     if (job.status !== 'queued') return undefined;
@@ -155,6 +165,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
   /** A job's own time, and for a queued one when its turn comes (unknown if one ahead is). */
   const timesOf = (job) => {
     if (job.status !== 'queued') return { eta_ms: job.eta ?? null };
+    if (waiting.has(job)) return { eta_ms: job.eta ?? null, starts_in_ms: Math.max(0, job.resumesAt - clock()), waits_limit: true };
     const lane = laneOf(job);
     const ahead = queues[lane].slice(0, queues[lane].indexOf(job)).map((other) => other.eta);
     const active = [...jobs.values()].find((other) => other.status === 'running' && laneOf(other) === lane);
@@ -214,7 +225,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
     const fresh = randomBytes(24).toString('hex');
     remember(fresh);
     presented(fresh, code, live);
-    persist();
+    persistSoon();
     return { value: fresh, cookie: `itsacv_visitor=${fresh}; Path=/; Max-Age=${VISITOR_DAYS * 24 * 3600}; HttpOnly; Secure; SameSite=Strict` };
   };
   const visitorOf = (request) => {
@@ -253,6 +264,20 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
     persist();
   }
 
+  // Reading a file costs no model call but a thread: so many an hour each.
+  const readings = new Map();
+  function readingAllowed(request) {
+    const now = publicMode.now();
+    const client = clientOf(request);
+    for (const [key, times] of readings) if (times.at(-1) <= now - HOUR) readings.delete(key);
+    const recent = (readings.get(client) ?? []).filter((read) => read > now - HOUR);
+    if (recent.length >= READS_PER_HOUR) throw new HttpError(429, 'Trop de fichiers lus : colle le texte de l’offre, ou réessaie dans une heure.');
+    recent.push(now);
+    readings.delete(client);
+    readings.set(client, recent);
+    if (readings.size > MAX_VISITORS) readings.delete(readings.keys().next().value);
+  }
+
   // Hammering is banned (public mode, memory only): more than banAfter attempts
   // at POST /api/jobs within an hour from one IP or one visitor bans both for
   // banHours. Every attempt counts, including those the caps refuse.
@@ -288,7 +313,19 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
   // 2.44: the caps, bans and visitors outlive a restart (every deploy is one):
   // written down at each change (deps.state), read back here. Unreadable or
   // unwritable: memory only, as before, never a crash.
+  // A page load changes little and costs its sender nothing: many, one write.
+  let soon = null;
+  let written = 0;
+  function persistSoon() {
+    if (!publicMode || !deps.state) return;
+    if (Date.now() - written > 200) persist();
+    else soon ??= setTimeout(persist, 200);
+  }
+
   function persist() {
+    clearTimeout(soon);
+    soon = null;
+    written = Date.now();
     if (!publicMode || !deps.state) return;
     try {
       // 2.45: a visitor's finished CVs, by their run folder, read back at start.
@@ -344,13 +381,16 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
       job.textHash = fingerprint(job.text);
       job.text = undefined;
       if (job.status !== 'done') return;
-      if (job.result?.dir) rmSync(job.result.dir, { recursive: true, force: true });
+      // The run's folder whole: the offer's listing sits beside the CV's.
+      for (const folder of [job.result?.dir, job.result?.folder]) if (folder) rmSync(folder, { recursive: true, force: true });
       job.result = null;
       job.status = 'expired';
     }, serviceTtl).unref?.();
   }
   /** 2026-11-30: a visitor's run that made no CV (it failed, or the fit was under their threshold) gives its credit back. */
   function refund(job) {
+    // A free rerun that failed stays due.
+    if (job.rerunOf) job.rerunOf.rerun = false;
     if (!job.counted) return;
     job.counted = false;
     job.refunded = true;
@@ -412,6 +452,26 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
     }
   }
 
+  /**
+   * 6.20: a run refused because every model is at its limit waits for the
+   * first to lift, if that is soon, and starts over: twice at most. A visitor
+   * waits no longer than their CV would be kept (their files wait with it);
+   * the owner, a session limit. A comparison measures: it never waits.
+   */
+  function waitsForLimit(job, message) {
+    const at = job.group ? null : resumeAt(message, clock(), publicMode ? serviceTtl : OWNER_WAIT_MS);
+    if (at === null || (job.waits ?? 0) >= MAX_WAITS) return false;
+    job.waits = (job.waits ?? 0) + 1;
+    Object.assign(job, { status: 'queued', steps: [], times: [], elapsed: undefined, resumesAt: at });
+    waiting.add(job);
+    later(() => {
+      waiting.delete(job);
+      queues[laneOf(job)].unshift(job);
+      void work(laneOf(job));
+    }, at - clock());
+    return true;
+  }
+
   async function work(lane) {
     if (running[lane]) return;
     running[lane] = true;
@@ -442,14 +502,22 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
           expire(job);
           durations.push(job.endedAt - job.startedAt);
           if (durations.length > MEASURED) durations.shift();
-          if (!job.result.view?.files?.some((name) => name.startsWith('cv.'))) refund(job);
+          // No CV: its credit comes back, and nothing printable stays (a high
+          // threshold gave the printable page for free, 2026-12-22).
+          if (!job.result.view?.files?.some((name) => name.startsWith('cv.'))) {
+            job.result.page = undefined;
+            refund(job);
+          }
         }
       } catch (error) {
+        const message = String(error.message ?? error).slice(0, 2000);
+        if (waitsForLimit(job, message)) continue;
         job.status = 'failed';
         job.endedAt = clock();
-        job.error = String(error.message ?? error).slice(0, 2000);
+        job.error = message;
         if (job.service) {
-          job.failure = failureKind(job.error, job.steps);
+          job.retryAt = resumeAt(message, clock(), Infinity);
+          job.failure = job.retryAt === null ? failureKind(job.error, job.steps) : 'limit';
           refund(job);
           expire(job);
         }
@@ -576,7 +644,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
           // 4.x: the page follows the palette the run was made with.
           return send(response, 200, { ...job.result.page, palette: job.style?.palette ?? null });
         }
-        if (!match[2]) return send(response, 200, view(job, { detail: true, publicMode }));
+        if (!match[2]) return send(response, 200, { ...view(job, { detail: true, publicMode }), ...timesOf(job) });
         const type = DOWNLOADS[match[2]];
         const listed = type && job.result?.view.files.includes(match[2]) && (!publicMode || PUBLIC_FILES.has(match[2]));
         const file = listed && join(job.result.dir, match[2]);
@@ -602,7 +670,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
       const files = path === '/api/jobs' && (!publicMode || publicMode.service);
       let body;
       try {
-        body = JSON.parse(await readBody(request, files ? MAX_IMAGE_BODY : path === '/api/offer-text' && !publicMode ? MAX_IMAGE_BODY : MAX_BODY));
+        body = JSON.parse(await readBody(request, files || path === '/api/offer-text' ? MAX_IMAGE_BODY : MAX_BODY));
       } catch (error) {
         if (error instanceof HttpError) throw error;
         throw new HttpError(400, 'the body is not JSON');
@@ -617,6 +685,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
       }
       // 2.53: an offer dropped as a pdf or docx, read by the server (no model call).
       if (path === '/api/offer-text') {
+        if (publicMode) readingAllowed(request);
         const name = body?.name;
         const kind = typeof name === 'string' ? (/\.[a-z0-9]+$/i.exec(name)?.[0] ?? '').toLowerCase() : '';
         // 2026-11-24: an image is a model call on the owner's quota: his page alone.
@@ -690,6 +759,9 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
         if (comment.length > COMMENT_MAX) throw new HttpError(400, `comment: at most ${COMMENT_MAX} characters`);
         const price = body?.price ?? null;
         if (price !== null && !PRICES.includes(price)) throw new HttpError(400, `price: one of ${PRICES.join(', ')} (euros), or nothing`);
+        // A mind may change, a disk must not fill.
+        if ((job.opinions ?? 0) >= MAX_OPINIONS) throw new HttpError(409, 'Ton avis est déjà enregistré : merci.');
+        job.opinions = (job.opinions ?? 0) + 1;
         await deps.feedback({ at: new Date().toISOString(), job: job.id, title: job.title ?? null, invite: job.invite ?? null, model: job.model ?? null, rating, comment, price });
         return send(response, 200, { ok: true });
       }
@@ -760,7 +832,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
           const quota = publicMode.perInvite ?? DEFAULT_PER_INVITE;
           for (const [index, offer] of offers.entries()) {
             const asked = fingerprint(offer?.text);
-            const gone = [...(visitors.get(visitor) ?? [])].map((id) => jobs.get(id)).find((old) => old?.service && old.status === 'expired' && !old.rerun && old.textHash === asked && ![...reruns.values()].includes(old));
+            const gone = [...(visitors.get(visitor) ?? [])].map((id) => jobs.get(id)).find((old) => old?.service && old.status === 'expired' && !old.rerun && !old.rerunOf && old.textHash === asked && ![...reruns.values()].includes(old));
             if (gone) reruns.set(index, gone);
           }
           if (invite && (inviteRuns.get(invite) ?? 0) + offers.length - reruns.size > quota) throw new HttpError(429, PUBLIC_TEXT.used(quota));
@@ -806,8 +878,10 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
         if (publicMode && sources !== undefined && invite) {
           created.forEach((job, index) => {
             const gone = reruns.get(index);
-            if (gone) gone.rerun = true;
-            else job.counted = true;
+            if (gone) {
+              gone.rerun = true;
+              job.rerunOf = gone;
+            } else job.counted = true;
           });
           inviteRuns.set(invite, (inviteRuns.get(invite) ?? 0) + created.length - reruns.size);
           persist();

@@ -6,6 +6,7 @@
     "--test-reporter=tap"
   ],
   "files": [
+    "src/reader.js",
     "src/style.js",
     "src/sources.js",
     "src/import.js",
@@ -1340,7 +1341,7 @@
     },
     "Public state: a new visitor is written down": {
       "file": "src/server.js",
-      "live": "    presented(fresh, code, live);\n    persist();",
+      "live": "    presented(fresh, code, live);\n    persistSoon();",
       "dead": "    presented(fresh, code, live);",
       "expect": [
         "the public caps, bans and visitors survive a restart"
@@ -1510,7 +1511,7 @@
     },
     "Service (6.1): the folder is removed on expiry": {
       "file": "src/server.js",
-      "live": "      if (job.result?.dir) rmSync(job.result.dir, { recursive: true, force: true });",
+      "live": "      for (const folder of [job.result?.dir, job.result?.folder]) if (folder) rmSync(folder, { recursive: true, force: true });",
       "dead": "",
       "expect": [
         "service mode: a visitor brings a profile, the CV is served then removed, nothing kept"

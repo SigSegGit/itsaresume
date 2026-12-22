@@ -109,6 +109,7 @@ const tooMany = (answer) => new HttpError(429, 'too many attempts: try again lat
  */
 export function createPremiumApp({ store, analyse, pageOf, profileOf, chat = null, mailer = { send: async (mail) => console.log(`[mail to ${mail.to}] ${mail.subject}\n${mail.text}`) }, contact = '', demoPaid = false, admins = [], snapshots = null, limits = {}, requireVerified = false, payments = null, routerStatus = null, outreach = null, journal = null, backupWatch = null, publicHost = '' }) {
   // 6.9: attempts limited (limits.js); a refusal says when to come back.
+  let generating = 0;
   const limiter = Object.fromEntries(Object.entries(DEFAULT_LIMITS).map(([name, rule]) => [name, createLimiter({ ...rule, ...(limits[name] ?? {}) })]));
   // 6.10: a link to this site as the visitor reached it (behind the proxy:
   // its scheme and the path prefix it strips). The public host, when
@@ -497,6 +498,12 @@ export function createPremiumApp({ store, analyse, pageOf, profileOf, chat = nul
       const offer = offerOf(body);
       // A visitor previews with a profile sent along, never stored.
       let profile = user.profile;
+      // Allowed first: a file is not read for who may have no preview.
+      if (!profile && !body.resume) needProfile({ profile });
+      verified(user);
+      if (!store.previewAllowed(user)) throw new HttpError(429, 'free previews used up for today');
+      allow('previewIp', clientIp(request));
+      allow('previewAll', 'site');
       if (!profile && body.resume) {
         try {
           profile = profileOf(body.resume);
@@ -508,10 +515,6 @@ export function createPremiumApp({ store, analyse, pageOf, profileOf, chat = nul
       // 2026-11-24, red team: a free preview is a model call; throwaway
       // accounts get none unconfirmed, and an address and the site have a
       // daily ceiling, whatever the number of accounts.
-      verified(user);
-      if (!store.previewAllowed(user)) throw new HttpError(429, 'free previews used up for today');
-      allow('previewIp', clientIp(request));
-      allow('previewAll', 'site');
       let analysis;
       try {
         analysis = await analyse({ profile, offer, mode: 'preview' });
@@ -520,6 +523,8 @@ export function createPremiumApp({ store, analyse, pageOf, profileOf, chat = nul
       }
       return redact(pageOf(profile, analysis), analysis);
     },
+    // Read by the VM's deploy: no restart under a paid generation.
+    'GET /api/busy': () => ({ busy: generating }),
     'POST /api/generate': async (request) => {
       const user = account(request);
       verified(user);
@@ -532,6 +537,7 @@ export function createPremiumApp({ store, analyse, pageOf, profileOf, chat = nul
       }
       const job = { id: randomBytes(8).toString('hex'), status: 'running', title: offer.split('\n')[0].slice(0, 80), created: new Date().toISOString(), demo: demoPaid };
       store.addJob(user, job);
+      generating += 1;
       const profile = user.profile;
       (async () => {
         try {
@@ -545,7 +551,7 @@ export function createPremiumApp({ store, analyse, pageOf, profileOf, chat = nul
           store.refund(user);
         }
         store.saveJob(user, job);
-      })();
+      })().finally(() => { generating -= 1; });
       return [{ id: job.id, status: job.status }, {}, 202];
     },
   };
@@ -557,8 +563,13 @@ export function createPremiumApp({ store, analyse, pageOf, profileOf, chat = nul
   };
 
   return createServer(async (request, response) => {
-    const url = new URL(request.url, 'http://localhost');
     try {
+      let url;
+      try {
+        url = new URL(request.url, 'http://localhost');
+      } catch {
+        throw new HttpError(400, 'not an address');
+      }
       if (request.method === 'GET' && FILES[url.pathname]) {
         const [file, type] = FILES[url.pathname];
         response.writeHead(200, { 'content-type': `${type}; charset=utf-8`, ...HARDENED, 'content-security-policy': CSP });
@@ -611,6 +622,19 @@ export function createPremiumApp({ store, analyse, pageOf, profileOf, chat = nul
   });
 }
 
+/** `run` now, then every hour; its failure is said, never the server's end (a full disk, 2026-12-22). */
+export function everyHour(what, run, { log = console.error, every = (fn) => setInterval(fn, 3600000).unref() } = {}) {
+  const safe = () => {
+    try {
+      run();
+    } catch (error) {
+      log(`premium: the ${what} failed: ${error.message}`);
+    }
+  };
+  safe();
+  every(safe);
+}
+
 /** The real dependencies: the generator's pipeline through the router. */
 async function main(argv) {
   const option = (name, fallback) => {
@@ -642,8 +666,10 @@ async function main(argv) {
   const llm = asCustomer(({ system, prompt, schema, backend, kind, audience }) => complete({ url: router, system, prompt, schema, backend, kind, audience }));
   // 6.4f: one SQLite file; hourly snapshots in snapshots/, the folder a sync copies.
   const accounts = createStore(join(data, 'premium.db'));
-  accounts.purge();
-  accounts.backup(join(data, 'snapshots'));
+  const cutShort = accounts.recover();
+  if (cutShort) console.warn(`premium: ${cutShort} generation(s) cut by the last stop, their credits given back`);
+  everyHour('snapshot', () => accounts.backup(join(data, 'snapshots')));
+  everyHour('purge', () => accounts.purge());
   // 2026-11-25: the encrypted journal (a base a day, changes every 5 min), for
   // the owner's age key only: the folder ITSaNAS syncs. No key, no journal.
   const { backupRecipients, JOURNAL_EVERY_MS } = await import('./journal.js');
@@ -669,7 +695,6 @@ async function main(argv) {
   } else {
     console.warn('premium: PREMIUM_BACKUP_RECIPIENTS unset, no encrypted journal (only the plain hourly snapshots)');
   }
-  setInterval(() => accounts.backup(join(data, 'snapshots')), 3600000).unref();
   // 6.11: SMTP when PREMIUM_SMTP_URL is set; else the demo mail, the console and the data folder's outbox.
   const mailer = mailerFromEnv(process.env) ?? { send: async (mail) => {
     appendFileSync(join(data, 'outbox.log'), `${new Date().toISOString()} to ${mail.to}: ${mail.subject}\n${mail.text}\n\n`);
@@ -728,8 +753,6 @@ ${mail.text}`);
       prompt: `Profile (JSON):\n${JSON.stringify(profile ?? {}).slice(0, 12000)}\n\nRecent exchanges:\n${history.slice(-6).map((entry) => `User: ${entry.message}\nYou: ${entry.reply}`).join('\n')}\n\nUser: ${message}`,
     })).text,
   });
-  // 6.4c: the retention limits, applied daily.
-  setInterval(() => accounts.purge(), 86400000).unref();
   app.listen(port, '127.0.0.1', () => console.log(`premium demo on http://127.0.0.1:${port} (router ${router}, data ${data})`));
 }
 

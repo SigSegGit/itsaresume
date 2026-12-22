@@ -55,6 +55,7 @@ property it proves.
 | 6.2: the request carries the offer, the profile and the token, to the site’s own paths | Add-on (6.2): https only; Add-on (6.2): no cookie |
 | 6.2: the profile is kept in chrome.storage.local only, never synced | Add-on (6.2): the profile is never synced |
 | the add-on takes the invitation link or its code, and sends the code with the job | — |
+| the popup says the step and how far, never the raw object (2026-12-22) | Add-on: the step in words |
 
 ## `test/anchor.test.js`
 
@@ -113,6 +114,16 @@ property it proves.
 |---|---|
 | bionic-up starts Bionic on 54321 and returns once its models answer | bionic-up: Bionic's server on the router's port; bionic-up: it waits for the models to answer |
 | bionic-up fails, naming the port, when Bionic never answers | bionic-up: Bionic's server on the router's port; bionic-up: it waits for the models to answer |
+
+## `test/browser.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| a real browser is there where it must be | — |
+| sheet 8: an application is followed in the browser: status, note, filter, week, CSV, files | — |
+| sheet 10: an invitation gives three CVs to whoever holds it, the fourth person is told so; none without it | — |
+| a run in the browser: the time before, the bar while it goes, hostile text left as text | — |
+| sheet 1: the add-on turns the offer of a tab into a CV with the person’s own profile | — |
 
 ## `test/client.test.js`
 
@@ -444,6 +455,39 @@ property it proves.
 | text reaching the docx is escaped, never read as XML | — |
 | a name written with a capital .NET is plain, a real domain is not | Injection: .NET in capitals is not a domain |
 
+## `test/hardening.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| premium: an address no URL can be made of is a 400, and the server goes on | Premium: an unreadable address is refused |
+| premium: a generation cut by a restart fails and gives its credit back, once | Premium: a cut generation gives its credit back; Premium: a cut generation is failed once |
+| premium: the status says how many generations run, so that no deploy cuts one | Premium: a running generation is counted |
+| premium: a job of the hour that throws is said and never stops the server | Premium: a failing hourly job does not end the server |
+| premium: a preview by an account not confirmed reads no profile | Premium: allowed before read |
+| a document made to be slow is read apart and given up on: the server never waits for it | Reader: a slow document is given up on; Reader: the docx text is read in a straight line |
+| documents are read one at a time, and a crowd is turned away | Reader: a crowd is turned away |
+| a source is read apart as in the process: text, JSON, and a clear refusal | — |
+| a resume of thousands of like lines is imported at once, cut to what a CV can hold | Import: like names cost one step each; Import: the lines are capped |
+| reading an offer’s file has an hourly limit of its own for a visitor | Offer file: so many an hour |
+| a run that made no CV leaves nothing printable | Service: no CV, nothing printable |
+| an expired CV is made again for free once, not for ever; a free one that fails stays due | Service: a free rerun gives no other; Service: a failed free rerun stays due |
+| nothing of a visitor’s run outlives its CV, even after a crash | Service: the whole folder goes; Service: folders left by a crash are swept |
+| a few opinions per CV at most; a run of page loads writes the state once | Feedback: capped per CV; Public state: page loads are written together |
+| a visitor’s own run never wakes the laptop, whatever model it names | Wake: not for a visitor’s own run |
+| the front lets through the files the page promises, and only where they go | Caddy: uploads as large as the page promises |
+
+## `test/honest-profile.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| years are counted on the skill asked for, never on a neighbour, a notion or a ruled "near" | Years: the skill asked for alone; Years: never at notions |
+| a certification is the one named, not another of the same vendor | Certification: another of the vendor is to verify |
+| what is never claimed stays so under any of its names, and one thing counts once | Never: another name of the product; Merge: one product by two names |
+| an obligation in a parenthesis is part of the requirement | Parenthesis: what it requires counts |
+| unified communications are a technology, communication a quality | Quality: not unified communications |
+| the summary names no technology the profile lacks, written in any case, listed or not | Summary: no product the profile never says |
+| a visitor’s profile says only what their file says: every field, not the sentences alone | Uploaded profile: names and titles are theirs; Uploaded profile: dates are theirs; Uploaded profile: certificates are theirs; Uploaded profile: a job’s summary is theirs |
+
 ## `test/honesty.test.js`
 
 | Property (the test name) | Sabotage defences |
@@ -697,6 +741,13 @@ property it proves.
 | a listing model that fails leaves the listing to the chosen one | Listing: a failing listing model falls back |
 | two runs of one offer at once share one listing | Listing: runs at once share one listing |
 | a failed listing is not shared with the next run | Listing: a failed listing is not kept |
+
+## `test/local-browser.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| on Windows a test opens no browser unless asked to, and never when the session is near its lock | Local browser: none on Windows unless asked; Local browser: none near the lock |
+| no test names a Windows browser but through that guard | — |
 
 ## `test/matrix.test.js`
 
@@ -1092,6 +1143,15 @@ property it proves.
 | a requirement the concept of a well-held picked skill names is met, whatever the model said | Coverage (8.51, 2.28b): a concept held at a working level meets it; Coverage (8.51, 2.28b): a lab skill does not meet it |
 | a requirement marked no that the concept of a well-held skill names is met | Coverage (8.51, 2.28b): a concept held at a working level meets it |
 
+## `test/rehearse.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| the rehearsal goes from the link to the PDF, saying each step | — |
+| its CV is a real document of an ordinary size, its offer one the site takes | Rehearsal: a file of an ordinary size |
+| what would stop a stranger stops it, in words | Rehearsal: two pages are a failure; Rehearsal: the CV carries the name; Rehearsal: a claim is caught |
+| itsacv rehearse: a link, or the usage | — |
+
 ## `test/render.test.js`
 
 | Property (the test name) | Sabotage defences |
@@ -1112,6 +1172,15 @@ property it proves.
 | Property (the test name) | Sabotage defences |
 |---|---|
 | replay: a stored run fed again to the current code lists each verdict it changes, with no model call | Replay (2.28b): a changed verdict is listed |
+
+## `test/resume.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| a limit that lifts within the wait gives the time to run again, a minute after; anything else none | Limit: only one that lifts soon |
+| a visitor’s run that hits a limit about to lift waits with its files, runs again and is done | Limit: the run starts over; Limit: a deploy waits for the waiting run |
+| a limit too far away, or hit again and again, fails and gives the credit back | Limit: twice at most; Limit: the visitor is told when |
+| the page says the limit is waited for, and until when; a far one, when to come back | Limit: the page says what it waits for |
 
 ## `test/rules.test.js`
 
@@ -1396,6 +1465,6 @@ property it proves.
 | 2.40: a yes is never lowered by the count (an umbrella skill no bullet cites counts 0) | — |
 | 2.40: a requirement stating no number of years is left to the other rules | — |
 
-**927 tests, 741 of them covered by at least one sabotage defence.**
+**966 tests, 771 of them covered by at least one sabotage defence.**
 
 Defences naming a test that does not exist: "Anglais professionnel" is met by the profile's "Anglais — bilingue", and counts, "Compétences obligatoires : Ansible, DevOps.": DevOps is must, "Conteneurisation" marked no by the model comes out yes through Docker, "Cycle de delivery" marked no by the model comes out yes through Jenkins, "Expérience SQL" marked no is met through the profile's expert PostgreSQL, "Idéalement, une première expérience GCP.": GCP is nice, "Il y a plus de 10 serveurs Linux à administrer.": Linux is left to the model, "It would be a big plus to know Sigstore.": Sigstore is nice, "Kafka serait un plus. | Compétences requises : Kafka, Linux.": Kafka is must, "Kubernetes is not required for this role.": Kubernetes is left to the model, "La connaissance d'Ansible n'est pas obligatoire mais sera appréciée.": Ansible is nice, "Maîtrise du SQL" marked no is met through the profile's expert PostgreSQL, "Nice to have: | - Kafka | - Terraform | ": Terraform is nice, "Profil souhaité : | - PostgreSQL | ": PostgreSQL is left to the model, "Scrum Master" asks for no degree, "Un plus grand nombre de clusters PostgreSQL.": PostgreSQL is left to the model, "Une certification AWS est un atout.": AWS is left to the model, "Une connaissance de Kafka, Terraform et Ansible serait appréciée.": Kafka is nice, a Bac+5 in the education meets "Diplôme ingénieur ou Master informatique", a Bac+5 in the education meets "école d'ingénieurs ou équivalent", stem: automation and automated are one word, stem: process and processes are one word, stem: product and production are two words

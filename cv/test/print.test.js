@@ -8,16 +8,17 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile, spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { assertMayOpen, onWindows } from './fixtures/local-browser.js';
 
 const required = process.env.PRINT_REQUIRED === '1';
 const python = ['python3', 'python'].find((name) => spawnSync(name, ['-c', 'import pymupdf']).status === 0);
 const has = (command) => spawnSync(command, ['--version']).status === 0;
-const CHROMES = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'];
+const CHROMES = onWindows(['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe']);
 
 const sentence = (n) => `Ran ${n} PostgreSQL clusters in production, with on-call duty, backups restored every month and written procedures.`;
 const experience = (id, count, reference = false) => ({
@@ -98,10 +99,11 @@ function webdriver(command, port, capabilities) {
 const browsers = {};
 if (process.platform === 'linux' && has('geckodriver')) browsers.firefox = webdriver('geckodriver', 14444, { browserName: 'firefox', 'moz:firefoxOptions': { args: ['-headless'] } });
 if (process.platform === 'linux' && has('chromedriver')) browsers.chrome = webdriver('chromedriver', 19515, { browserName: 'chrome', 'goog:chromeOptions': { args: ['--headless=new', '--no-sandbox'] } });
-const local = CHROMES.find((path) => existsSync(path));
+const local = CHROMES;
 if (local) {
   browsers['local chrome'] = async (url) => {
     const file = join(dir, 'out.pdf');
+    assertMayOpen();
     await promisify(execFile)(local, ['--headless=new', '--disable-gpu', `--user-data-dir=${join(dir, 'profile')}`, '--virtual-time-budget=5000', '--no-pdf-header-footer', `--print-to-pdf=${file}`, url], { timeout: 60_000 });
     return readFileSync(file);
   };

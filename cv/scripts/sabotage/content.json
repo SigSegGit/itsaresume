@@ -6,6 +6,9 @@
     "--test-reporter=tap"
   ],
   "files": [
+    "web/sample-offer.js",
+    "src/rehearse.js",
+    "src/reader.js",
     "src/eta.js",
     "test/style.test.js",
     "src/style.js",

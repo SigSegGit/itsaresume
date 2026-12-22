@@ -85,6 +85,12 @@ export function technologies(index, text) {
   return new Set(lookup(index, text).filter((id) => id.startsWith('tech:')));
 }
 
+/** The products both texts name: "K8s" and "Kubernetes" are one; a category ("cloud") is no product. */
+export function sameProducts(index, a, b) {
+  const others = technologies(index, b);
+  return [...technologies(index, a)].filter((id) => others.has(id) && index.byId.get(id)?.kind === 'Tool');
+}
+
 /**
  * 6.18: whether a name is, whole, another name of technologies in `stated`
  * ("Postgres" when the offer says "PostgreSQL"). A word no label takes, a

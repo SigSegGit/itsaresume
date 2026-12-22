@@ -101,11 +101,12 @@ Profil recherché : expérience de la production critique, esprit d'équipe.
 Contrat : CDI, télétravail partiel.`;
 /** A public app: its own host name, a clock the test moves, small caps. */
 
-export async function startPublic(t, { perDay = 5, perVisitorPerHour = 2, maxQueued = 3, status, invites, inviteOnly, log, profiles, maxVisitors, maxJobs, state, restore, offerText, service, serviceTtlMs, feedbackList, perInvite, serviceInviteOnly, tailor: ownTailor, ...ban } = {}) {
+export async function startPublic(t, { perDay = 5, perVisitorPerHour = 2, maxQueued = 3, status, invites, inviteOnly, log, profiles, maxVisitors, maxJobs, state, restore, offerText, service, serviceTtlMs, feedbackList, feedback, perInvite, serviceInviteOnly, tailor: ownTailor, later, ...ban } = {}) {
   const clock = { now: Date.parse('2026-09-28T10:00:00Z') };
   const calls = { tailored: 0 };
   const dirs = new Map();
   const app = createApp({
+    ...(later ? { later } : {}),
     deps: {
       status: status ?? (async () => ({ profile: { name: 'Alex' }, router: { up: true }, layout: { word: false } })),
       split: async () => { throw new Error('split must not run publicly'); },
@@ -116,6 +117,7 @@ export async function startPublic(t, { perDay = 5, perVisitorPerHour = 2, maxQue
       ...(restore ? { restore } : {}),
       ...(offerText ? { offerText } : {}),
       ...(feedbackList ? { feedbackList } : {}),
+      ...(feedback ? { feedback } : {}),
       // A run as the owner sees it: notes on his past applications, the report.
       reuse: (offer) => (offer.includes('Déjà vue') ? { ...fakeResult(offer), reused: true } : null),
       tailor: async ({ offer, onStep }) => {

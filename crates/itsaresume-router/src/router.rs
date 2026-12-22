@@ -205,6 +205,21 @@ fn overloaded(error: &BackendError) -> bool {
         .any(|needle| message.contains(needle))
 }
 
+/// Whether a failed backend may have worked on the request, and billed it: an
+/// answer nobody could use, or none in time. A limit, a refused connection
+/// or a program that did not start cost nothing.
+fn worked(error: &BackendError) -> bool {
+    match error {
+        BackendError::QuotaExceeded(_) => false,
+        BackendError::Other(message) => {
+            !message.contains("cannot start") && !message.contains("ANTHROPIC_API_KEY")
+        }
+        BackendError::Unreachable(message) => ["did not answer within", "timeout", "timed out"]
+            .iter()
+            .any(|needle| message.contains(needle)),
+    }
+}
+
 /// A backend's last answer: when (Unix seconds), and its error if it failed.
 #[derive(Debug, Clone)]
 struct Seen {
@@ -349,11 +364,14 @@ impl Router {
         None
     }
 
-    /// An admitted customer request's end: its tokens, or its place back.
-    fn settle(&self, result: &Result<Answer, RouteError>) {
+    /// An admitted customer request's end: its tokens, or its place back when
+    /// no backend worked on it. One that timed out or gave an unusable answer
+    /// may have been billed: it keeps its place (2026-12-22).
+    fn settle(&self, outcome: &Outcome) {
         if let Ok(mut budget) = self.budget.lock() {
-            match result {
+            match &outcome.result {
                 Ok(answer) => budget.tokens += answer.usage.as_ref().map_or(0, usage_tokens),
+                Err(_) if outcome.attempts.iter().any(|tried| worked(&tried.error)) => {}
                 Err(_) => budget.requests = budget.requests.saturating_sub(1),
             }
         }
@@ -540,7 +558,7 @@ impl Router {
             self.route(request, &allowed)
         };
         if customer && over.is_none() {
-            self.settle(&outcome.result);
+            self.settle(&outcome);
         }
         if let Err(error) =
             self.journal

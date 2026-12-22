@@ -405,8 +405,9 @@ test('a quality word beside a product name the lexicon lacks keeps the requireme
 
 test('a quality word beside a never-claimed item the lexicon lacks keeps the requirement scored', () => {
   const p = v4();
-  p.never.push({ name: 'Kafka', aliases: [] });
-  const { row } = judge('Leadership Kafka', { profile: p });
+  // An invented product: one the lexicon knows is kept scored by another rule.
+  p.never.push({ name: 'Quorvex', aliases: [] });
+  const { row } = judge('Leadership Quorvex', { profile: p });
   assert.equal(row.kind, undefined);
   assert.equal(row.match, 'no');
 });

@@ -30,6 +30,9 @@ export function requestWake(out) {
 
 const localUp = (backends) => backends?.find((backend) => backend.kind === 'lm-studio')?.state === 'up';
 
+/** The local model is made ready for whom it will serve: a visitor's own run always goes to `auto`. */
+export const ensureLocalFor = async ({ model, visitorsOwn }, ensure) => (model === 'local' && !visitorsOwn ? ensure() : undefined);
+
 /**
  * Resolve once the local model can answer; wake it first when the laptop
  * is on. `backends` reads the router's /status; `onStep('wake', {note})`

@@ -6,6 +6,10 @@
     "--test-reporter=tap"
   ],
   "files": [
+    "web/sample-offer.js",
+    "src/rehearse.js",
+    "src/reader.js",
+    "addon/service.js",
     "src/eta.js",
     "test/models.test.js",
     "test/years.test.js",
@@ -810,8 +814,8 @@
     },
     "Must stay no: an expired certification is adjacent": {
       "file": "src/normalize.js",
-      "live": "certified.expired ? 'adjacent' : 'yes'",
-      "dead": "certified.expired ? 'yes' : 'yes'",
+      "live": "certified.expired || certified.partial ? 'adjacent' : 'yes'",
+      "dead": "certified.partial ? 'adjacent' : 'yes'",
       "expect": [
         "a certification the profile holds, expired, is adjacent with its line"
       ]

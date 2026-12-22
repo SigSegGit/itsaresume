@@ -6,6 +6,9 @@
     "--test-reporter=tap"
   ],
   "files": [
+    "src/rehearse.js",
+    "src/reader.js",
+    "addon/service.js",
     "src/eta.js",
     "src/style.js",
     "src/sources.js",
@@ -454,8 +457,8 @@
     },
     "Image: the larger body is for an image offer alone": {
       "file": "src/server.js",
-      "live": "path === '/api/offer-text' && !publicMode ? MAX_IMAGE_BODY : MAX_BODY",
-      "dead": "MAX_IMAGE_BODY",
+      "live": "files || path === '/api/offer-text' ? MAX_IMAGE_BODY : MAX_BODY",
+      "dead": "files ? MAX_IMAGE_BODY : 100",
       "expect": [
         "an image offer is transcribed on the owner's page, refused on the public host"
       ]

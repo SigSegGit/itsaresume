@@ -54,5 +54,16 @@ export function serviceJob({ site, token, title, text, sources, invite }) {
   };
 }
 
+const STEPS = { sources: 'Lecture de ton profil', wake: 'Réveil de l’IA locale', load: 'Chargement du modèle local', listing: 'Lecture de l’offre', analysis: 'Analyse de l’offre', layout: 'Mise en page', pdf: 'Export en PDF', ats: 'Contrôle du PDF' };
+
+/** What the popup says of a job under way: its place, its step and how far, or the limit it waits for. */
+export function progressLine(job) {
+  if (job.waits_limit) return `Limite d’usage de l’IA atteinte : reprise dans ${Math.max(1, Math.ceil(job.starts_in_ms / 60_000))} min.`;
+  if (job.status === 'queued') return `CV en préparation…${job.position ? ` (file : ${job.position})` : ''}`;
+  const step = STEPS[(job.steps ?? []).at(-1)?.step] ?? 'Démarrage';
+  const share = job.eta_ms ? ` · ${Math.min(95, Math.round((90 * (job.elapsed_ms ?? 0)) / job.eta_ms))} %` : '';
+  return `CV en préparation… ${step}${share}`;
+}
+
 export const jobUrl = (site, id) => new URL(`/api/jobs/${encodeURIComponent(id)}`, siteOf(site)).href;
 export const pdfUrl = (site, id) => new URL(`/api/jobs/${encodeURIComponent(id)}/files/cv.pdf`, siteOf(site)).href;

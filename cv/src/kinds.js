@@ -6,7 +6,7 @@
 
 import { isNever } from './score.js';
 import { LANGUAGES, skillNames } from './profile.js';
-import { defaultIndex, lookup, members } from './lexicon.js';
+import { defaultIndex, lookup, members, sameProducts } from './lexicon.js';
 import { alternatives, canonical, enumerations, GENERIC, mentions, namesCondition, namesOperation, namesQuality, stem, STOP, wordsOf } from './text.js';
 
 /** Lower is stricter: of two rows for one requirement, the stricter match is kept. */
@@ -102,6 +102,14 @@ export function isCondition(requirement, profile) {
   return namesCondition(canonical(requirement.name)) && unbacked(requirement, profile);
 }
 
+const REQUIRED = /obligatoire|exig[ée]|requis|imp[ée]rati|indispensable|required|mandatory|must/i;
+/** The products a name's parentheses say are required ("Java (Kafka obligatoire)"). */
+export function requiredInside(name) {
+  const index = defaultIndex();
+  return [...canonical(String(name ?? '')).matchAll(/\(([^()]*)\)/g)].filter(([, inside]) => REQUIRED.test(inside))
+    .flatMap(([, inside]) => sameProducts(index, inside, inside).map((id) => index.byId.get(id).en));
+}
+
 /** The profile skills a name's parts name, each one, before any parenthesis; null when a part names none. */
 export function partsNamed(name, byName) {
   const parts = String(name ?? '').split('(')[0].split(/[/,&+]/).map((part) => part.trim().toLowerCase()).filter(Boolean);
@@ -144,14 +152,23 @@ const CERTIFICATION = /(?<![\p{L}\p{N}])(certifi(?:cations?|[ée]e?s?|ed)|CKA|CK
 /**
  * The profile's certification lines a certification requirement names, by a
  * word of three letters or more besides the certification words; `expired`
- * when every one of them says so. null when the requirement asks for none.
+ * when every one of them says so, `partial` when they say some of the words
+ * asked only (another certification of that vendor). null when the requirement asks for none.
  */
 export function certificationOf(requirement, profile, lang) {
   const name = canonical(requirement.name);
   if (!CERTIFICATION.test(name)) return null;
-  const asked = wordsOf(name).filter((word) => word.length >= 3 && !STOP.has(word) && !GENERIC.has(word) && !CERTIFICATION.test(word));
-  const lines = (profile.certifications ?? []).filter((line) => LANGUAGES.some((l) => asked.some((word) => mentions(line[l] ?? '', word))));
+  // Each alternative ("AWS ou Azure"), its distinctive words: a line that says
+  // them all is that certification; some only, another of the same family.
+  const asked = name.split(/[,/]|(?<!\p{L})(?:ou|or)(?!\p{L})/iu)
+    .map((part) => wordsOf(part).filter((word) => word.length >= 3 && !STOP.has(word) && !GENERIC.has(word) && !CERTIFICATION.test(word)))
+    .filter((words) => words.length);
+  const says = (line, words, how) => LANGUAGES.some((l) => words[how]((word) => mentions(line[l] ?? '', word)));
+  const linesBy = (how) => (profile.certifications ?? []).filter((line) => asked.some((words) => says(line, words, how)));
+  const whole = linesBy('every');
+  const lines = whole.length ? whole : linesBy('some');
   return {
+    partial: whole.length === 0 && lines.length > 0,
     stated: lines.map((line) => line[lang] ?? line.fr),
     expired: lines.length > 0 && lines.every((line) => LANGUAGES.some((l) => /expir/i.test(line[l] ?? ''))),
   };

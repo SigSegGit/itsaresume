@@ -1,0 +1,462 @@
+{
+  "surface": "hardening",
+  "command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "test/hardening.test.js",
+    "test/honest-profile.test.js",
+    "test/resume.test.js",
+    "test/rehearse.test.js",
+    "test/addon.test.js",
+    "test/local-browser.test.js"
+  ],
+  "files": [
+    "addon/extract.js",
+    "addon/service.js",
+    "deploy/vm/Caddyfile",
+    "premium/accounts.js",
+    "premium/age.js",
+    "premium/backup-watch.js",
+    "premium/journal.js",
+    "premium/limits.js",
+    "premium/preview.js",
+    "premium/pricing.js",
+    "premium/receipt.js",
+    "premium/server.js",
+    "premium/smtp.js",
+    "premium/stripe.js",
+    "src/analysis.js",
+    "src/answers.js",
+    "src/applications.js",
+    "src/ats.js",
+    "src/compare.js",
+    "src/contract.js",
+    "src/coverage.js",
+    "src/eta.js",
+    "src/evidence.js",
+    "src/feedback.js",
+    "src/fit.js",
+    "src/guard.js",
+    "src/http.js",
+    "src/image.js",
+    "src/import.js",
+    "src/importance.js",
+    "src/instructions.js",
+    "src/intake.js",
+    "src/invitee.js",
+    "src/invites.js",
+    "src/kinds.js",
+    "src/language.js",
+    "src/lexicon.js",
+    "src/libre.js",
+    "src/links.js",
+    "src/listing.js",
+    "src/llm.js",
+    "src/models.js",
+    "src/normalize.js",
+    "src/pipeline.js",
+    "src/profile.js",
+    "src/profiles.js",
+    "src/prompt.js",
+    "src/qa.js",
+    "src/reader.js",
+    "src/rehearse.js",
+    "src/render.js",
+    "src/report.js",
+    "src/retention.js",
+    "src/run.js",
+    "src/score.js",
+    "src/server.js",
+    "src/sources.js",
+    "src/style.js",
+    "src/tailor.js",
+    "src/text.js",
+    "src/view.js",
+    "src/wake.js",
+    "src/word.js",
+    "test/addon.test.js",
+    "test/fixtures/local-browser.js",
+    "test/fixtures/page.js",
+    "test/fixtures/v4.js",
+    "test/hardening.test.js",
+    "test/honest-profile.test.js",
+    "test/importance.test.js",
+    "test/local-browser.test.js",
+    "test/rehearse.test.js",
+    "test/resume.test.js",
+    "test/server-harness.js",
+    "web/app.js",
+    "web/sample-offer.js"
+  ],
+  "defences": {
+    "Premium: an unreadable address is refused": {
+      "file": "premium/server.js",
+      "live": "        throw new HttpError(400, 'not an address');",
+      "dead": "        throw new Error('unreadable');",
+      "expect": [
+        "premium: an address no URL can be made of is a 400, and the server goes on"
+      ]
+    },
+    "Premium: a cut generation gives its credit back": {
+      "file": "premium/accounts.js",
+      "live": "run('UPDATE users SET credits = credits + 1 WHERE email = ?', email);",
+      "dead": "",
+      "expect": [
+        "premium: a generation cut by a restart fails and gives its credit back, once"
+      ]
+    },
+    "Premium: a cut generation is failed once": {
+      "file": "premium/accounts.js",
+      "live": "run(\"UPDATE jobs SET status = 'failed', error = 'interrupted by a restart: the credit came back' WHERE id = ?\", id);",
+      "dead": "",
+      "expect": [
+        "premium: a generation cut by a restart fails and gives its credit back, once"
+      ]
+    },
+    "Premium: a running generation is counted": {
+      "file": "premium/server.js",
+      "live": "      generating += 1;\n",
+      "dead": "",
+      "expect": [
+        "premium: the status says how many generations run, so that no deploy cuts one"
+      ]
+    },
+    "Premium: a failing hourly job does not end the server": {
+      "file": "premium/server.js",
+      "live": "      log(`premium: the ${what} failed: ${error.message}`);\n    }\n  };",
+      "dead": "      throw error;\n    }\n  };",
+      "expect": [
+        "premium: a job of the hour that throws is said and never stops the server"
+      ]
+    },
+    "Premium: allowed before read": {
+      "file": "premium/server.js",
+      "live": "      if (!profile && !body.resume) needProfile({ profile });\n      verified(user);",
+      "dead": "      if (!profile && !body.resume) needProfile({ profile });\n      if (body.resume) profileOf(body.resume);\n      verified(user);",
+      "expect": [
+        "premium: a preview by an account not confirmed reads no profile"
+      ]
+    },
+    "Reader: a slow document is given up on": {
+      "file": "src/reader.js",
+      "live": "    const timer = setTimeout(() => stop(new Error(`too long to read (over ${Math.round(limitMs / 1000)} s)`)), limitMs);",
+      "dead": "    const timer = setTimeout(() => stop(new Error('later')), limitMs);",
+      "expect": [
+        "a document made to be slow is read apart and given up on: the server never waits for it"
+      ]
+    },
+    "Reader: the docx text is read in a straight line": {
+      "file": "src/sources.js",
+      "live": "/<w:t(?: [^<>]*)?>([^<]*)<\\/w:t>/g",
+      "dead": "/<w:t(?: [^>]*)?>([^<]*)<\\/w:t>/g",
+      "expect": [
+        "a document made to be slow is read apart and given up on: the server never waits for it"
+      ]
+    },
+    "Reader: a crowd is turned away": {
+      "file": "src/reader.js",
+      "live": "if (waiting >= MAX_WAITING)",
+      "dead": "if (false)",
+      "expect": [
+        "documents are read one at a time, and a crowd is turned away"
+      ]
+    },
+    "Import: like names cost one step each": {
+      "file": "src/import.js",
+      "live": "  next.set(base, n + 1);",
+      "dead": "  next.set(base, 1);\n  for (let i = 0; i < 2e8; i += 1) n += 0;",
+      "expect": [
+        "a resume of thousands of like lines is imported at once, cut to what a CV can hold"
+      ]
+    },
+    "Import: the lines are capped": {
+      "file": "src/import.js",
+      "live": "    return items.slice(0, most);",
+      "dead": "    return items;",
+      "expect": [
+        "a resume of thousands of like lines is imported at once, cut to what a CV can hold"
+      ]
+    },
+    "Offer file: so many an hour": {
+      "file": "src/server.js",
+      "live": "if (recent.length >= READS_PER_HOUR)",
+      "dead": "if (false)",
+      "expect": [
+        "reading an offer’s file has an hourly limit of its own for a visitor"
+      ]
+    },
+    "Service: no CV, nothing printable": {
+      "file": "src/server.js",
+      "live": "            job.result.page = undefined;\n",
+      "dead": "",
+      "expect": [
+        "a run that made no CV leaves nothing printable"
+      ]
+    },
+    "Service: a free rerun gives no other": {
+      "file": "src/server.js",
+      "live": "!old.rerun && !old.rerunOf &&",
+      "dead": "!old.rerun &&",
+      "expect": [
+        "an expired CV is made again for free once, not for ever; a free one that fails stays due"
+      ]
+    },
+    "Service: a failed free rerun stays due": {
+      "file": "src/server.js",
+      "live": "if (job.rerunOf) job.rerunOf.rerun = false;",
+      "dead": "",
+      "expect": [
+        "an expired CV is made again for free once, not for ever; a free one that fails stays due"
+      ]
+    },
+    "Service: the whole folder goes": {
+      "file": "src/server.js",
+      "live": "for (const folder of [job.result?.dir, job.result?.folder])",
+      "dead": "for (const folder of [job.result?.dir])",
+      "expect": [
+        "nothing of a visitor’s run outlives its CV, even after a crash"
+      ]
+    },
+    "Service: folders left by a crash are swept": {
+      "file": "src/retention.js",
+      "live": "for (const name of left) rmSync(join(root, name), { recursive: true, force: true });",
+      "dead": "",
+      "expect": [
+        "nothing of a visitor’s run outlives its CV, even after a crash"
+      ]
+    },
+    "Feedback: capped per CV": {
+      "file": "src/server.js",
+      "live": "if ((job.opinions ?? 0) >= MAX_OPINIONS)",
+      "dead": "if (false)",
+      "expect": [
+        "a few opinions per CV at most; a run of page loads writes the state once"
+      ]
+    },
+    "Public state: page loads are written together": {
+      "file": "src/server.js",
+      "live": "    if (Date.now() - written > 200) persist();",
+      "dead": "    if (true) persist();",
+      "expect": [
+        "a few opinions per CV at most; a run of page loads writes the state once"
+      ]
+    },
+    "Wake: not for a visitor’s own run": {
+      "file": "src/wake.js",
+      "live": "(model === 'local' && !visitorsOwn ? ensure() : undefined)",
+      "dead": "(model === 'local' ? ensure() : undefined)",
+      "expect": [
+        "a visitor’s own run never wakes the laptop, whatever model it names"
+      ]
+    },
+    "Caddy: uploads as large as the page promises": {
+      "file": "deploy/vm/Caddyfile",
+      "live": "\t\tmax_size 9MB",
+      "dead": "\t\tmax_size 300KB",
+      "expect": [
+        "the front lets through the files the page promises, and only where they go"
+      ]
+    },
+    "Years: the skill asked for alone": {
+      "file": "src/normalize.js",
+      "live": "const span = yearsCited(profile.experiences, new Set(its));",
+      "dead": "const span = yearsCited(profile.experiences, new Set(requirement.skills));",
+      "expect": [
+        "years are counted on the skill asked for, never on a neighbour, a notion or a ruled \"near\""
+      ]
+    },
+    "Years: never at notions": {
+      "file": "src/normalize.js",
+      "live": "        && !['notions', 'lab'].includes(skills.get(id).level) &&",
+      "dead": "        &&",
+      "expect": [
+        "years are counted on the skill asked for, never on a neighbour, a notion or a ruled \"near\""
+      ]
+    },
+    "Certification: another of the vendor is to verify": {
+      "file": "src/normalize.js",
+      "live": "certified.expired || certified.partial ?",
+      "dead": "certified.expired ?",
+      "expect": [
+        "a certification is the one named, not another of the same vendor"
+      ]
+    },
+    "Never: another name of the product": {
+      "file": "src/score.js",
+      "live": " || sameProducts(defaultIndex(), name, text).length > 0",
+      "dead": "",
+      "expect": [
+        "what is never claimed stays so under any of its names, and one thing counts once"
+      ]
+    },
+    "Merge: one product by two names": {
+      "file": "src/normalize.js",
+      "live": "productKey(requirement.name) ??",
+      "dead": "",
+      "expect": [
+        "what is never claimed stays so under any of its names, and one thing counts once"
+      ]
+    },
+    "Parenthesis: what it requires counts": {
+      "file": "src/normalize.js",
+      "live": "    if (missing.length) {",
+      "dead": "    if (false) {",
+      "expect": [
+        "an obligation in a parenthesis is part of the requirement"
+      ]
+    },
+    "Quality: not unified communications": {
+      "file": "src/text.js",
+      "live": " && !holds(name, ['communications unifi', 'communication unifi', 'unified communication'])",
+      "dead": "",
+      "expect": [
+        "unified communications are a technology, communication a quality"
+      ]
+    },
+    "Summary: no product the profile never says": {
+      "file": "src/analysis.js",
+      "live": "if (kind === 'Tool' && !said.has(id))",
+      "dead": "if (false)",
+      "expect": [
+        "the summary names no technology the profile lacks, written in any case, listed or not"
+      ]
+    },
+    "Uploaded profile: names and titles are theirs": {
+      "file": "src/sources.js",
+      "live": "    hold(job, ['name', 'company', 'position']);\n",
+      "dead": "",
+      "expect": [
+        "a visitor’s profile says only what their file says: every field, not the sentences alone"
+      ]
+    },
+    "Uploaded profile: dates are theirs": {
+      "file": "src/sources.js",
+      "live": "    hold(job, ['startDate', 'endDate'], year);\n",
+      "dead": "",
+      "expect": [
+        "a visitor’s profile says only what their file says: every field, not the sentences alone"
+      ]
+    },
+    "Uploaded profile: certificates are theirs": {
+      "file": "src/sources.js",
+      "live": "resume.certificates.filter(({ name }) => theirs(name))",
+      "dead": "resume.certificates",
+      "expect": [
+        "a visitor’s profile says only what their file says: every field, not the sentences alone"
+      ]
+    },
+    "Uploaded profile: a job’s summary is theirs": {
+      "file": "src/sources.js",
+      "live": "    hold(job, ['summary'], said);\n",
+      "dead": "",
+      "expect": [
+        "a visitor’s profile says only what their file says: every field, not the sentences alone"
+      ]
+    },
+    "Limit: only one that lifts soon": {
+      "file": "src/models.js",
+      "live": "return at - now <= wait ? at : null;",
+      "dead": "return at;",
+      "expect": [
+        "a limit that lifts within the wait gives the time to run again, a minute after; anything else none"
+      ]
+    },
+    "Limit: the run starts over": {
+      "file": "src/server.js",
+      "live": "        if (waitsForLimit(job, message)) continue;\n",
+      "dead": "",
+      "expect": [
+        "a visitor’s run that hits a limit about to lift waits with its files, runs again and is done"
+      ]
+    },
+    "Limit: a deploy waits for the waiting run": {
+      "file": "src/server.js",
+      "live": " + Number(running.local) + waiting.size;",
+      "dead": " + Number(running.local);",
+      "expect": [
+        "a visitor’s run that hits a limit about to lift waits with its files, runs again and is done"
+      ]
+    },
+    "Limit: twice at most": {
+      "file": "src/server.js",
+      "live": "|| (job.waits ?? 0) >= MAX_WAITS",
+      "dead": "",
+      "expect": [
+        "a limit too far away, or hit again and again, fails and gives the credit back"
+      ]
+    },
+    "Limit: the visitor is told when": {
+      "file": "src/view.js",
+      "live": "...(job.retryAt ? { retry_at: new Date(job.retryAt).toISOString() } : {})",
+      "dead": "",
+      "expect": [
+        "a limit too far away, or hit again and again, fails and gives the credit back"
+      ]
+    },
+    "Limit: the page says what it waits for": {
+      "file": "web/app.js",
+      "live": "  if (job.waits_limit) {",
+      "dead": "  if (false) {",
+      "expect": [
+        "the page says the limit is waited for, and until when; a far one, when to come back"
+      ]
+    },
+    "Rehearsal: two pages are a failure": {
+      "file": "src/rehearse.js",
+      "live": "if (pages !== 1)",
+      "dead": "if (false)",
+      "expect": [
+        "what would stop a stranger stops it, in words"
+      ]
+    },
+    "Rehearsal: the CV carries the name": {
+      "file": "src/rehearse.js",
+      "live": "if (!text.toLowerCase().includes(NAME.toLowerCase()))",
+      "dead": "if (false)",
+      "expect": [
+        "what would stop a stranger stops it, in words"
+      ]
+    },
+    "Rehearsal: a claim is caught": {
+      "file": "src/rehearse.js",
+      "live": "if (text.includes(lie))",
+      "dead": "if (false)",
+      "expect": [
+        "what would stop a stranger stops it, in words"
+      ]
+    },
+    "Rehearsal: a file of an ordinary size": {
+      "file": "src/rehearse.js",
+      "live": "const PHOTO_BYTES = 900_000;",
+      "dead": "const PHOTO_BYTES = 9;",
+      "expect": [
+        "its CV is a real document of an ordinary size, its offer one the site takes"
+      ]
+    },
+    "Add-on: the step in words": {
+      "file": "addon/service.js",
+      "live": "(job.steps ?? []).at(-1)?.step]",
+      "dead": "(job.steps ?? []).at(-1)]",
+      "expect": [
+        "the popup says the step and how far, never the raw object (2026-12-22)"
+      ]
+    },
+    "Local browser: none on Windows unless asked": {
+      "file": "test/fixtures/local-browser.js",
+      "live": "if (env.ITSACV_LOCAL_BROWSER !== '1')",
+      "dead": "if (false)",
+      "expect": [
+        "on Windows a test opens no browser unless asked to, and never when the session is near its lock"
+      ]
+    },
+    "Local browser: none near the lock": {
+      "file": "test/fixtures/local-browser.js",
+      "live": "if (seen.locked || seen.wrong > MOST_WRONG)",
+      "dead": "if (seen.locked)",
+      "expect": [
+        "on Windows a test opens no browser unless asked to, and never when the session is near its lock"
+      ]
+    }
+  }
+}

@@ -194,8 +194,9 @@ jobs:
       - run: sudo apt-get install -y age
         if: needs.changes.outputs.cv == 'true' && matrix.os == 'ubuntu-latest'
       # 2.24: the A4 page printed by Firefox and Chrome, read by PyMuPDF
-      # (test/print.test.js): there the cases must run, never be skipped.
-      - run: python3 -m pip install --break-system-packages --quiet pymupdf && echo PRINT_REQUIRED=1 >> "$GITHUB_ENV"
+      # (test/print.test.js), and the manual sheets played in Chromium
+      # (test/browser.test.js): there the cases must run, never be skipped.
+      - run: python3 -m pip install --break-system-packages --quiet pymupdf && printf 'PRINT_REQUIRED=1\nBROWSER_REQUIRED=1\n' >> "$GITHUB_ENV"
         if: needs.changes.outputs.cv == 'true' && matrix.os == 'ubuntu-latest'
       - run: npm test
         if: needs.changes.outputs.cv == 'true'

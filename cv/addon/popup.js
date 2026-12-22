@@ -2,8 +2,11 @@
 // With a key set in the options, post it to the generator as a job (the
 // owner's `serve --addon-origin`); without, copy it and open the generator.
 import { offerText } from './extract.js';
-import { tokenFromPage, serviceJob, jobUrl, pdfUrl } from './service.js';
+import { tokenFromPage, serviceJob, jobUrl, pdfUrl, progressLine } from './service.js';
 
+const POLL_MS = 1500;
+/** A run, and a limit it may wait for twice (half an hour each). */
+const LONGEST_MS = 75 * 60_000;
 const DEFAULT_URL = 'http://127.0.0.1:18790/';
 const status = document.getElementById('status');
 const send = document.getElementById('send');
@@ -51,7 +54,7 @@ service.addEventListener('click', async () => {
     if (!answer.ok) throw new Error(`${answer.status} ${body.error ?? ''}`);
     const [{ id }] = body;
     const read = { credentials: 'omit', headers: { 'X-CSRF-Token': token } };
-    for (let i = 0; i < 300; i += 1) {
+    for (const end = Date.now() + LONGEST_MS; Date.now() < end;) {
       const job = await (await fetch(jobUrl(site, id), read)).json();
       if (job.status === 'done') {
         pdf.href = URL.createObjectURL(await (await fetch(pdfUrl(site, id), read)).blob());
@@ -60,8 +63,8 @@ service.addEventListener('click', async () => {
         return;
       }
       if (job.status !== 'queued' && job.status !== 'running') throw new Error(job.error ?? job.status);
-      status.textContent = `CV en préparation… ${job.position ? `(file : ${job.position})` : (job.steps ?? []).at(-1) ?? ''}`;
-      await new Promise((resolve) => setTimeout(resolve, 3000));
+      status.textContent = progressLine(job);
+      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
     }
     throw new Error('trop long : réessaie plus tard');
   } catch (error) {

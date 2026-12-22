@@ -13,6 +13,7 @@ import { fromJsonResume, linkedInToJsonResume } from './import.js';
 import { validateProfile } from './profile.js';
 import { extractJson } from './llm.js';
 import { mentions, oneLine } from './text.js';
+import { readApart } from './reader.js';
 import { pdfText } from './run.js';
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
@@ -60,7 +61,7 @@ function unzipped(entry) {
 /** A docx's paragraphs, one per line. */
 function docxText(buffer) {
   const xml = unzipped(new PizZip(buffer).file('word/document.xml')) ?? '';
-  return lines(xml.split(/<\/w:p>/).map((paragraph) => decode([...paragraph.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((match) => match[1]).join(''))).join('\n'));
+  return lines(xml.split(/<\/w:p>/).map((paragraph) => decode([...paragraph.matchAll(/<w:t(?: [^<>]*)?>([^<]*)<\/w:t>/g)].map((match) => match[1]).join(''))).join('\n'));
 }
 
 const LINKEDIN_MARKS = ['Profile.csv', 'Positions.csv'];
@@ -153,9 +154,42 @@ export async function profileFromTexts(texts, { llm }) {
   const dropped = [];
   const said = (sentence) => (corpus.includes(flat(sentence)) ? true : (dropped.push(sentence), false));
   const named = (name) => (mentions(all, name) ? true : (dropped.push(name), false));
-  if (resume.basics?.summary && !said(resume.basics.summary)) delete resume.basics.summary;
-  for (const job of resume.work ?? []) job.highlights = (job.highlights ?? []).filter(said);
-  for (const skill of resume.skills ?? []) skill.keywords = (skill.keywords ?? []).filter(named);
+  // 2026-12-22 (red team): every field is held to the texts, not the sentences
+  // alone. A short field: all its words are theirs, whatever the case.
+  const plain = (value) => oneLine(value).normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const words = new Set(plain(all));
+  const digits = all.replace(/\D/g, '');
+  const theirs = (value) => plain(value).every((word) => words.has(word)) || (dropped.push(oneLine(value)), false);
+  /** The object's fields among `fields` the texts do not hold, removed. */
+  const hold = (object, fields, test = theirs) => {
+    for (const field of fields) if (object?.[field] !== undefined && !test(object[field])) delete object[field];
+  };
+  const year = (value) => {
+    const found = /\d{4}/.exec(String(value));
+    return found ? words.has(found[0]) || digits.includes(found[0]) || (dropped.push(String(value)), false) : false;
+  };
+  const { basics } = resume;
+  hold(basics, ['summary'], said);
+  hold(basics, ['name', 'label', 'email']);
+  hold(basics, ['phone'], (value) => digits.includes(String(value).replace(/\D/g, '').slice(-8)) || (dropped.push(oneLine(value)), false));
+  if (basics?.location && typeof basics.location === 'object') hold(basics.location, Object.keys(basics.location));
+  for (const job of resume.work ?? []) {
+    hold(job, ['name', 'company', 'position']);
+    hold(job, ['summary'], said);
+    hold(job, ['startDate', 'endDate'], year);
+    job.highlights = (job.highlights ?? []).filter(said);
+  }
+  if (resume.work) resume.work = resume.work.filter((job) => job.name || job.company || job.position);
+  for (const school of resume.education ?? []) hold(school, ['institution', 'studyType', 'area']);
+  if (resume.education) resume.education = resume.education.filter((school) => school.institution || school.studyType || school.area);
+  if (resume.certificates) resume.certificates = resume.certificates.filter(({ name }) => theirs(name));
+  if (resume.languages) resume.languages = resume.languages.filter(({ language }) => theirs(language));
+  for (const language of resume.languages ?? []) hold(language, ['fluency']);
+  for (const skill of resume.skills ?? []) {
+    // The model is not asked for a level: one it gives is its own opinion.
+    delete skill.level;
+    skill.keywords = (skill.keywords ?? []).filter(named);
+  }
   resume.skills = (resume.skills ?? []).filter((skill) => skill.keywords.length || mentions(all, skill.name));
   return { resume, dropped };
 }
@@ -163,7 +197,7 @@ export async function profileFromTexts(texts, { llm }) {
 /** 4.9: every source of a run -> one checked profile, in memory. */
 export async function profileFromSources(specs, { llm, fetchText } = {}) {
   const sources = [];
-  for (const spec of specs) sources.push(await readSource(spec, { fetchText }));
+  for (const spec of specs) sources.push(await (/^https?:\/\//i.test(spec) ? readSource(spec, { fetchText }) : readApart(spec)));
   const resumes = sources.filter((source) => source.resume).map((source) => source.resume);
   const texts = sources.filter((source) => source.text).map((source) => source.text);
   let dropped = [];

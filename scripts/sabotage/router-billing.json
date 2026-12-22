@@ -41,6 +41,14 @@
     "crates/itsaresume-router/tests/system_file_collision.rs"
   ],
   "defences": {
+    "Budget: a call that may have been billed keeps its place": {
+      "file": "crates/itsaresume-router/src/router.rs",
+      "live": "                Err(_) if outcome.attempts.iter().any(|tried| worked(&tried.error)) => {}\n",
+      "dead": "                Err(_) if outcome.attempts.iter().any(|tried| worked(&tried.error)) && false => {}\n",
+      "expect": [
+        "a_failed_call_that_may_have_been_billed_keeps_its_place_a_refused_one_does_not"
+      ]
+    },
     "Image: the pinned CLI is the one observed": {
       "file": "Dockerfile",
       "live": "ARG CLAUDE_CODE_VERSION=2.1.322",
