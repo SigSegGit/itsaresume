@@ -120,9 +120,8 @@ what is done, what is left and how to check it. Their history and every
 finished step (1.1 to 6.21) are in `HANDOVER-ARCHIVE.md`.
 
 - [ ] **6.22** (2026-12-22, Rodin on the whole project) **The first
-  stranger.** Everything serves people who have not come: no invitation was
-  ever used, no opinion received, no run on the public site in December.
-  Until ten strangers have had a CV, no step that is not on their way:
+  stranger.** Until ten strangers have had a CV, no step that is not on
+  their way (the figures are in the private handover):
   1. After each deploy that touches their way, `node bin/itsacv.js rehearse
      <link>` against the real site (a link labelled "repetition", revoked
      after); what it says stops them comes first here.

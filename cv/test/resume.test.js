@@ -1,5 +1,5 @@
-// 6.20 (2026-12-22): of 93 runs on the VM, 21 failed, nearly all on a limit
-// or an outage of the models, none on the CV. When the limit says when it
+// 6.20 (2026-12-22): the runs that failed on the VM did so nearly all on a
+// limit or an outage of the models, not on the CV. When the limit says when it
 // lifts, and that is soon, the job waits for it and runs again by itself.
 
 import { test } from 'node:test';

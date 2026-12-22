@@ -1331,8 +1331,8 @@ so "HANDOVER 3.1" in a test or a comment is found here.
   PDF read back (one page, the name, no invented skill). It would have
   shown that the front refused any file over 300 kB while the page said
   3 MB (`deploy/vm/Caddyfile`: 9 MB for the two paths that take files).
-- [x] **6.20** (2026-12-22) **A run waits for a model's limit to lift.** 21
-  of the VM's 93 runs had failed, nearly all on a quota or an outage. A
+- [x] **6.20** (2026-12-22) **A run waits for a model's limit to lift.** The
+  VM's failed runs were nearly all a quota or an outage. A
   refusal that says when it lifts, soon (30 min for a visitor, 6 h for the
   owner), puts the job aside with its files and runs it again, twice at
   most (`resumeAt`, `waitsForLimit`); later than that, the page says when to
