@@ -143,7 +143,7 @@ test('itsacv invite --many: one link per label of a file, a refused label named,
 
 test('itsacv invite --funnel: per invitation, CVs asked, made, opinions, last activity', async () => {
   const { outreachFunnel } = await import('../src/invites.js');
-  const invites = { a1: { label: 'Sam D.' }, b2: { label: 'Lou B.', revoked: true }, c3: { label: 'Ana' } };
+  const invites = { a1: { label: 'Sam D.' }, b2: { label: 'Lou B.', revoked: true }, c3: { label: 'Ana' }, d4: { label: 'Zoé', opened: '2026-11-26T10:00:00Z' } };
   const log = [
     { invite: 'Sam D.', status: 'done', at: '2026-11-24T10:00:00Z' },
     { invite: 'Sam D.', status: 'failed', at: '2026-11-24T11:00:00Z' },
@@ -152,9 +152,22 @@ test('itsacv invite --funnel: per invitation, CVs asked, made, opinions, last ac
   ].map((entry) => JSON.stringify(entry)).join('\n');
   const feedback = [{ invite: 'Sam D.', rating: 4, at: '2026-11-24T12:00:00Z' }].map((entry) => JSON.stringify(entry)).join('\n');
   assert.equal(outreachFunnel(invites, log, feedback), [
-    'Ana\tlive\t0 asked\t0 made\t0 opinions\tnever used',
-    'Lou B.\trevoked\t1 asked\t1 made\t0 opinions\tlast 2026-11-20',
-    'Sam D.\tlive\t2 asked\t1 made\t1 opinion (4.0/5)\tlast 2026-11-24',
+    'Ana\tlive\tnot opened\t0 asked\t0 made\t0 opinions\tnever used',
+    'Lou B.\trevoked\topened\t1 asked\t1 made\t0 opinions\tlast 2026-11-20',
+    'Sam D.\tlive\topened\t2 asked\t1 made\t1 opinion (4.0/5)\tlast 2026-11-24',
+    'Zoé\tlive\topened 2026-11-26\t0 asked\t0 made\t0 opinions\tlast 2026-11-26',
     '',
   ].join('\n'));
+});
+
+test('markOpened: the first opening of a live invitation, once; a revoked or unknown code marks nothing', async () => {
+  const { markOpened } = await import('../src/invites.js');
+  const out = mkdtempSync(join(tmpdir(), 'itsacv-opened-'));
+  const [sam, lou] = ['Sam D.', 'Lou B.'].map((label) => createInvite(out, label));
+  markOpened(out, sam, '2026-12-23T10:00:00Z');
+  markOpened(out, sam, '2026-12-24T10:00:00Z');
+  revokeInvite(out, lou);
+  markOpened(out, lou, '2026-12-23T10:00:00Z');
+  markOpened(out, '__proto__', '2026-12-23T10:00:00Z');
+  assert.deepEqual(loadInvites(out), { [sam]: { label: 'Sam D.', opened: '2026-12-23T10:00:00Z' }, [lou]: { label: 'Lou B.', revoked: true } });
 });

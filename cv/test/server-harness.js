@@ -101,7 +101,7 @@ Profil recherché : expérience de la production critique, esprit d'équipe.
 Contrat : CDI, télétravail partiel.`;
 /** A public app: its own host name, a clock the test moves, small caps. */
 
-export async function startPublic(t, { perDay = 5, perVisitorPerHour = 2, maxQueued = 3, status, invites, inviteOnly, log, profiles, maxVisitors, maxJobs, state, restore, offerText, service, serviceTtlMs, feedbackList, feedback, perInvite, serviceInviteOnly, tailor: ownTailor, later, ...ban } = {}) {
+export async function startPublic(t, { perDay = 5, perVisitorPerHour = 2, maxQueued = 3, status, invites, inviteOnly, log, profiles, maxVisitors, maxJobs, state, restore, offerText, service, serviceTtlMs, feedbackList, feedback, perInvite, serviceInviteOnly, tailor: ownTailor, later, opened, ...ban } = {}) {
   const clock = { now: Date.parse('2026-09-28T10:00:00Z') };
   const calls = { tailored: 0 };
   const dirs = new Map();
@@ -110,6 +110,7 @@ export async function startPublic(t, { perDay = 5, perVisitorPerHour = 2, maxQue
     deps: {
       status: status ?? (async () => ({ profile: { name: 'Alex' }, router: { up: true }, layout: { word: false } })),
       split: async () => { throw new Error('split must not run publicly'); },
+      ...(opened ? { opened } : {}),
       ...(invites ? { invites: typeof invites === 'function' ? invites : () => invites } : {}),
       ...(log ? { log } : {}),
       ...(profiles ? { profiles } : {}),
