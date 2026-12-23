@@ -6,6 +6,10 @@
     "--test-reporter=tap"
   ],
   "files": [
+    "src/complete.js",
+    "src/kit.js",
+    "src/linkedin-pdf.js",
+    "src/rehearsal-people.js",
     "src/rehearse.js",
     "src/reader.js",
     "addon/service.js",

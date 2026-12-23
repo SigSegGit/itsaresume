@@ -12,6 +12,10 @@
     "test/local-browser.test.js"
   ],
   "files": [
+    "src/complete.js",
+    "src/linkedin-pdf.js",
+    "src/questions.js",
+    "src/rehearsal-people.js",
     "addon/extract.js",
     "addon/service.js",
     "deploy/vm/Caddyfile",
@@ -412,7 +416,7 @@
     },
     "Rehearsal: the CV carries the name": {
       "file": "src/rehearse.js",
-      "live": "if (!text.toLowerCase().includes(NAME.toLowerCase()))",
+      "live": "if (!text.toLowerCase().includes(name.toLowerCase()))",
       "dead": "if (false)",
       "expect": [
         "what would stop a stranger stops it, in words"
@@ -420,7 +424,7 @@
     },
     "Rehearsal: a claim is caught": {
       "file": "src/rehearse.js",
-      "live": "if (text.includes(lie))",
+      "live": "if (says(text, lie) && !says(claimed, lie))",
       "dead": "if (false)",
       "expect": [
         "what would stop a stranger stops it, in words"

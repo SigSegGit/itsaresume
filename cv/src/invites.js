@@ -211,10 +211,12 @@ export function funnelRows(invites, log, feedback) {
   const labels = [...new Set(entries.map(([, invite]) => invite.label))].sort();
   return labels.map((label) => {
     const code = entries.find(([, invite]) => invite.label === label && !invite.revoked)?.[0] ?? null;
-    const asked = runs.filter((entry) => entry.invite === label);
+    const every = runs.filter((entry) => entry.invite === label);
+    // 6.23: a CV completed by its candidate's answers is the same CV, better: counted apart.
+    const asked = every.filter((entry) => !entry.completes);
     const given = opinions.filter((entry) => entry.invite === label);
     const openedAt = entries.filter(([, invite]) => invite.label === label && invite.opened).map(([, invite]) => invite.opened).sort()[0] ?? null;
-    const last = [...asked, ...given, { at: openedAt }].map((entry) => String(entry.at ?? '')).filter(Boolean).sort().at(-1) ?? null;
+    const last = [...every, ...given, { at: openedAt }].map((entry) => String(entry.at ?? '')).filter(Boolean).sort().at(-1) ?? null;
     return {
       label,
       live: code !== null,
@@ -223,6 +225,9 @@ export function funnelRows(invites, log, feedback) {
       opened_at: openedAt,
       asked: asked.length,
       made: asked.filter((entry) => entry.status === 'done').length,
+      // 6.23: why the others made none (src/invitee.js failureKind).
+      failed: asked.filter((entry) => entry.status === 'failed').reduce((kinds, { failure }) => ({ ...kinds, [failure ?? 'other']: (kinds[failure ?? 'other'] ?? 0) + 1 }), {}),
+      completed: every.filter((entry) => entry.completes && entry.status === 'done').length,
       opinions: given.length,
       mean: given.length ? Math.round((given.reduce((sum, entry) => sum + entry.rating, 0) / given.length) * 10) / 10 : null,
       price: meanPrice(given),
@@ -238,11 +243,14 @@ export function outreachOf(out) {
   return funnelRows(loadInvites(out), read(QA_LOG), read(FEEDBACK_FILE));
 }
 
+/** "service 2, scan 1". */
+export const failures = (failed) => Object.entries(failed).map(([kind, count]) => `${kind} ${count}`).join(', ');
+
 /** `itsacv invite --funnel` (2026-11-24): the rows, one tab-separated line each. */
 export function outreachFunnel(invites, log, feedback) {
   return funnelRows(invites, log, feedback).map((row) => {
     const mean = row.opinions ? ` (${row.mean.toFixed(1)}/5)` : '';
-    const cells = [row.label, row.live ? 'live' : 'revoked', row.opened_at ? `opened ${row.opened_at.slice(0, 10)}` : row.opened ? 'opened' : 'not opened', `${row.asked} asked`, `${row.made} made`, `${plural(row.opinions, 'opinion')}${mean}`, row.last ? `last ${row.last.slice(0, 10)}` : 'never used'];
+    const cells = [row.label, row.live ? 'live' : 'revoked', row.opened_at ? `opened ${row.opened_at.slice(0, 10)}` : row.opened ? 'opened' : 'not opened', `${row.asked} asked`, `${row.made} made`, ...(row.completed ? [`${row.completed} completed`] : []), ...(Object.keys(row.failed).length ? [`failed: ${failures(row.failed)}`] : []), `${plural(row.opinions, 'opinion')}${mean}`, row.last ? `last ${row.last.slice(0, 10)}` : 'never used'];
     return `${cells.join('\t')}\n`;
   }).join('');
 }

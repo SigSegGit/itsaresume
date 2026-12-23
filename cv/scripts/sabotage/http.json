@@ -6,6 +6,8 @@
     "--test-reporter=tap"
   ],
   "files": [
+    "src/complete.js",
+    "src/kit.js",
     "src/reader.js",
     "src/style.js",
     "src/sources.js",
@@ -716,8 +718,8 @@
     },
     "Web: a public job has no repair lines": {
       "file": "src/view.js",
-      "live": "    repairs: [],\n    report: undefined,",
-      "dead": "    report: undefined,",
+      "live": "    repairs: [],\n    // A recruiter",
+      "dead": "    // A recruiter",
       "expect": [
         "in public mode a done job keeps no repair lines, a failed job has a generic error"
       ]
@@ -835,10 +837,10 @@
         "a reloaded public page is the same visitor, and sees its running job"
       ]
     },
-    "Public: the visitor cookie is HttpOnly, Secure, Strict": {
+    "Public: the visitor cookie is HttpOnly, Secure, Lax": {
       "file": "src/server.js",
-      "live": "; HttpOnly; Secure; SameSite=Strict`",
-      "dead": "; SameSite=Lax`",
+      "live": "; HttpOnly; Secure; SameSite=Lax`",
+      "dead": "; SameSite=None`",
       "expect": [
         "a reloaded public page is the same visitor, and sees its running job"
       ]
@@ -848,17 +850,17 @@
       "live": "if (recent.length > banAfter) over = true;",
       "dead": "if (false) over = true;",
       "expect": [
-        "public mode bans an IP and its visitors for 24 hours after more than ten requests in an hour",
+        "public mode bans an IP and its visitors for 24 hours after more than thirty requests in an hour",
         "requests refused by the existing caps still count towards the ban, and the thresholds are configurable",
         "the ban counts one visitor across several IPs"
       ]
     },
-    "Ban: the default threshold is ten": {
+    "Ban: the default threshold is thirty": {
       "file": "src/server.js",
-      "live": "publicMode.banAfter ?? 10",
-      "dead": "publicMode.banAfter ?? 5",
+      "live": "export const BAN_AFTER = 30;",
+      "dead": "export const BAN_AFTER = 15;",
       "expect": [
-        "public mode bans an IP and its visitors for 24 hours after more than ten requests in an hour",
+        "public mode bans an IP and its visitors for 24 hours after more than thirty requests in an hour",
         "requests older than an hour do not count towards the ban"
       ]
     },
@@ -867,7 +869,7 @@
       "live": "if (keys.some((key) => bans.has(key))) throw",
       "dead": "if (false) throw",
       "expect": [
-        "public mode bans an IP and its visitors for 24 hours after more than ten requests in an hour"
+        "public mode bans an IP and its visitors for 24 hours after more than thirty requests in an hour"
       ]
     },
     "Ban: a ban expires": {
@@ -875,7 +877,7 @@
       "live": "if (until <= now) bans.delete(key);",
       "dead": "if (false) bans.delete(key);",
       "expect": [
-        "public mode bans an IP and its visitors for 24 hours after more than ten requests in an hour",
+        "public mode bans an IP and its visitors for 24 hours after more than thirty requests in an hour",
         "requests refused by the existing caps still count towards the ban, and the thresholds are configurable"
       ]
     },
@@ -892,7 +894,7 @@
       "live": "`ip:${clientOf(request)}`",
       "dead": "`ip:x`",
       "expect": [
-        "public mode bans an IP and its visitors for 24 hours after more than ten requests in an hour"
+        "public mode bans an IP and its visitors for 24 hours after more than thirty requests in an hour"
       ]
     },
     "Ban: attempts are counted per visitor": {
@@ -1061,7 +1063,7 @@
     },
     "A4 page: a done job links its page": {
       "file": "web/app.js",
-      "live": "  downloads.push(h('a', { href: `/cv.html?job=${encodeURIComponent(job.id)}`, target: '_blank', rel: 'noopener', text: t('Page A4') }));",
+      "live": "  downloads.push(h('a', { href: `/cv.html?job=${encodeURIComponent(job.id)}`, target: '_blank', rel: 'noopener', text: job.service ? t('Corriger et imprimer') : t('Page A4') }));",
       "dead": "",
       "expect": [
         "a finished card links its A4 page, built from the job id only"
@@ -1069,7 +1071,7 @@
     },
     "A4 page: the button prints": {
       "file": "web/cv.js",
-      "live": "  document.getElementById('print').addEventListener('click', () => window.print());",
+      "live": "    finish();\n    window.print();",
       "dead": "",
       "expect": [
         "the A4 page prints alone, from a button wired in cv.js"
@@ -1077,7 +1079,7 @@
     },
     "A4 page: print hides all but the sheet": {
       "file": "web/cv.css",
-      "live": "  #notice, #print, #copy-text, #coverage { display: none; }",
+      "live": "  #notice, #edit, #print, #copy-text, #coverage { display: none; }",
       "dead": "",
       "expect": [
         "the A4 page prints alone, from a button wired in cv.js"
@@ -1093,8 +1095,8 @@
     },
     "A4 page: title before dates": {
       "file": "web/cv.js",
-      "live": "    head.append(title, element('span', 'org', ` — ${experience.org}`), element('span', 'dates', experience.dates));",
-      "dead": "    head.append(element('span', 'dates', experience.dates), title, element('span', 'org', ` — ${experience.org}`));",
+      "live": "    head.append(title, org, keyed(element('span', 'dates', experience.dates), `experiences.${index}.dates`));",
+      "dead": "    head.append(keyed(element('span', 'dates', experience.dates), `experiences.${index}.dates`), title, org);",
       "expect": [
         "an experience reads title, organisation, then dates (no float before the title)"
       ]

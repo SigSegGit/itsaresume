@@ -1,0 +1,252 @@
+{
+  "surface": "public",
+  "command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "test/complete.test.js",
+    "test/linkedin-pdf.test.js",
+    "test/a4.test.js",
+    "test/invitee-page.test.js"
+  ],
+  "files": [
+    "src/analysis.js",
+    "src/answers.js",
+    "src/applications.js",
+    "src/ats.js",
+    "src/compare.js",
+    "src/contract.js",
+    "src/coverage.js",
+    "src/eta.js",
+    "src/evidence.js",
+    "src/feedback.js",
+    "src/fit.js",
+    "src/guard.js",
+    "src/http.js",
+    "src/image.js",
+    "src/import.js",
+    "src/importance.js",
+    "src/instructions.js",
+    "src/intake.js",
+    "src/invites.js",
+    "src/kinds.js",
+    "src/language.js",
+    "src/lexicon.js",
+    "src/libre.js",
+    "src/linkedin-pdf.js",
+    "src/links.js",
+    "src/listing.js",
+    "src/llm.js",
+    "src/models.js",
+    "src/normalize.js",
+    "src/pipeline.js",
+    "src/profile.js",
+    "src/profiles.js",
+    "src/prompt.js",
+    "src/qa.js",
+    "src/questions.js",
+    "src/reader.js",
+    "src/rehearsal-people.js",
+    "src/render.js",
+    "src/report.js",
+    "src/run.js",
+    "src/score.js",
+    "src/style.js",
+    "src/tailor.js",
+    "src/text.js",
+    "src/word.js",
+    "test/fixtures/page.js",
+    "test/importance.test.js",
+    "test/server-harness.js",
+    "src/complete.js",
+    "src/invitee.js",
+    "src/kit.js",
+    "src/server.js",
+    "src/sources.js",
+    "src/view.js",
+    "test/a4.test.js",
+    "test/complete.test.js",
+    "test/invitee-page.test.js",
+    "test/linkedin-pdf.test.js",
+    "web/app.js",
+    "web/cv.js"
+  ],
+  "defences": {
+    "Completion: musts are asked first": {
+      "file": "src/complete.js",
+      "live": ".sort((a, b) => b.must - a.must)",
+      "dead": "",
+      "expect": [
+        "completion: the gaps of the run are asked, musts first, a few at most; nothing missing, nothing asked"
+      ]
+    },
+    "Completion: a few questions at most": {
+      "file": "src/complete.js",
+      "live": ".slice(0, MOST_QUESTIONS)",
+      "dead": "",
+      "expect": [
+        "completion: the gaps of the run are asked, musts first, a few at most; nothing missing, nothing asked"
+      ]
+    },
+    "Completion: only what was asked is answered": {
+      "file": "src/complete.js",
+      "live": "if (!name || !CLAIMS",
+      "dead": "if (!CLAIMS",
+      "expect": [
+        "completion: what was not asked, not a level, not a job, or says nothing is refused"
+      ]
+    },
+    "Completion: a level the page offers": {
+      "file": "src/complete.js",
+      "live": "!CLAIMS.includes(answer.level)",
+      "dead": "false",
+      "expect": [
+        "completion: what was not asked, not a level, not a job, or says nothing is refused"
+      ]
+    },
+    "Completion: a job the profile holds": {
+      "file": "src/complete.js",
+      "live": "(answer.where != null && !known.has(answer.where))",
+      "dead": "false",
+      "expect": [
+        "completion: what was not asked, not a level, not a job, or says nothing is refused"
+      ]
+    },
+    "Completion: a sentence that says something": {
+      "file": "src/complete.js",
+      "live": "if (sentence.length < SAID.min || sentence.length > SAID.max)",
+      "dead": "if (false)",
+      "expect": [
+        "completion: what was not asked, not a level, not a job, or says nothing is refused"
+      ]
+    },
+    "Completion: the sentence joins the job, word for word": {
+      "file": "src/complete.js",
+      "live": "if (job) job.bullets",
+      "dead": "if (false) job.bullets",
+      "expect": [
+        "completion: an answer is a skill and a line of the job it names, word for word; the first profile is left as it was"
+      ]
+    },
+    "Completion: the run is its visitor’s alone": {
+      "file": "src/server.js",
+      "live": "const first = visitors.get(visitor)?.has(completing[1]) && jobs.get(completing[1]);",
+      "dead": "const first = jobs.get(completing[1]);",
+      "expect": [
+        "completion: another visitor’s run does not exist, an expired one says so, a failed one is due again"
+      ]
+    },
+    "Completion: once per CV": {
+      "file": "src/server.js",
+      "live": " || first.completed) throw",
+      "dead": ") throw",
+      "expect": [
+        "completion: the CV is made again on the answers, with no file read and no credit spent, once"
+      ]
+    },
+    "Completion: due again after a failure": {
+      "file": "src/server.js",
+      "live": "if (job.completes) job.completes.completed = false;",
+      "dead": "",
+      "expect": [
+        "completion: another visitor’s run does not exist, an expired one says so, a failed one is due again"
+      ]
+    },
+    "Completion: it counts for the ban": {
+      "file": "src/server.js",
+      "live": "if (!publicMode) throw new HttpError(404, 'not found');\n        checkBan(request);",
+      "dead": "if (!publicMode) throw new HttpError(404, 'not found');",
+      "expect": [
+        "completion: it is an attempt like another for the ban"
+      ]
+    },
+    "Completion: the profile goes when the run ends": {
+      "file": "src/server.js",
+      "live": "      job.prepared = undefined;\n",
+      "dead": "",
+      "expect": [
+        "completion: the CV is made again on the answers, with no file read and no credit spent, once"
+      ]
+    },
+    "Kit: only a plain yes goes to a recruiter": {
+      "file": "src/kit.js",
+      "live": "match === 'yes' && proof &&",
+      "dead": "proof &&",
+      "expect": [
+        "the kit quotes lines of the profile only: a plain yes in the message, the gaps in the interview sheet"
+      ]
+    },
+    "Kit: a gap has no proof": {
+      "file": "src/kit.js",
+      "live": "requirement.match === 'no' ? null : proofOf(requirement)",
+      "dead": "'x'",
+      "expect": [
+        "the kit quotes lines of the profile only: a plain yes in the message, the gaps in the interview sheet"
+      ]
+    },
+    "Kit: a line is said once": {
+      "file": "src/kit.js",
+      "live": " && !quoted.has(proof) && quoted.add(proof)",
+      "dead": "",
+      "expect": [
+        "the kit quotes lines of the profile only: a plain yes in the message, the gaps in the interview sheet"
+      ]
+    },
+    "Invitee: CVs made on another device are told": {
+      "file": "src/invitee.js",
+      "live": "label && used > 0 && own === 0",
+      "dead": "false",
+      "expect": [
+        "an invited visitor whose CVs were made elsewhere is told so; back from LinkedIn with the cookie, they are not"
+      ]
+    },
+    "Sources: LinkedIn’s page numbers leave the text": {
+      "file": "src/sources.js",
+      "live": "/^\\s*page\\s+\\d+\\s+(?:of|sur|de)\\s+\\d+\\s*$/i.test(line)",
+      "dead": "false",
+      "expect": [
+        "a page number leaves the text it interrupts, in either language; a sentence about pages stays"
+      ]
+    },
+    "Sources: a scan says so": {
+      "file": "src/sources.js",
+      "live": "if ((text.match(/\\p{L}/gu) ?? []).length < 20)",
+      "dead": "if (false)",
+      "expect": [
+        "a page number leaves the text it interrupts, in either language; a sentence about pages stays"
+      ]
+    },
+    "A4 page: a correction lands in the data": {
+      "file": "web/cv.js",
+      "live": "  if (index === undefined) page[part] = said || page[part];",
+      "dead": "  if (index === undefined) return;",
+      "expect": [
+        "a correction lands in the page data; an emptied line goes at the end, never the order while editing"
+      ]
+    },
+    "Web: only what the person claims is sent": {
+      "file": "web/app.js",
+      "live": "rows.filter(({ level }) => level.value)",
+      "dead": "rows",
+      "expect": [
+        "the page asks what the CV misses and sends only what the person claims"
+      ]
+    },
+    "Web: a file to change is not sent again": {
+      "file": "web/app.js",
+      "live": "const waits = ['source', 'scan', 'limit'].includes(job.failure?.kind);",
+      "dead": "const waits = false;",
+      "expect": [
+        "a failed run starts again from its button; a file to change gives the offer back and waits"
+      ]
+    },
+    "Kit: the owner’s stays his": {
+      "file": "src/view.js",
+      "live": "kit: job.service ? full.kit : undefined,",
+      "dead": "kit: full.kit,",
+      "expect": [
+        "the owner’s message and interview sheet are his: a public run on his profile shows neither"
+      ]
+    }
+  }
+}

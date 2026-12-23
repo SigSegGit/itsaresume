@@ -389,3 +389,10 @@ table.applications input { width: 100%; box-sizing: border-box; }
 table.applications tr[hidden] { display: none; }
 table.applications a.cv-file { margin-left: 6px; font-size: 12px; }
 table.applications td input + input { margin-top: 4px; }
+
+/* 6.23: the questions that complete a CV, and what goes with it (6.24). */
+.questions-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 12px; }
+.questions-list li { display: grid; gap: 6px; }
+.claim { display: grid; gap: 6px; }
+.claim[hidden] { display: none; }
+.completion textarea, .completion select, .kit textarea { box-sizing: border-box; width: 100%; max-width: 100%; font: inherit; }

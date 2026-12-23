@@ -6,6 +6,10 @@
     "--test-reporter=tap"
   ],
   "files": [
+    "src/complete.js",
+    "src/kit.js",
+    "src/linkedin-pdf.js",
+    "src/rehearsal-people.js",
     "src/rehearse.js",
     "src/reader.js",
     "addon/service.js",
@@ -874,8 +878,8 @@
     },
     "View: a thin job says so": {
       "file": "src/view.js",
-      "live": "...(job.thin ? { thin: true } : {}), ...(position",
-      "dead": "...(position",
+      "live": "...(job.thin ? { thin: true } : {}), ...(Number.isFinite",
+      "dead": "...(Number.isFinite",
       "expect": [
         "in public mode a short but real offer runs, its job marked thin (2026-12-01)"
       ]

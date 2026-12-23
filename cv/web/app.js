@@ -39,6 +39,7 @@ const SERVER_PATTERNS = [
   [/^Tes (\d+) CV offerts sont utilisés\. Pour en avoir d’autres, réponds au message LinkedIn qui t’a envoyé le lien\.$/, 'Tes {v0} CV offerts sont utilisés. Pour en avoir d’autres, réponds au message LinkedIn qui t’a envoyé le lien.'], // i18n: key
   [/^CV supprimé au bout de (\d+) min pour ta confidentialité : relance la génération \(sans décompter de crédit\)\.$/, 'CV supprimé au bout de {v0} min pour ta confidentialité : relance la génération (sans décompter de crédit).'], // i18n: key
   [/^Ce texte ne ressemble pas à une offre d’emploi \(entre (\d+) et (\d+) caractères\) : colle le texte d’une offre\.$/, 'Ce texte ne ressemble pas à une offre d’emploi (entre {v0} et {v1} caractères) : colle le texte d’une offre.'], // i18n: key
+  [/^« (.+) » : une phrase de (\d+) à (\d+) caractères, ce que tu as fait\.$/, '« {v0} » : une phrase de {v1} à {v2} caractères, ce que tu as fait.'], // i18n: key
   [/^Trop de demandes : accès suspendu pour (\d+) h\.$/, 'Trop de demandes : accès suspendu pour {v0} h.'], // i18n: key
   [/^Au plus (\d+) CV par heure et par visiteur : réessaie plus tard\.$/, 'Au plus {v0} CV par heure et par visiteur : réessaie plus tard.'], // i18n: key
   [/^Le plafond de (\d+) CV par jour est atteint aujourd’hui : réessaie demain\.$/, 'Le plafond de {v0} CV par jour est atteint aujourd’hui : réessaie demain.'], // i18n: key
@@ -46,7 +47,7 @@ const SERVER_PATTERNS = [
 function serverMessage(message) {
   for (const [pattern, key] of SERVER_PATTERNS) {
     const match = pattern.exec(message);
-    if (match) return t(key, { v0: match[1], v1: match[2] });
+    if (match) return t(key, { v0: match[1], v1: match[2], v2: match[3] });
   }
   return serverText(message);
 }
@@ -263,7 +264,7 @@ let ownTabOffered = false;
 let waitSeconds = null;
 async function refreshStatus() {
   try {
-    const { profile, profiles, router, models, layout, public: open, styles, service, invited, customer_budget: budget, can_generate: canGenerate, invite, invite_left: left, invite_quota: quota, eta_s: eta, wait_s: wake, typical_ms: typical } = await api('/api/status');
+    const { profile, profiles, router, models, layout, public: open, styles, service, invited, customer_budget: budget, can_generate: canGenerate, invite, invite_left: left, invite_quota: quota, invite_elsewhere: elsewhere, eta_s: eta, wait_s: wake, typical_ms: typical } = await api('/api/status');
     waitSeconds = Number.isFinite(eta) && eta > 0 ? eta : Number.isFinite(wake) && wake > 0 ? wake : null;
     // 4.12: the CV's template and palette, the default selected.
     if (styles) {
@@ -303,8 +304,9 @@ async function refreshStatus() {
         $('invite-left').textContent = t('{v0} CV offerts · {v1} restants', { v0: quota, v1: left });
         $('invite-left').hidden = false;
       }
-      $('invite-note').hidden = invite !== 'invalid';
-      $('invite-note').textContent = invite === 'invalid' ? t('Ce lien d’invitation n’est plus valable : pour en avoir un nouveau, réponds au message LinkedIn qui t’a envoyé le lien.') : '';
+      $('invite-note').hidden = invite !== 'invalid' && !elsewhere;
+      $('invite-note').textContent = invite === 'invalid' ? t('Ce lien d’invitation n’est plus valable : pour en avoir un nouveau, réponds au message LinkedIn qui t’a envoyé le lien.')
+        : elsewhere ? t('Un CV a déjà été fait avec ce lien, sur un autre appareil ou un autre navigateur : il ne s’affiche que là-bas.') : '';
       $('sources-privacy').hidden = false;
       $('threshold-row').hidden = true;
       // A recruiter reads the owner's CV: the candidate's profile; an invitee, their own.
@@ -565,7 +567,8 @@ function setupOffers() {
     const batch = offers.splice(0, offers.length);
     renderOffers();
     try {
-      await api('/api/jobs', { offers: batch.map(({ title, text }) => ({ title, text })), model: $('model').value, profile: $('profile-row').hidden ? undefined : $('profile').value, ...($('style-row').hidden ? {} : { style: { template: $('template').value, palette: $('palette').value } }), ...(await runSources()) });
+      const jobs = await api('/api/jobs', { offers: batch.map(({ title, text }) => ({ title, text })), model: $('model').value, profile: $('profile-row').hidden ? undefined : $('profile').value, ...($('style-row').hidden ? {} : { style: { template: $('template').value, palette: $('palette').value } }), ...(await runSources()) });
+      jobs.forEach?.((job, index) => sent.set(job.id, batch[index]));
       poll();
     } catch (error) {
       offers.push(...batch);
@@ -576,6 +579,90 @@ function setupOffers() {
 }
 
 /* ---------- Jobs ---------- */
+
+/** 6.23: the offers of this page's runs, so that a failed one starts again without pasting. */
+const sent = new Map();
+function retryOf(job) {
+  const offer = job.service && sent.get(job.id);
+  if (!offer) return null;
+  // Another file, or a later hour: the offer comes back, the person decides. Else, again at once.
+  const waits = ['source', 'scan', 'limit'].includes(job.failure?.kind);
+  const button = h('button', { type: 'button', class: 'secondary retry', text: waits ? t('Reprendre cette offre') : t('Réessayer maintenant') });
+  button.addEventListener('click', () => {
+    button.disabled = true;
+    sent.delete(job.id);
+    offers.push(offer);
+    renderOffers();
+    $('tab-sources').click();
+    if (waits) $('source-files').focus?.();
+    else $('generate').click();
+  });
+  return button;
+}
+
+/* 6.23: what the offer asks and the files never say, asked once; the answers make a better CV, free. */
+const CLAIMS = [['', t('Non, ou pas vraiment')], ['notions', t('Notions')], ['working', t('Oui, je m’en sers')], ['proficient', t('Oui, je maîtrise')], ['expert', t('Oui, je suis expert')]];
+function completionOf(job, detail) {
+  const { questions, experiences } = detail.completion;
+  const rows = questions.map((question) => {
+    const level = h('select', { 'aria-label': question.asked }, CLAIMS.map(([value, text]) => h('option', { value, text })));
+    const where = h('select', { 'aria-label': t('Dans quel poste ?') }, [h('option', { value: '', text: t('Dans quel poste ? (facultatif)') }), ...experiences.map(({ id, label }) => h('option', { value: id, text: label }))]);
+    const said = h('textarea', { rows: 2, maxLength: 300, placeholder: t('Une phrase : ce que tu as fait, avec quoi, pour quel résultat.'), 'aria-label': t('Ce que tu as fait avec {v0}', { v0: question.asked }) });
+    const more = h('div', { class: 'claim' }, where, said);
+    more.hidden = true;
+    level.addEventListener('change', () => { more.hidden = !level.value; });
+    return { question, level, where, said, node: h('li', {}, h('strong', { text: question.asked }), question.must ? h('span', { class: 'chip warn', text: t('requis') }) : null, level, more) };
+  });
+  const error = h('p', { class: 'error', role: 'alert' });
+  error.hidden = true;
+  const send = h('button', { type: 'button', class: 'primary', text: t('Refaire mon CV avec mes réponses (offert)') });
+  send.addEventListener('click', async () => {
+    const answers = rows.filter(({ level }) => level.value).map(({ question, level, where, said }) => ({ id: question.id, level: level.value, ...(where.value ? { where: where.value } : {}), said: said.value }));
+    send.disabled = true;
+    error.hidden = true;
+    try {
+      if (!answers.length) throw new Error(t('Réponds « oui » à une question au moins : sans rien de plus à dire, ce CV est déjà le bon.'));
+      await api(`/api/jobs/${job.id}/complete`, { answers });
+      detail.completion = undefined;
+      renderJob(job);
+      poll();
+    } catch (failure) {
+      error.textContent = failure.message;
+      error.hidden = false;
+      send.disabled = false;
+    }
+  });
+  return h('details', { class: 'completion', open: true },
+    h('summary', { text: t('Améliore ce CV : l’offre demande {v0} point(s) que ton CV ne dit pas', { v0: questions.length }) }),
+    h('p', { class: 'help', text: t('Tu l’as fait sans l’avoir écrit ? Dis-le avec tes mots : ta phrase entre dans le CV telle quelle. Sinon, laisse « non » : rien ne sera inventé.') }),
+    h('ul', { class: 'questions-list' }, rows.map(({ node }) => node)), send, error);
+}
+
+/* 6.24: the message and the interview sheet that go with the CV (src/kit.js: code, no model). */
+const TOPIC = {
+  yes: (topic) => (topic.proof ? t('Raconte : « {v0} »', { v0: topic.proof }) : t('Ton CV le cite sans exemple : prépare une situation vécue.')),
+  adjacent: (topic) => t('Tu n’as que du proche ({v0}) : dis-le, puis ce que tu en transposerais.', { v0: topic.skills.join(', ') || t('à préciser') }),
+  no: () => t('Ton CV n’en dit rien : reconnais-le simplement, et dis comment tu l’apprendrais.'),
+};
+function kitOf(kit) {
+  const message = h('textarea', { rows: 12, class: 'message', 'aria-label': t('Message au recruteur') });
+  message.value = kit.message;
+  const copy = h('button', { type: 'button', class: 'secondary', text: t('Copier le message') });
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(message.value);
+      copy.textContent = t('Copié !');
+    } catch {
+      message.focus?.();
+      message.select?.();
+    }
+  });
+  return [
+    h('details', { class: 'kit' }, h('summary', { text: t('Message au recruteur, prêt à relire') }), message, copy),
+    kit.interview.length ? h('details', { class: 'kit' }, h('summary', { text: t('Prépare ton entretien ({v0} sujets)', { v0: kit.interview.length }) }),
+      h('ul', { class: 'list' }, kit.interview.map((topic) => h('li', {}, h('strong', { text: topic.name }), topic.must ? ` (${t('requis')})` : '', ' : ', TOPIC[topic.match]?.(topic) ?? '')))) : null,
+  ];
+}
 
 const STEPS = [
   ['sources', t('Lecture de ton profil')],
@@ -741,7 +828,7 @@ function resultOf(job, detail) {
     download: '',
     text: { 'cv.pdf': 'CV (PDF)', 'cv.docx': 'CV (Word)', 'report.md': t('Rapport') }[name],
   }));
-  downloads.push(h('a', { href: `/cv.html?job=${encodeURIComponent(job.id)}`, target: '_blank', rel: 'noopener', text: t('Page A4') }));
+  downloads.push(h('a', { href: `/cv.html?job=${encodeURIComponent(job.id)}`, target: '_blank', rel: 'noopener', text: job.service ? t('Corriger et imprimer') : t('Page A4') }));
   if (local) downloads.push(h('a', { href: `/questions.html?job=${encodeURIComponent(job.id)}`, text: t('Compléter le profil') }));
   return [
     h('div', { class: 'result' }, ring(fit.score), h('div', {},
@@ -757,6 +844,9 @@ function resultOf(job, detail) {
       detail.offer_instructions ? h('p', { class: 'gaps', text: t("Cette offre contient des consignes adressées au candidat ou à une IA : elles n'ont pas été appliquées.") }) : null,
       detail.skipped ? h('p', { class: 'gaps', text: t('Non fait : {v0}', { v0: detail.skipped.reason }) }) : null)),
     h('div', { class: 'downloads' }, downloads),
+    Number.isFinite(detail.before) ? h('p', { class: 'help', text: t('Score avant tes réponses : {v0} ; maintenant : {v1}.', { v0: detail.before, v1: fit.score }) }) : null,
+    detail.completion ? completionOf(job, detail) : null,
+    ...(detail.kit ? kitOf(detail.kit) : []),
     h('details', {}, h('summary', { text: t('Exigences de l’offre ({v0})', { v0: scored.length }) }), requirementsTable(scored)),
     qualities.length ? h('details', {}, h('summary', { text: t('Savoir-être, non notés ({v0})', { v0: qualities.length }) }), qualitiesList(qualities)) : null,
     conditions.length ? h('details', {}, h('summary', { text: t('Conditions à confirmer, non notées ({v0})', { v0: conditions.length }) }),
@@ -784,6 +874,7 @@ function failureText(job) {
   const text = {
     service: t('Service IA indisponible : réessaie dans 5 min.'),
     limit: t('La limite d’usage de l’IA est atteinte. Réessaie à partir de {v0}.', { v0: retryTime(job.failure?.retry_at) }),
+    scan: t('Ton PDF est une image (un scan ou une photo) : son texte ne peut pas être lu. Envoie le fichier Word, ou le PDF de ton profil LinkedIn (Plus → Enregistrer au format PDF).'),
     source: t('Ton fichier n’a pas pu être lu : essaie le PDF LinkedIn (Plus → Enregistrer au format PDF).'),
     offer: t('L’offre n’a pas pu être lue : colle le texte complet de l’annonce, puis relance.'),
   }[kind] ?? t('La génération a échoué : réessaie dans quelques minutes. Si cela se reproduit, essaie le PDF de ton profil LinkedIn.');
@@ -802,7 +893,7 @@ function renderJob(job) {
   // A finished card is rebuilt only when it changes: an opened section or a comment being typed stays.
   const active = job.status === 'queued' || job.status === 'running';
   // A running one when its step does; its bar moves by itself (6.17).
-  const key = `${job.status}|${job.title}|${details.has(job.id)}${active ? `|${job.steps.length}|${job.position}|${waitSeconds}` : ''}`;
+  const key = `${job.status}|${job.title}|${details.has(job.id)}|${Boolean(details.get(job.id)?.completion)}${active ? `|${job.steps.length}|${job.position}|${waitSeconds}` : ''}`;
   const bar = active ? progressOf(job) : [];
   if (!active) progress.delete(job.id);
   if (card?.dataset.key === key) return;
@@ -831,7 +922,7 @@ function renderJob(job) {
     const wait = waitSeconds ? t('Compte environ {v0} min ; tu peux laisser l’onglet ouvert.', { v0: Math.max(1, Math.ceil(waitSeconds / 60)) }) : t('Compte 1 à 3 minutes ; tu peux laisser l’onglet ouvert.');
     children.push(h('p', { class: 'help', text: wait }));
   }
-  if (job.status === 'failed') children.push(h('p', { class: 'error', text: local ? job.error ?? t('échec') : failureText(job) }));
+  if (job.status === 'failed') children.push(h('p', { class: 'error', text: local ? job.error ?? t('échec') : failureText(job) }), retryOf(job) ?? '');
   if (expired) children.push(h('p', { class: 'help', text: t('Ce CV a été supprimé pour ta confidentialité : relance la génération pour en refaire un.') }));
   // 2026-12-01: a thin offer ran; its result is said to rest on little.
   if (job.thin) children.push(h('p', { class: 'gaps', text: t('Offre succincte : le CV et le score s’appuient sur peu d’éléments. Colle l’offre complète si tu l’as.') }));

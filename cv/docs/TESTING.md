@@ -42,6 +42,7 @@ property it proves.
 | 4.x: the A4 page knows the docx palettes and draws with them | — |
 | the keywords the visible CV covers, and the ones it leaves out | A4: a keyword is a whole word |
 | the A4 page shows the coverage and copies the CV as text | — |
+| a correction lands in the page data; an emptied line goes at the end, never the order while editing | A4 page: a correction lands in the data |
 
 ## `test/addon.test.js`
 
@@ -123,6 +124,7 @@ property it proves.
 | sheet 8: an application is followed in the browser: status, note, filter, week, CSV, files | — |
 | sheet 10: an invitation gives three CVs to whoever holds it, the fourth person is told so; none without it | — |
 | a run in the browser: the time before, the bar while it goes, hostile text left as text | — |
+| a phone, in French and in English: the way in, the questions and the CV corrected by hand | — |
 | sheet 1: the add-on turns the offer of a tab into a CV with the person’s own profile | — |
 
 ## `test/client.test.js`
@@ -190,6 +192,21 @@ property it proves.
 | compareRuns: only the repairs that change a verdict make the lead, which names the most frequent kinds | Comparison leads (2.33): only a changed verdict counts |
 | compareRuns: rows line up by the listed requirements they cover, not by each model's names | Comparison (2.38): a row is keyed by the listed requirements it covers |
 | compareRuns: a listed word inside a longer name is not that requirement ("SQL" is not "SQL Server") | Comparison (2.38): a listed word inside a longer name is not that requirement |
+
+## `test/complete.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| completion: the gaps of the run are asked, musts first, a few at most; nothing missing, nothing asked | Completion: musts are asked first; Completion: a few questions at most |
+| completion: an answer is a skill and a line of the job it names, word for word; the first profile is left as it was | Completion: the sentence joins the job, word for word |
+| completion: what was not asked, not a level, not a job, or says nothing is refused | Completion: only what was asked is answered; Completion: a level the page offers; Completion: a job the profile holds; Completion: a sentence that says something |
+| completion: the CV is made again on the answers, with no file read and no credit spent, once | Completion: once per CV; Completion: the profile goes when the run ends |
+| completion: another visitor’s run does not exist, an expired one says so, a failed one is due again | Completion: the run is its visitor’s alone; Completion: due again after a failure |
+| completion: it is an attempt like another for the ban | Completion: it counts for the ban |
+| ten people arriving at once from one office all get their CV | — |
+| an invited visitor whose CVs were made elsewhere is told so; back from LinkedIn with the cookie, they are not | Invitee: CVs made on another device are told |
+| the kit quotes lines of the profile only: a plain yes in the message, the gaps in the interview sheet | Kit: only a plain yes goes to a recruiter; Kit: a gap has no proof; Kit: a line is said once |
+| the owner’s message and interview sheet are his: a public run on his profile shows neither | Kit: the owner’s stays his |
 
 ## `test/contract.test.js`
 
@@ -621,6 +638,10 @@ property it proves.
 | the English page shows in English every refusal the public server writes in French | Web: the public server's refusals with a number, by their pattern; Web: the public server's fixed refusals in English |
 | a thin offer is said with its result, as a warning, never a refusal (2026-12-01) | Web: a thin offer is warned about with its result |
 | the profile is step 1, a plain choice between my CV and a sample, then the offer and the CVs (2026-12-01) | Web: the profile card spans the page, step 1 above the others; Web: a card is as tall as its content; Web: the choice says what each option gives |
+| the page asks what the CV misses and sends only what the person claims | Web: only what the person claims is sent |
+| the page shows the message to the recruiter and the interview sheet | — |
+| a failed run starts again from its button; a file to change gives the offer back and waits | Web: a file to change is not sent again |
+| CVs made on another device are explained, not missing | — |
 
 ## `test/invitee.test.js`
 
@@ -712,6 +733,15 @@ property it proves.
 | 2.62: his order, one line per paragraph, lists joined in place | Linear (2.62): lists joined in place; Linear (2.62): glance and languages joined with dots |
 | 2.62: French labels; empty lists leave no empty line | — |
 | 2.62: a palette recolours the linear template too | — |
+
+## `test/linkedin-pdf.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| a LinkedIn PDF is read whole: every sentence word for word, even across a page, and no page number | — |
+| a page number leaves the text it interrupts, in either language; a sentence about pages stays | Sources: LinkedIn’s page numbers leave the text; Sources: a scan says so |
+| a PDF without a text layer says it is a scan | — |
+| the rehearsal’s people are not in IT, their offers are ones the site takes, and ask what they never say | — |
 
 ## `test/links.test.js`
 
@@ -1151,6 +1181,7 @@ property it proves.
 |---|---|
 | the rehearsal goes from the link to the PDF, saying each step | — |
 | its CV is a real document of an ordinary size, its offer one the site takes | Rehearsal: a file of an ordinary size |
+| someone outside IT plays it with their LinkedIn PDF, answers a gap, and what they never said is caught | — |
 | what would stop a stranger stops it, in words | Rehearsal: two pages are a failure; Rehearsal: the CV carries the name; Rehearsal: a claim is caught |
 | itsacv rehearse: a link, or the usage | — |
 
@@ -1266,11 +1297,11 @@ property it proves.
 | in public mode an offer already answered is reused at once, with no model call and outside the caps | Server: a reused offer is outside the caps |
 | in public mode the status carries no verdicts, truth document or raw error | Web: public status hides the assessment; Web: public status shows only the plain header; Web: public status hides a raw error |
 | in public mode a done job keeps no repair lines, a failed job has a generic error | Web: a public job has no repair lines; Web: a public failed job has a generic error; Web: the public job list has a generic error |
-| a reloaded public page is the same visitor, and sees its running job | Public: a reload keeps the visitor; Public: the visitor cookie is set; Public: the visitor cookie is HttpOnly, Secure, Strict |
+| a reloaded public page is the same visitor, and sees its running job | Public: a reload keeps the visitor; Public: the visitor cookie is set; Public: the visitor cookie is HttpOnly, Secure, Lax |
 | a public page opened before a restart can still post after it | Public: a token is adopted after a restart only with its own cookie; Public: a page opened before a restart is adopted again |
 | compare: one job per available model, counted once in the quotas, one comparison for its page alone | Compare: a comparison is its page's alone; Compare: only models that can answer; Compare: a comparison counts once in the quotas |
-| public mode bans an IP and its visitors for 24 hours after more than ten requests in an hour | Ban: more than banAfter attempts bans; Ban: the default threshold is ten; Ban: a banned client is refused; Ban: a ban expires; Ban: attempts are counted per IP |
-| requests older than an hour do not count towards the ban | Ban: the default threshold is ten; Ban: only the last hour counts |
+| public mode bans an IP and its visitors for 24 hours after more than thirty requests in an hour | Ban: more than banAfter attempts bans; Ban: the default threshold is thirty; Ban: a banned client is refused; Ban: a ban expires; Ban: attempts are counted per IP |
+| requests older than an hour do not count towards the ban | Ban: the default threshold is thirty; Ban: only the last hour counts |
 | requests refused by the existing caps still count towards the ban, and the thresholds are configurable | Ban: more than banAfter attempts bans; Ban: a ban expires; Ban: the ban lasts banHours |
 | the ban counts one visitor across several IPs | Ban: more than banAfter attempts bans; Ban: attempts are counted per visitor |
 | in public mode the entry point is the VM, and a chosen model is never answered from a reused run | QA: a chosen model is never answered from a reused run; QA: the entry point is the VM on the public name |
@@ -1467,6 +1498,6 @@ property it proves.
 | 2.40: a yes is never lowered by the count (an umbrella skill no bullet cites counts 0) | — |
 | 2.40: a requirement stating no number of years is left to the other rules | — |
 
-**968 tests, 773 of them covered by at least one sabotage defence.**
+**989 tests, 786 of them covered by at least one sabotage defence.**
 
 Defences naming a test that does not exist: "Anglais professionnel" is met by the profile's "Anglais — bilingue", and counts, "Compétences obligatoires : Ansible, DevOps.": DevOps is must, "Conteneurisation" marked no by the model comes out yes through Docker, "Cycle de delivery" marked no by the model comes out yes through Jenkins, "Expérience SQL" marked no is met through the profile's expert PostgreSQL, "Idéalement, une première expérience GCP.": GCP is nice, "Il y a plus de 10 serveurs Linux à administrer.": Linux is left to the model, "It would be a big plus to know Sigstore.": Sigstore is nice, "Kafka serait un plus. | Compétences requises : Kafka, Linux.": Kafka is must, "Kubernetes is not required for this role.": Kubernetes is left to the model, "La connaissance d'Ansible n'est pas obligatoire mais sera appréciée.": Ansible is nice, "Maîtrise du SQL" marked no is met through the profile's expert PostgreSQL, "Nice to have: | - Kafka | - Terraform | ": Terraform is nice, "Profil souhaité : | - PostgreSQL | ": PostgreSQL is left to the model, "Scrum Master" asks for no degree, "Un plus grand nombre de clusters PostgreSQL.": PostgreSQL is left to the model, "Une certification AWS est un atout.": AWS is left to the model, "Une connaissance de Kafka, Terraform et Ansible serait appréciée.": Kafka is nice, a Bac+5 in the education meets "Diplôme ingénieur ou Master informatique", a Bac+5 in the education meets "école d'ingénieurs ou équivalent", stem: automation and automated are one word, stem: process and processes are one word, stem: product and production are two words

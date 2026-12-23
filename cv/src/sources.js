@@ -12,7 +12,7 @@ import PizZip from 'pizzip';
 import { fromJsonResume, linkedInToJsonResume } from './import.js';
 import { validateProfile } from './profile.js';
 import { extractJson } from './llm.js';
-import { mentions, oneLine } from './text.js';
+import { mentions, NO_TEXT, oneLine } from './text.js';
 import { readApart } from './reader.js';
 import { pdfText } from './run.js';
 
@@ -71,6 +71,17 @@ const defaultFetch = async (url) => {
   return answer.text();
 };
 
+/**
+ * A CV's text. LinkedIn's "Page 2 of 3" falls in the middle of a sentence
+ * that crosses the page: left in, that sentence is no longer word for word in
+ * the file and the honesty check drops it (6.25).
+ */
+export function cvText(raw) {
+  const text = lines(raw.split(/[\n\f]/).filter((line) => !/^\s*page\s+\d+\s+(?:of|sur|de)\s+\d+\s*$/i.test(line)).join('\n'));
+  if ((text.match(/\p{L}/gu) ?? []).length < 20) throw new Error(NO_TEXT);
+  return text;
+}
+
 /** One source: `{ resume }` (structured) or `{ text }` (free text), with its `name`. */
 export async function readSource(spec, { fetchText = defaultFetch } = {}) {
   if (/^https?:\/\//i.test(spec)) return { name: spec, text: htmlToText(await fetchText(spec)) };
@@ -84,7 +95,7 @@ export async function readSource(spec, { fetchText = defaultFetch } = {}) {
   }
   if (kind === '.json') return { name: spec, resume: JSON.parse(readFileSync(spec, 'utf8')) };
   if (kind === '.docx') return { name: spec, text: docxText(readFileSync(spec)) };
-  if (kind === '.pdf') return { name: spec, text: lines(pdfText(spec)) };
+  if (kind === '.pdf') return { name: spec, text: cvText(pdfText(spec)) };
   return { name: spec, text: lines(readFileSync(spec, 'utf8').replace(/\r/g, '')) };
 }
 

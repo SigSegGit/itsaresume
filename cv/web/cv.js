@@ -165,6 +165,32 @@ function fill(page, sheet, { detail = DEFAULTS.detail, pages = DEFAULTS.pages } 
 const SECOND_PAGE = 0.58;
 const twoPages = (one, two) => one.overflow || (one.left > 0 && two.fill >= SECOND_PAGE);
 
+/**
+ * 6.23: the person's own correction, written into the page's data so that the
+ * page is laid out again on it: `key` names the text ("headline",
+ * "profile.0", "experiences.1.title", "experiences.1.items.<id>"). In the
+ * browser only: the server never hears of it.
+ */
+function correct(page, key, text) {
+  const said = text.replace(/\s+/g, ' ').trim();
+  const [part, index, field, ...rest] = key.split('.');
+  if (index === undefined) page[part] = said || page[part];
+  else if (part === 'skill_groups') page.skill_groups[index].items = said.split(',').map((item) => item.trim()).filter(Boolean);
+  else if (part === 'education') page.education[index] = { title: said, details: [] };
+  else if (part !== 'experiences') page[part][index] = said;
+  else if (field === 'items') page.experiences[index].items.find((item) => item.id === rest.join('.')).text = said;
+  else if (field === 'env') page.experiences[index].env = said.startsWith(page.labels.env.trim()) ? said.slice(page.labels.env.trim().length).trim() : said;
+  else page.experiences[index][field] = said || page.experiences[index][field];
+}
+
+/** What was emptied is taken off, once the person is done (the keys above count on the order until then). */
+function withoutEmpty(page) {
+  for (const experience of page.experiences) experience.items = experience.items.filter((item) => item.text);
+  for (const list of ['profile', 'certifications', 'languages']) page[list] = page[list].filter(Boolean);
+  page.education = page.education.filter((school) => school.title);
+  page.skill_groups = page.skill_groups.filter((group) => group.items.length);
+}
+
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -190,6 +216,10 @@ function render(page, sheet, chosen = DEFAULTS) {
   const keywords = page.keywords ?? [];
   const pageSeen = new Set();
   /** A text node set, its keywords in <strong class="kw">, by textContent only. */
+  const keyed = (node, key) => {
+    if (node.dataset) node.dataset.key = key;
+    return node;
+  };
   const said = (tag, className, text, seen = pageSeen) => {
     const node = element(tag, className);
     for (const segment of marks(text, keywords, chosen.highlight, chosen.highlight === 1 ? pageSeen : seen)) {
@@ -207,35 +237,40 @@ function render(page, sheet, chosen = DEFAULTS) {
     block.append(element('h2', '', label), ...children);
     parent.append(block);
   };
-  const list = (texts) => {
+  const list = (texts, part) => {
     const ul = element('ul');
-    for (const text of texts) ul.append(element('li', '', text));
+    texts.forEach((text, index) => ul.append(keyed(element('li', '', text), `${part}.${index}`)));
     return ul;
   };
-  header.append(element('h1', '', page.name), element('p', 'headline', page.headline), element('p', 'contact', page.contact));
+  header.append(keyed(element('h1', '', page.name), 'name'), keyed(element('p', 'headline', page.headline), 'headline'), keyed(element('p', 'contact', page.contact), 'contact'));
   root.append(header, main);
   if (chosen.layout === 'columns') root.append(side);
   const rest = chosen.layout === 'columns' ? side : main;
   const profileSeen = new Set();
-  section(main, page.labels.profile, ...page.profile.map((text) => said('p', '', text, profileSeen)));
+  section(main, page.labels.profile, ...page.profile.map((text, index) => keyed(said('p', '', text, profileSeen), `profile.${index}`)));
   const skills = element('dl', 'skills');
-  for (const group of page.skill_groups) skills.append(element('dt', '', group.title), element('dd', '', group.items.join(', ')));
+  page.skill_groups.forEach((group, index) => skills.append(element('dt', '', group.title), keyed(element('dd', '', group.items.join(', ')), `skill_groups.${index}`)));
   // Columns: the skills lead the side column; linear: they follow the profile.
   section(chosen.layout === 'columns' ? side : main, page.labels.skills, skills);
   const work = element('section');
   work.append(element('h2', '', page.labels.experience));
-  for (const experience of page.experiences) {
+  for (const [index, experience] of page.experiences.entries()) {
     const seen = new Set();
     const block = element('article', 'experience');
     const title = element('span', 'title', experience.title);
     const env = chosen.detail === 1 || !experience.env ? element('p', 'env', '') : said('p', 'env', page.labels.env + experience.env, seen);
     const ul = element('ul');
     const head = element('div', 'head');
-    head.append(title, element('span', 'org', ` — ${experience.org}`), element('span', 'dates', experience.dates));
+    const org = element('span', 'org', ' — ');
+    org.append(keyed(element('span', '', experience.org), `experiences.${index}.org`));
+    keyed(title, `experiences.${index}.title`);
+    keyed(env, `experiences.${index}.env`);
+    head.append(title, org, keyed(element('span', 'dates', experience.dates), `experiences.${index}.dates`));
     block.append(head, ul, env);
     for (const item of experience.items) {
       const li = said('li', '', item.text, seen);
       li.hidden = true;
+      keyed(li, `experiences.${index}.items.${item.id}`);
       items.set(item.id, li);
       ul.append(li);
     }
@@ -248,9 +283,9 @@ function render(page, sheet, chosen = DEFAULTS) {
     work.append(block);
   }
   main.append(work);
-  if (page.education.length) section(rest, page.labels.education, list(page.education.map((school) => [school.title, ...school.details].join(' — '))));
-  if (page.certifications.length) section(rest, page.labels.certifications, list(page.certifications));
-  if (page.languages.length) section(rest, page.labels.languages, list(page.languages));
+  if (page.education.length) section(rest, page.labels.education, list(page.education.map((school) => [school.title, ...school.details].join(' — ')), 'education'));
+  if (page.certifications.length) section(rest, page.labels.certifications, list(page.certifications, 'certifications'));
+  if (page.languages.length) section(rest, page.labels.languages, list(page.languages, 'languages'));
   // 2.50: how the CV was made, at the foot of the page.
   if (page.made_by) root.append(element('footer', 'made-by', page.made_by));
   return {
@@ -277,7 +312,12 @@ async function start() {
     notice.textContent = text;
     notice.hidden = !text;
   };
-  document.getElementById('print').addEventListener('click', () => window.print());
+  const edit = document.getElementById('edit');
+  let finish = () => {};
+  document.getElementById('print').addEventListener('click', () => {
+    finish();
+    window.print();
+  });
   // 2026-11-24: the CV as plain text, for the forms that want it pasted.
   const copy = document.getElementById('copy-text');
   copy?.addEventListener('click', async () => {
@@ -331,6 +371,41 @@ async function start() {
       draw();
     });
   }
+  // 6.23: the text corrected in place. A click on another line must not lose
+  // it to a new layout, so the page is laid out again once, at the end.
+  const editable = (on) => {
+    for (const node of sheet.querySelectorAll('[data-key]')) {
+      if (on) node.setAttribute('contenteditable', 'true');
+      else node.removeAttribute('contenteditable');
+    }
+    sheet.classList.toggle('editing', on);
+    edit.textContent = on ? t('Terminer les corrections') : t('Corriger le texte');
+    for (const control of Object.values(controls)) if (control) control.disabled = on;
+  };
+  sheet.addEventListener('input', ({ target }) => {
+    const node = target.closest('[data-key]');
+    if (node) correct(page, node.dataset.key, node.textContent);
+  });
+  // A line stays a line, and a pasted text loses its shape: the CV keeps its own.
+  sheet.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') event.preventDefault();
+  });
+  sheet.addEventListener('paste', (event) => {
+    event.preventDefault();
+    document.execCommand('insertText', false, event.clipboardData.getData('text/plain').replace(/\s+/g, ' '));
+  });
+  finish = () => {
+    if (!sheet.classList.contains('editing')) return;
+    editable(false);
+    withoutEmpty(page);
+    draw();
+  };
+  edit?.addEventListener('click', () => {
+    if (sheet.classList.contains('editing')) return finish();
+    editable(true);
+    return say(t('Clique sur un texte pour le corriger ; une ligne vidée disparaît. Tes corrections restent dans cette page : imprime ou copie avant de la fermer.'));
+  });
+  window.addEventListener('beforeprint', () => finish());
   draw();
 }
 

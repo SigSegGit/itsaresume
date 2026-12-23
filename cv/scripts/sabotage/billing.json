@@ -6,6 +6,8 @@
     "--test-reporter=tap"
   ],
   "files": [
+    "src/complete.js",
+    "src/kit.js",
     "src/reader.js",
     "src/eta.js",
     "src/style.js",
@@ -188,7 +190,7 @@
     },
     "Wake: a local job goes through the wake check": {
       "file": "src/serve.js",
-      "live": "await ensureLocalFor({ model, visitorsOwn: Boolean(sources && publicMode) }, () => ensureLocal(",
+      "live": "await ensureLocalFor({ model, visitorsOwn }, () => ensureLocal(",
       "dead": "await ensureLocalFor({ model: 'auto' }, () => ensureLocal(",
       "expect": [
         "serve() runs a local job through the wake check"
@@ -308,8 +310,8 @@
     },
     "Tokens: serve() counts the real pipeline's answers": {
       "file": "src/serve.js",
-      "live": "llm: counted(withModel(billed, sources && publicMode ? 'auto' : model), onAnswer),",
-      "dead": "llm: withModel(billed, sources && publicMode ? 'auto' : model),",
+      "live": "llm: counted(withModel(billed, visitorsOwn ? 'auto' : model), onAnswer),",
+      "dead": "llm: withModel(billed, visitorsOwn ? 'auto' : model),",
       "expect": [
         "serve() writes each job's tokens per backend to the QA log, through the real pipeline"
       ]

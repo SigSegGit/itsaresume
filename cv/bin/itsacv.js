@@ -34,7 +34,7 @@ const USAGE = `usage:
                [--ban-after N] [--ban-hours N] [--invite-only] [--service [--service-invite-only] [--per-invite N]] [--contact TEXT] [--controller TEXT]]
   itsacv invite <label> [--out DIR] [--public-host NAME]
   itsacv invite --list | --usage | --feedback | --funnel | --revoke <label|code> | --many FILE [--out DIR]
-  itsacv rehearse <invitation link>
+  itsacv rehearse <invitation link> [--as infirmiere|comptable|sales] [--complete]
   itsacv applications [--csv | --week] [--out DIR]
   itsacv questions [<run-dir>...] [--profile FILE] [--out DIR]
   itsacv matrix [<run-dir>...] [--profile FILE] [--profiles DIR] [--out DIR] [--csv]
@@ -54,7 +54,8 @@ const USAGE = `usage:
              --many one link per line of FILE ("label<TAB>link"; a refused label on stderr, exit 2),
              --revoke ends one (by label or code), at once, no restart
   rehearse   an invited stranger's whole way on the real site, with an invented person:
-             the link, a CV file of an ordinary size, the wait, the PDF (one CV of the link)
+             the link, a CV file of an ordinary size, the wait, the PDF (one CV of the link);
+             --as: someone outside IT, with their LinkedIn PDF; --complete: a gap answered, the CV made again
   questions  what the offers ask that no profile skill meets, most asked first, minus
              what answers.json (beside the profile) already answers: of every run in
              --out, or of the run directories named
@@ -92,7 +93,7 @@ const USAGE = `usage:
              job offers only, one visitor per page load, the owner's notes hidden, no split,
              an offer already answered reused; at most --per-day CVs a day for everyone
              (default 20), --per-hour per visitor (default 10), --max-queued waiting (default 3),
-             --ban-after N requests an hour from one IP or visitor ban both (default 10) for
+             --ban-after N requests an hour from one IP or visitor ban both (default 30) for
              --ban-hours hours (default 24); with --invite-only, only a page opened
              from a live invitation link may generate; --contact TEXT is the address /privacy.html
              gives for privacy requests (else: reply to the LinkedIn message of the invitation);
@@ -108,8 +109,8 @@ failed (the CV is written, the report says what was not done); 1 anything
 else. With several offers, each runs whatever happened to the others, and
 the exit code is the highest.`;
 
-const VALUED = ['--profile', '--profiles', '--out', '--url', '--port', '--timeout', '--public-host', '--per-day', '--per-hour', '--max-queued', '--ban-after', '--ban-hours', '--per-invite', '--contact', '--controller', '--revoke', '--many', '--top', '--id', '--addon-origin', '--offer', '--threshold', '--template', '--palette'];
-const FLAGS = { '--no-layout': ['layout', false], '--split': ['split', true], '--invite-only': ['inviteOnly', true], '--service': ['service', true], '--service-invite-only': ['serviceInviteOnly', true], '--list': ['list', true], '--usage': ['usage', true], '--feedback': ['feedback', true], '--funnel': ['funnel', true], '--week': ['week', true], '--csv': ['csv', true], '--run': ['run', true] };
+const VALUED = ['--profile', '--profiles', '--out', '--url', '--port', '--timeout', '--public-host', '--per-day', '--per-hour', '--max-queued', '--ban-after', '--ban-hours', '--per-invite', '--contact', '--controller', '--revoke', '--many', '--top', '--id', '--addon-origin', '--offer', '--threshold', '--template', '--palette', '--as'];
+const FLAGS = { '--no-layout': ['layout', false], '--split': ['split', true], '--invite-only': ['inviteOnly', true], '--service': ['service', true], '--service-invite-only': ['serviceInviteOnly', true], '--list': ['list', true], '--usage': ['usage', true], '--feedback': ['feedback', true], '--funnel': ['funnel', true], '--week': ['week', true], '--csv': ['csv', true], '--run': ['run', true], '--complete': ['complete', true] };
 
 function fail(code, message) {
   process.stderr.write(`itsacv: ${message}\n`);
@@ -134,7 +135,7 @@ function parse(argv) {
     perDay: '20',
     perHour: '10',
     maxQueued: '3',
-    banAfter: '10',
+    banAfter: '30',
     banHours: '24',
     inviteOnly: false,
     service: false,
@@ -151,6 +152,8 @@ function parse(argv) {
     revoke: null,
     many: null,
     top: '3',
+    as: null,
+    complete: false,
     id: null,
     addonOrigin: null,
     offer: null,
@@ -228,7 +231,7 @@ async function main() {
 
   if (options.command === 'rehearse') {
     try {
-      const seconds = await rehearse(options.files[0], { say: (line) => process.stdout.write(`${line}\n`) });
+      const seconds = await rehearse(options.files[0], { as: options.as, complete: options.complete, say: (line) => process.stdout.write(`${line}\n`) });
       process.stdout.write(`ready: a stranger gets their CV in ${seconds} s\n`);
     } catch (error) {
       fail(1, `a stranger would be stopped: ${error.message}`);

@@ -1,6 +1,6 @@
 <!-- ITSACV-STATE
-NEXT: 6.23
-TITLE: an invitee who clicks their link again finds their CV, and a failure is seen; then 6.24 to 6.26
+NEXT: 6.22
+TITLE: ten strangers through the whole way; the funnel says where they stop, and that is the next step
 WRITTEN-AT: 2026-12-23
 -->
 
@@ -39,6 +39,11 @@ are in [HANDOVER-ARCHIVE.md](HANDOVER-ARCHIVE.md), by step number.
   day's API cost, invitations and their funnel, the backups' state. **No
   new premium feature** until the owner's decisions (sales status, VAT,
   terms of sale; the API when he sells).
+- **What an invitee gets** (2026-12-23): the CV; up to six questions on what
+  the offer asks and their files never say (`src/complete.js`), whose answers,
+  in their own words, make the CV again once for free; the text corrected on
+  the A4 page, in their browser only (`web/cv.js`); a message to the recruiter
+  and an interview sheet, put together by code (`src/kit.js`).
 - **Outreach**: an invitation link per person (`itsacv invite`, `--many`,
   `--funnel`, `--feedback`, or the admin page), their opinion on each
   finished CV (`$OUT/feedback.jsonl`), the owner's applications tracked
@@ -117,62 +122,23 @@ Traps met, each cost time once:
 Tick a step only when it is merged on `main` (or, for a manual sheet, when
 the owner says it passed). Only open steps are here, NEXT first; each says
 what is done, what is left and how to check it. Their history and every
-finished step (1.1 to 6.21) are in `HANDOVER-ARCHIVE.md`.
+finished step (1.1 to 6.21, 6.23 to 6.26) are in `HANDOVER-ARCHIVE.md`.
 
 - [ ] **6.22** (2026-12-22, Rodin on the whole project) **The first
   stranger.** Until ten strangers have had a CV, no step that is not on
-  their way (6.23 to 6.26 are) (the figures are in the private handover):
+  their way (the figures are in the private handover):
   0. Done 2026-12-22: the front takes 9 MB on the two upload paths.
   1. Rehearsed on the real site 2026-12-22: a 900 kB CV and an offer, the
      PDF in 61 s, nothing invented. Again after each deploy that touches
      their way: `node bin/itsacv.js rehearse <link>` (a link labelled
-     "repetition", revoked after); what it says stops them comes first here.
+     "repetition", revoked after; `--as infirmiere|comptable|sales`: their
+     LinkedIn PDF; `--complete`: a gap answered, the CV made again); what it says stops them comes first here.
   2. **Waiting on the owner**: he sends the first links (`invite --many`,
-     sheet 4), better once 6.23 and 6.24 are deployed.
+     sheet 4).
   3. `invite --funnel` read each session: opened (the page ran, kept in
      `invites.json` by `markOpened`; a preview robot does not count), asked,
      made, opinions; the step where people stop is the next step of this
      section.
-- [ ] **6.23 to 6.26** (2026-12-23, the owner: dense PRs, done alone) What
-  can still stop a stranger, found by reading the way and the run log. One
-  PR each, in this order; if the owner has made his own test (label "Nicolas
-  test"), its run, opinion and remarks come first; if not, do not wait.
-- [ ] **6.23 Come back, and never fail unseen.**
-  a. Measured 2026-12-23: the link clicked again from LinkedIn shows none of
-     the visitor's CVs. The cookie is `SameSite=Strict` (`pageToken`,
-     `src/server.js`), so a click from another site does not send it and a
-     new visitor replaces the first. Make it `Lax`: POSTs stay held by the
-     CSRF header. Red test first: the cookie's attribute, then a real
-     cross-site click in `test/browser.test.js` (CI only).
-  b. The same link on a second device stays a new visitor (another person
-     may hold it): say so on the page instead of showing an empty list.
-  c. The funnel counts failures by kind (`failure.kind` is in the QA log),
-     in `--funnel` and the admin page: today asked minus made is all it says.
-  d. A failed run offers "try again" with the files and the offer still in
-     the page. Done when each has its defence.
-- [ ] **6.24 The LinkedIn PDF, which the page recommends, has no test.**
-  a. A generator of invented PDFs laid out as LinkedIn's (side column of
-     contact, skills and languages; "Page 1 of 3"; French and English),
-     read through `tools/pdftext.py`: name, posts, dates and skills in a
-     usable order, the footers gone.
-  b. A PDF with no text layer (a scan, a picture) gets its own message.
-  c. `rehearse --linkedin` sends that PDF to the real site.
-  d. Three invented people outside IT (nurse, accountant, salesperson):
-     nothing invented, a full page. The owner's real PDF is a private check.
-- [ ] **6.25 Ten people the same evening.** One run at a time on the VM.
-  a. A test with ten visitors on a fake router: all served, the wait said
-     is the wait lived, none refused by `--max-queued 12` or an IP cap
-     shared behind one office address.
-  b. The run log holds failures that named one backend only (Groq answer
-     truncated, Gemini 503, LM Studio 400): find out whether "auto" tried
-     the next one; if not, the router must (its own HANDOVER §8, a red test
-     in `tests/`).
-  c. Two runs at once only if (a) shows waits over 5 minutes and the VM's
-     caps (1 core, 2 GB) hold: measure first.
-- [ ] **6.26 On a phone.** Most LinkedIn links are opened there. In
-  `test/browser.test.js` (CI only, never on the owner's PC): the whole way
-  at 375 px, in French and in English: no sideways scroll, the file picker,
-  the progress, the PDF opened, the opinion sent. Fix what it shows.
 - [ ] **6.4g** (2026-11-19, the owner) **An off-machine copy of the
   premium base, restored once.** Done and deployed: `premium/journal.js`
   (a base a day by `VACUUM INTO`, then a SQLite changeset per 5 minutes
