@@ -874,6 +874,15 @@ property it proves.
 | no host given, the link is the page's path; revoking by code is refused (labels only) | Invitations: revoked by label only |
 | the page and the VM: an Invitations card, the premium container reads the generator's folder | Invitations: the premium container mounts the generator's folder |
 
+## `test/outside-it.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| a degree is the one asked: another subject is to verify, never met | Degree: another subject is not the one asked; Degree: a near one is to verify |
+| what a CV writes in full is met under its letters: a diploma, a certificate and its level | Degree: known by its letters; Certification: its level is asked too |
+| years are read in words too, and asked of nothing in particular, the whole career answers | Years: read in words; Years: the whole career when nothing is named; Years: enough of them |
+| the reading is asked what the work shows, and keeps only what the text says | Sources: a skill taken from the work is in the text; Sources: a name cut by the end of a line is in the text |
+
 ## `test/pack-addon.test.js`
 
 | Property (the test name) | Sabotage defences |
@@ -1498,6 +1507,6 @@ property it proves.
 | 2.40: a yes is never lowered by the count (an umbrella skill no bullet cites counts 0) | — |
 | 2.40: a requirement stating no number of years is left to the other rules | — |
 
-**989 tests, 786 of them covered by at least one sabotage defence.**
+**993 tests, 790 of them covered by at least one sabotage defence.**
 
 Defences naming a test that does not exist: "Anglais professionnel" is met by the profile's "Anglais — bilingue", and counts, "Compétences obligatoires : Ansible, DevOps.": DevOps is must, "Conteneurisation" marked no by the model comes out yes through Docker, "Cycle de delivery" marked no by the model comes out yes through Jenkins, "Expérience SQL" marked no is met through the profile's expert PostgreSQL, "Idéalement, une première expérience GCP.": GCP is nice, "Il y a plus de 10 serveurs Linux à administrer.": Linux is left to the model, "It would be a big plus to know Sigstore.": Sigstore is nice, "Kafka serait un plus. | Compétences requises : Kafka, Linux.": Kafka is must, "Kubernetes is not required for this role.": Kubernetes is left to the model, "La connaissance d'Ansible n'est pas obligatoire mais sera appréciée.": Ansible is nice, "Maîtrise du SQL" marked no is met through the profile's expert PostgreSQL, "Nice to have: | - Kafka | - Terraform | ": Terraform is nice, "Profil souhaité : | - PostgreSQL | ": PostgreSQL is left to the model, "Scrum Master" asks for no degree, "Un plus grand nombre de clusters PostgreSQL.": PostgreSQL is left to the model, "Une certification AWS est un atout.": AWS is left to the model, "Une connaissance de Kafka, Terraform et Ansible serait appréciée.": Kafka is nice, a Bac+5 in the education meets "Diplôme ingénieur ou Master informatique", a Bac+5 in the education meets "école d'ingénieurs ou équivalent", stem: automation and automated are one word, stem: process and processes are one word, stem: product and production are two words

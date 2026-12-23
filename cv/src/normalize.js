@@ -16,7 +16,7 @@ import { coverage, STRONG_LEVELS } from './coverage.js';
 import { importanceIn } from './importance.js';
 import { linkedSkills, placesOnConcept, sameConcepts } from './links.js';
 import { canonical, mentions, statedIn } from './text.js';
-import { asked, ASKS_EXPERIENCE, certificationOf, degreeOf, grounded, isCondition, isQuality, languageOf, mergeExamples, partsNamed, requiredInside, SENIOR_YEARS, settledKind, STATES_YEARS, STRICTNESS, yearOf, yearsAsked, yearsCited } from './kinds.js';
+import { anyExperience, asked, ASKS_EXPERIENCE, certificationOf, degreeOf, grounded, isCondition, isQuality, languageOf, mergeExamples, partsNamed, requiredInside, SENIOR_YEARS, settledKind, STATES_YEARS, STRICTNESS, yearOf, yearsAsked, yearsCited } from './kinds.js';
 
 export { SENIOR_YEARS, settledKind, yearsAsked, yearsCited };
 
@@ -291,13 +291,14 @@ export function normalize(input, profile, { assessment, offer } = {}) {
     // A degree is the profile's education to answer, never a skill's.
     const degree = requirement.never || requirement.kind === 'quality' || requirement.kind === 'condition' || spoken || certified ? null : degreeOf(requirement, profile, analysis.language);
     if (degree) {
-      const match = degree.met ? 'yes' : 'no';
+      const match = degree.near ? 'adjacent' : degree.met ? 'yes' : 'no';
       if (requirement.match !== match) repairs.push(`requirement ${requirement.name}: a degree, ${match} by the profile's education`);
       requirement.kind = 'degree';
       requirement.match = match;
       requirement.skills = [];
       requirement.note = degree.met ? `profile: ${degree.stated.join(', ')}` : 'no such degree in the profile';
-      delete requirement.judged;
+      if (degree.near) requirement.judged = true;
+      else delete requirement.judged;
     }
     // The profile's own answer (2.28b-iii, coverage.js): what the whole
     // profile holds for this requirement, whatever the model picked or said.
@@ -358,6 +359,16 @@ export function normalize(input, profile, { assessment, offer } = {}) {
       if (span >= wanted) {
         repairs.push(`requirement ${requirement.name}: ${wanted} years asked, the experiences citing it span ${span} years: yes (was ${requirement.match})`);
         requirement.match = 'yes';
+        delete requirement.judged;
+      }
+    }
+    if (wanted && !requirement.never && requirement.kind === undefined && requirement.match !== 'yes' && anyExperience(requirement.name)) {
+      // Asked of no skill: the whole career answers, the skills it cites back it.
+      const cited = [...new Set(profile.experiences.flatMap((experience) => experience.bullets.flatMap((bullet) => bullet.skills ?? [])))].filter((id) => STRONG_LEVELS.has(skills.get(id)?.level));
+      const career = yearsCited(profile.experiences, new Set(cited));
+      if (career >= wanted) {
+        repairs.push(`requirement ${requirement.name}: ${wanted} years asked, the experiences span ${career} years: yes (was ${requirement.match})`);
+        Object.assign(requirement, { match: 'yes', skills: cited.slice(0, 1) });
         delete requirement.judged;
       }
     }

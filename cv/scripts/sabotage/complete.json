@@ -7,7 +7,8 @@
     "test/complete.test.js",
     "test/linkedin-pdf.test.js",
     "test/a4.test.js",
-    "test/invitee-page.test.js"
+    "test/invitee-page.test.js",
+    "test/outside-it.test.js"
   ],
   "files": [
     "src/analysis.js",
@@ -69,7 +70,8 @@
     "test/invitee-page.test.js",
     "test/linkedin-pdf.test.js",
     "web/app.js",
-    "web/cv.js"
+    "web/cv.js",
+    "test/outside-it.test.js"
   ],
   "defences": {
     "Completion: a few questions at most": {
@@ -254,6 +256,78 @@
       "dead": "",
       "expect": [
         "the page asks what the CV misses and sends only what the person claims"
+      ]
+    },
+    "Degree: another subject is not the one asked": {
+      "file": "src/kinds.js",
+      "live": "near: met.length > 0 && !taught.length",
+      "dead": "near: false",
+      "expect": [
+        "a degree is the one asked: another subject is to verify, never met"
+      ]
+    },
+    "Degree: a near one is to verify": {
+      "file": "src/normalize.js",
+      "live": "if (degree.near) requirement.judged = true;",
+      "dead": "if (false) requirement.judged = true;",
+      "expect": [
+        "a degree is the one asked: another subject is to verify, never met"
+      ]
+    },
+    "Degree: known by its letters": {
+      "file": "src/kinds.js",
+      "live": " || titles.some((title) => title.split(/\\s+—\\s+/).some((part) => shortFor(word, part)))",
+      "dead": "",
+      "expect": [
+        "what a CV writes in full is met under its letters: a diploma, a certificate and its level"
+      ]
+    },
+    "Certification: its level is asked too": {
+      "file": "src/kinds.js",
+      "live": "partial: !short.some((line) => numbers.every((number) => mentions(line[lang] ?? line.fr, number)))",
+      "dead": "partial: false",
+      "expect": [
+        "what a CV writes in full is met under its letters: a diploma, a certificate and its level"
+      ]
+    },
+    "Years: read in words": {
+      "file": "src/kinds.js",
+      "live": " || NUMBERS[found[1].toLowerCase()]",
+      "dead": "",
+      "expect": [
+        "years are read in words too, and asked of nothing in particular, the whole career answers"
+      ]
+    },
+    "Years: the whole career when nothing is named": {
+      "file": "src/normalize.js",
+      "live": "if (career >= wanted) {",
+      "dead": "if (false) {",
+      "expect": [
+        "years are read in words too, and asked of nothing in particular, the whole career answers"
+      ]
+    },
+    "Years: enough of them": {
+      "file": "src/normalize.js",
+      "live": "if (career >= wanted) {",
+      "dead": "if (true) {",
+      "expect": [
+        "years are read in words too, and asked of nothing in particular, the whole career answers"
+      ]
+    },
+    "Sources: a skill taken from the work is in the text": {
+      "file": "src/sources.js",
+      "live": "(skill.keywords ?? []).filter(named).map(titled)",
+      "dead": "(skill.keywords ?? []).map(titled)",
+      "expect": [
+        "the reading is asked what the work shows, and keeps only what the text says"
+      ]
+    },
+    "Sources: a name cut by the end of a line is in the text": {
+      "file": "src/sources.js",
+      "live": "const all = oneLine(texts.join('\\n'));",
+      "dead": "const all = texts.join('\\n');",
+      "expect": [
+        "the reading is asked what the work shows, and keeps only what the text says"
       ]
     }
   }
