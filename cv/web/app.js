@@ -601,6 +601,7 @@ function retryOf(job) {
 }
 
 /* 6.23: what the offer asks and the files never say, asked once; the answers make a better CV, free. */
+const completing = new Map();
 const CLAIMS = [['', t('Non, ou pas vraiment')], ['notions', t('Notions')], ['working', t('Oui, je m’en sers')], ['proficient', t('Oui, je maîtrise')], ['expert', t('Oui, je suis expert')]];
 function completionOf(job, detail) {
   const { questions, experiences } = detail.completion;
@@ -622,8 +623,15 @@ function completionOf(job, detail) {
     error.hidden = true;
     try {
       if (!answers.length) throw new Error(t('Réponds « oui » à une question au moins : sans rien de plus à dire, ce CV est déjà le bon.'));
-      await api(`/api/jobs/${job.id}/complete`, { answers });
+      const again = await api(`/api/jobs/${job.id}/complete`, { answers });
+      const { completion } = detail;
       detail.completion = undefined;
+      // A completed CV that failed is due again: so are the questions.
+      completing.set(again.id, () => {
+        completing.delete(again.id);
+        detail.completion = completion;
+        renderJob(job);
+      });
       renderJob(job);
       poll();
     } catch (failure) {
@@ -1000,11 +1008,17 @@ async function renameJob(job) {
 
 let polling = false;
 const pollDelay = (jobs) => (jobs.some((job) => job.status === 'running' && job.eta_ms && job.eta_ms <= SHORT_RUN_MS) ? SHORT_POLL_MS : POLL_MS);
+let wake = () => {};
+let woken = false;
+const rest = (ms) => new Promise((resolve) => { wake = resolve; setTimeout(resolve, ms); });
 async function poll() {
-  if (polling) return;
+  // Asleep until a CV expires, it would show a new run a minute late.
+  woken = true;
+  if (polling) return wake();
   polling = true;
   try {
     for (;;) {
+      woken = false;
       if (document.hidden) {
         await new Promise((resolve) => setTimeout(resolve, POLL_MS));
         continue;
@@ -1013,12 +1027,14 @@ async function poll() {
       for (const job of jobs) {
         if (job.status === 'done' && !details.has(job.id)) details.set(job.id, await api(`/api/jobs/${job.id}`));
         renderJob(job);
+        if (job.status === 'failed') completing.get(job.id)?.();
       }
       for (const id of new Set(jobs.map((job) => job.group).filter(Boolean))) await renderGroup(id);
       // 2026-11-30: a visitor's CV is deleted after the server's time to live; the page keeps asking, slowly, to say so.
       const active = jobs.some((job) => job.status === 'queued' || job.status === 'running');
       if (!active && !jobs.some((job) => job.service && job.status === 'done')) break;
-      await new Promise((resolve) => setTimeout(resolve, active ? pollDelay(jobs) : EXPIRY_POLL_MS));
+      // Asked while it was reading: read again, the answer may be older than the run.
+      if (!woken) await rest(active ? pollDelay(jobs) : EXPIRY_POLL_MS);
     }
   } catch (error) {
     showError(t('Suivi interrompu : {v0}', { v0: error.message }));

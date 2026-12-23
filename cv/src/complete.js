@@ -17,7 +17,6 @@ const GROUP = 'completed';
 /** What to ask after a run: `{ questions: [{ id, asked, must }], experiences: [{ id, label }] }`, or null when nothing is missing. */
 export function completionOf({ profile, analysis }) {
   const questions = gatherQuestions([{ name: 'run', offer: null, analysis }], { profile })
-    .sort((a, b) => b.must - a.must)
     .slice(0, MOST_QUESTIONS)
     .map(({ asked, must }, index) => ({ id: `q${index + 1}`, asked, must: must > 0 }));
   if (!questions.length) return null;

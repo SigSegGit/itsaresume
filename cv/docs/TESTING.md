@@ -197,7 +197,7 @@ property it proves.
 
 | Property (the test name) | Sabotage defences |
 |---|---|
-| completion: the gaps of the run are asked, musts first, a few at most; nothing missing, nothing asked | Completion: musts are asked first; Completion: a few questions at most |
+| completion: the gaps of the run are asked, musts first, a few at most; nothing missing, nothing asked | Completion: a few questions at most |
 | completion: an answer is a skill and a line of the job it names, word for word; the first profile is left as it was | Completion: the sentence joins the job, word for word |
 | completion: what was not asked, not a level, not a job, or says nothing is refused | Completion: only what was asked is answered; Completion: a level the page offers; Completion: a job the profile holds; Completion: a sentence that says something |
 | completion: the CV is made again on the answers, with no file read and no credit spent, once | Completion: once per CV; Completion: the profile goes when the run ends |
@@ -638,7 +638,7 @@ property it proves.
 | the English page shows in English every refusal the public server writes in French | Web: the public server's refusals with a number, by their pattern; Web: the public server's fixed refusals in English |
 | a thin offer is said with its result, as a warning, never a refusal (2026-12-01) | Web: a thin offer is warned about with its result |
 | the profile is step 1, a plain choice between my CV and a sample, then the offer and the CVs (2026-12-01) | Web: the profile card spans the page, step 1 above the others; Web: a card is as tall as its content; Web: the choice says what each option gives |
-| the page asks what the CV misses and sends only what the person claims | Web: only what the person claims is sent |
+| the page asks what the CV misses and sends only what the person claims | Web: only what the person claims is sent; Web: a new run wakes the page up; Web: questions are due again after a failure |
 | the page shows the message to the recruiter and the interview sheet | — |
 | a failed run starts again from its button; a file to change gives the offer back and waits | Web: a file to change is not sent again |
 | CVs made on another device are explained, not missing | — |

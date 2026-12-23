@@ -393,6 +393,9 @@ table.applications td input + input { margin-top: 4px; }
 /* 6.23: the questions that complete a CV, and what goes with it (6.24). */
 .questions-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 12px; }
 .questions-list li { display: grid; gap: 6px; }
+.questions-list .chip { justify-self: start; }
+.completion .help { margin-bottom: 12px; }
+.completion .claim textarea { min-height: 4.5em; }
 .claim { display: grid; gap: 6px; }
 .claim[hidden] { display: none; }
 .completion textarea, .completion select, .kit textarea { box-sizing: border-box; width: 100%; max-width: 100%; font: inherit; }

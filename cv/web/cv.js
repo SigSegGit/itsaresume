@@ -261,7 +261,7 @@ function render(page, sheet, chosen = DEFAULTS) {
     const env = chosen.detail === 1 || !experience.env ? element('p', 'env', '') : said('p', 'env', page.labels.env + experience.env, seen);
     const ul = element('ul');
     const head = element('div', 'head');
-    const org = element('span', 'org', ' — ');
+    const org = element('span', 'org', '\u00a0— ');
     org.append(keyed(element('span', '', experience.org), `experiences.${index}.org`));
     keyed(title, `experiences.${index}.title`);
     keyed(env, `experiences.${index}.env`);

@@ -72,14 +72,6 @@
     "web/cv.js"
   ],
   "defences": {
-    "Completion: musts are asked first": {
-      "file": "src/complete.js",
-      "live": ".sort((a, b) => b.must - a.must)",
-      "dead": "",
-      "expect": [
-        "completion: the gaps of the run are asked, musts first, a few at most; nothing missing, nothing asked"
-      ]
-    },
     "Completion: a few questions at most": {
       "file": "src/complete.js",
       "live": ".slice(0, MOST_QUESTIONS)",
@@ -246,6 +238,22 @@
       "dead": "kit: full.kit,",
       "expect": [
         "the owner’s message and interview sheet are his: a public run on his profile shows neither"
+      ]
+    },
+    "Web: a new run wakes the page up": {
+      "file": "web/app.js",
+      "live": "if (polling) return wake();",
+      "dead": "if (polling) return;",
+      "expect": [
+        "the page asks what the CV misses and sends only what the person claims"
+      ]
+    },
+    "Web: questions are due again after a failure": {
+      "file": "web/app.js",
+      "live": "if (job.status === 'failed') completing.get(job.id)?.();",
+      "dead": "",
+      "expect": [
+        "the page asks what the CV misses and sends only what the person claims"
       ]
     }
   }

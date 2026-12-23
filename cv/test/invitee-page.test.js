@@ -340,11 +340,11 @@ const find = (page, tag, text) => walk(page.$('jobs')).find((node) => node.tagNa
 
 test('the page asks what the CV misses and sends only what the person claims', async () => {
   const posts = [];
-  const job = { id: 'j1', title: 'SRE', status: 'done', steps: [], service: true };
+  const jobs = [{ id: 'j1', title: 'SRE', status: 'done', steps: [], service: true }];
   const page = loadPage(async (path, init) => {
     if (path === '/api/status') return { body: OWN };
-    if (init?.method === 'POST') { posts.push([path, JSON.parse(init.body)]); return { status: 202, body: {} }; }
-    if (path === '/api/jobs') return { body: [job] };
+    if (init?.method === 'POST') { posts.push([path, JSON.parse(init.body)]); jobs.push({ id: 'j2', title: 'SRE', status: 'failed', steps: [], service: true, failure: { kind: 'service' } }); return { status: 202, body: { id: 'j2' } }; }
+    if (path === '/api/jobs') return { body: jobs };
     return { body: detail({ service: true, completion: COMPLETION, before: 40 }) };
   });
   await page.settle();
@@ -363,7 +363,9 @@ test('the page asks what the CV misses and sends only what the person claims', a
   send.click();
   await page.settle();
   assert.deepEqual(posts, [['/api/jobs/j1/complete', { answers: [{ id: 'q1', level: 'working', where: 'job-1', said: 'Deux ans de Kafka en production.' }] }]]);
-  assert.equal(find(page, 'BUTTON', 'Refaire mon CV'), undefined, 'asked once');
+  // Seen by hand, 2026-12-23: asleep for a minute once a CV was ready, the page showed the next one that late.
+  assert.match(page.$('jobs').textContent, /L’IA n’a pas répondu|réessaie/i, 'the new run is seen at once, no timer needed');
+  assert.ok(find(page, 'BUTTON', 'Refaire mon CV'), 'it failed: the question is due again');
   page.close();
 });
 
