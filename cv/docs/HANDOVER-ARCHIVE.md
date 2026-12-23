@@ -9,6 +9,23 @@ so "HANDOVER 3.1" in a test or a comment is found here.
 
 ## 0. History of where things stood (up to 2026-11-25)
 
+- **2026-12-23, 6.23 to 6.26 in one PR, and more** (the owner: "trop peu
+  ambitieux", dense PRs that a user sees). **6.23**: the candidate answers the
+  offer's gaps, their sentence joins the profile (memory only, 30 minutes) and
+  the CV is made again on the same listing, free, once (`POST
+  /api/jobs/:id/complete`, `src/complete.js`); the CV's text corrected on the
+  A4 page; the cookie `Lax` (the link clicked again from LinkedIn showed no
+  CV); CVs made on another device explained; failures by kind and completed CVs
+  in the funnel; "try again" on a failed run. **6.24**: the message to the
+  recruiter and the interview sheet, by code (`src/kit.js`). **6.25**: the
+  LinkedIn PDF ("Page 1 of 3" in a sentence made the honesty check drop it),
+  a scan named as one, three invented people outside IT in `rehearse --as`,
+  ten people at once in a test. "auto" already tries the next backend: the 21
+  logged failures nearly all named one. Two runs at once refused: the router
+  peaks at 484 MB of its 1 GB for one. **6.26**: the way at 375 px, in French
+  and English, in `test/browser.test.js`. The ban: past 30 attempts an hour
+  (the owner), no longer 10.
+
 - **2026-11-25, the premium base journaled, encrypted for the owner**
   (`premium/journal.js`, `premium/age.js`): with `PREMIUM_BACKUP_RECIPIENTS`
   (his `age1…` key, in `$DATA/.env`), a base a day (VACUUM INTO) then a

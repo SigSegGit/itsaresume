@@ -8,6 +8,9 @@ import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { completionOf } from '../src/complete.js';
+import { applicationKit } from '../src/kit.js';
+import { pageData } from '../src/tailor.js';
 import { applicationsCsv, cvFile, listApplications, setApplication, STATUSES } from '../src/applications.js';
 import { fakeResult, INVITES, MENU, PUBLIC_OFFER, start, startPublic, statusWith } from './server-harness.js';
 import { CHROMIUM, httpsFront, openBrowser, required, skip } from './fixtures/browser.js';
@@ -134,6 +137,46 @@ test('a run in the browser: the time before, the bar while it goes, hostile text
   assert.equal(await page.see('document.querySelector("[role=progressbar]")'), null, 'no bar once done');
   assert.ok(await page.see('document.getElementById("jobs").textContent.includes("onerror")'), 'shown as text');
   assert.equal(await page.see('window.owned ?? null'), null, 'never run');
+});
+
+const LATIN = /[À-ÿ]/;
+test('a phone, in French and in English: the way in, the questions and the CV corrected by hand', options, async (t) => {
+  const own = JSON.parse(readFileSync(new URL('./fixtures/profile.synthetic.json', import.meta.url), 'utf8'));
+  const analysis = { language: 'fr', fit: { score: 40, verdict: 'partial' }, headline: own.identity.name, summary: [], skill_groups: [], experiences: [], requirements: [{ name: 'Kafka', match: 'no', importance: 'must', kind: 'skill', skills: [] }] };
+  const app = await startPublic(t, {
+    perDay: 50, perVisitorPerHour: 50, maxQueued: 10, service: true, perInvite: 3, invites: INVITES, status: statusWith(MENU),
+    tailor: async ({ offer, prepared }) => {
+      const result = fakeResult(offer);
+      return { ...result, profile: own, page: pageData(own, analysis), ...(prepared ? {} : { completion: completionOf({ profile: own, analysis }) }), view: { ...result.view, kit: applicationKit(own, analysis, {}) } };
+    },
+  });
+  const front = await httpsFront(t, { host: HOST, port: app.port });
+  const browser = await openBrowser(t, { args: front.args });
+  const cv = join(temporary(t), 'cv.txt');
+  writeFileSync(cv, 'Camille Durand\nAdministratrice PostgreSQL depuis 2015\n');
+  for (const lang of ['fr', 'en']) {
+    const page = await browser.person(`${front.origin}/?i=${CODE}&lang=${lang}`, { width: 375, height: 740 });
+    const narrow = async (where) => assert.ok(await page.see('document.documentElement.scrollWidth <= innerWidth + 1'), `${lang}, ${where}: nothing past the edge`);
+    await page.until('!document.getElementById("invite-left").hidden');
+    await narrow('the way in');
+    await generate(page, cv, PUBLIC_OFFER('SRE'));
+    await page.until('document.querySelector(".completion select")');
+    await narrow('the CV');
+    if (lang === 'en') assert.doesNotMatch(await page.text('.completion'), LATIN);
+    await page.fill('.completion select', 'working');
+    await page.fill('.completion textarea', 'Deux ans de Kafka en production.');
+    await narrow('a question open');
+    const sheet = await page.see('document.querySelector("#jobs a[href*=\'cv.html\']").href');
+    await page.click('.completion button');
+    await page.until('document.querySelectorAll("#jobs a[href$=\'cv.pdf\']").length === 2');
+    await page.go(sheet);
+    await page.until('document.querySelector("#sheet .headline")');
+    await page.click('#edit');
+    await page.see('(() => { const node = document.querySelector("#sheet .headline"); if (!node.isContentEditable) throw new Error("not editable"); node.textContent = "Corrected by hand"; node.dispatchEvent(new Event("input", { bubbles: true })); })()');
+    await page.click('#edit');
+    assert.equal(await page.text('#sheet .headline'), 'Corrected by hand');
+    assert.equal(await page.see('document.querySelectorAll("#sheet [contenteditable]").length'), 0);
+  }
 });
 
 test('sheet 1: the add-on turns the offer of a tab into a CV with the person’s own profile', options, async (t) => {

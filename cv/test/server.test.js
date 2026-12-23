@@ -597,6 +597,6 @@ test('the public page offers the own-profile tab in service mode, files only', (
 
 test('a run on a visitor\'s own profile reaches the router as a customer\'s', () => {
   const source = readFileSync(new URL('../src/serve.js', import.meta.url), 'utf8');
-  assert.match(source, /const billed = sources && publicMode \? asCustomer\(llm\) : llm;/);
-  assert.match(source, /llm: counted\(withModel\(billed, sources && publicMode \? 'auto' : model\), onAnswer\)/);
+  assert.match(source, /const visitorsOwn = Boolean\(\(sources \|\| prepared\) && publicMode\);\s+const billed = visitorsOwn \? asCustomer\(llm\) : llm;/);
+  assert.match(source, /llm: counted\(withModel\(billed, visitorsOwn \? 'auto' : model\), onAnswer\)/);
 });

@@ -85,11 +85,12 @@ export async function openBrowser(t, { args = [] } = {}) {
     socket.send(JSON.stringify({ id: last, method, params, ...(sessionId ? { sessionId } : {}) }));
   });
 
-  async function attach(targetId) {
+  async function attach(targetId, size) {
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const ask = (method, params) => send(method, params, sessionId);
     // A French reader, whatever the machine speaks (the CI's says English).
     await ask('Page.enable');
+    if (size) await ask('Emulation.setDeviceMetricsOverride', { ...size, deviceScaleFactor: 2, mobile: true });
     await ask('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(Navigator.prototype, 'languages', { get: () => ['fr-FR', 'fr'] })" });
     /** An expression's value, awaited; an exception in the page is one here. */
     const see = async (expression) => {
@@ -128,11 +129,11 @@ export async function openBrowser(t, { args = [] } = {}) {
 
   return {
     send,
-    /** A new person: a context of its own, its page at `url`. */
-    person: async (url) => {
+    /** A new person: a context of its own, its page at `url`; `size`, a phone's screen. */
+    person: async (url, size) => {
       const { browserContextId } = await send('Target.createBrowserContext');
       const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
-      const page = await attach(targetId);
+      const page = await attach(targetId, size);
       await page.go(url);
       return page;
     },

@@ -7,6 +7,7 @@
     "test/invitee-page.test.js"
   ],
   "files": [
+    "src/text.js",
     "web/app.js",
     "web/i18n.js",
     "web/index.html",
@@ -84,7 +85,7 @@
     },
     "Invitee: a dead invitation link said at once": {
       "file": "web/app.js",
-      "live": "$('invite-note').hidden = invite !== 'invalid';",
+      "live": "$('invite-note').hidden = invite !== 'invalid' && !elsewhere;",
       "dead": "$('invite-note').hidden = true;",
       "expect": [
         "invitee: the runs left, and a dead invitation link said at once"
@@ -260,8 +261,8 @@
     },
     "Web: the public server's refusals with a number, by their pattern": {
       "file": "web/app.js",
-      "live": "if (match) return t(key, { v0: match[1], v1: match[2] });",
-      "dead": "if (false) return t(key, { v0: match[1], v1: match[2] });",
+      "live": "if (match) return t(key, { v0: match[1], v1: match[2], v2: match[3] });",
+      "dead": "if (false) return t(key, { v0: match[1], v1: match[2], v2: match[3] });",
       "expect": [
         "the English page shows in English every refusal the public server writes in French"
       ]

@@ -1,7 +1,7 @@
 <!-- ITSACV-STATE
 NEXT: 6.22
-TITLE: the first stranger: the site is rehearsed, the owner sends ten links, then read the funnel
-WRITTEN-AT: 2026-12-22
+TITLE: ten strangers through the whole way; the funnel says where they stop, and that is the next step
+WRITTEN-AT: 2026-12-23
 -->
 
 # Handover — the CV generator (`cv/`)
@@ -39,6 +39,11 @@ are in [HANDOVER-ARCHIVE.md](HANDOVER-ARCHIVE.md), by step number.
   day's API cost, invitations and their funnel, the backups' state. **No
   new premium feature** until the owner's decisions (sales status, VAT,
   terms of sale; the API when he sells).
+- **What an invitee gets** (2026-12-23): the CV; up to six questions on what
+  the offer asks and their files never say (`src/complete.js`), whose answers,
+  in their own words, make the CV again once for free; the text corrected on
+  the A4 page, in their browser only (`web/cv.js`); a message to the recruiter
+  and an interview sheet, put together by code (`src/kit.js`).
 - **Outreach**: an invitation link per person (`itsacv invite`, `--many`,
   `--funnel`, `--feedback`, or the admin page), their opinion on each
   finished CV (`$OUT/feedback.jsonl`), the owner's applications tracked
@@ -117,7 +122,7 @@ Traps met, each cost time once:
 Tick a step only when it is merged on `main` (or, for a manual sheet, when
 the owner says it passed). Only open steps are here, NEXT first; each says
 what is done, what is left and how to check it. Their history and every
-finished step (1.1 to 6.21) are in `HANDOVER-ARCHIVE.md`.
+finished step (1.1 to 6.21, 6.23 to 6.26) are in `HANDOVER-ARCHIVE.md`.
 
 - [ ] **6.22** (2026-12-22, Rodin on the whole project) **The first
   stranger.** Until ten strangers have had a CV, no step that is not on
@@ -126,13 +131,14 @@ finished step (1.1 to 6.21) are in `HANDOVER-ARCHIVE.md`.
   1. Rehearsed on the real site 2026-12-22: a 900 kB CV and an offer, the
      PDF in 61 s, nothing invented. Again after each deploy that touches
      their way: `node bin/itsacv.js rehearse <link>` (a link labelled
-     "repetition", revoked after); what it says stops them comes first here.
+     "repetition", revoked after; `--as infirmiere|comptable|sales`: their
+     LinkedIn PDF; `--complete`: a gap answered, the CV made again); what it says stops them comes first here.
   2. **Waiting on the owner**: he sends the first links (`invite --many`,
      sheet 4).
   3. `invite --funnel` read each session: opened (the page ran, kept in
      `invites.json` by `markOpened`; a preview robot does not count), asked,
      made, opinions; the step where people stop is the next step of this
-     section. While nobody has a link, there is no code to write here.
+     section.
 - [ ] **6.4g** (2026-11-19, the owner) **An off-machine copy of the
   premium base, restored once.** Done and deployed: `premium/journal.js`
   (a base a day by `VACUUM INTO`, then a SQLite changeset per 5 minutes

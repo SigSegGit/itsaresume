@@ -184,3 +184,6 @@ export function mentions(text, term) {
   const escaped = canonical(term).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}($|[^\\p{L}\\p{N}])`, 'u').test(canonical(text).toLowerCase());
 }
+
+/** What a PDF without a text layer is refused with (src/invitee.js tells the visitor). */
+export const NO_TEXT = 'no text in this PDF: a scan or a picture';

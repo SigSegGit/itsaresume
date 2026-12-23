@@ -81,7 +81,14 @@ génère son CV, elle donne son avis, tu le lis.
    LinkedIn → Préférences → Confidentialité des données → « Obtenir une
    copie de vos données » ; un ancien CV en PDF suffit aussi. Rien n'est
    gardé : le CV est servi puis effacé au bout de 30 minutes.
-3. Sur la carte du CV terminé : « Votre avis sur ce CV » → une note, un
+3. Sous le CV terminé : « Améliore ce CV » pose les questions que l'offre
+   appelle ; répondre « oui » à une, avec une phrase, puis « Refaire mon CV
+   avec mes réponses (offert) ». **Attendu** : un deuxième CV, le score avant
+   et après, et le même nombre de CV restants. « Corriger et imprimer » ouvre
+   la page A4 : « Corriger le texte », changer une ligne, « Terminer »,
+   imprimer. « Message au recruteur » et « Prépare ton entretien » ne
+   contiennent que des phrases du profil.
+4. Sur la carte du CV terminé : « Votre avis sur ce CV » → une note, un
    commentaire → « Envoyer mon avis ».
 
 **Attendu** : « Merci pour votre avis ! » ; sur la VM, une ligne de plus

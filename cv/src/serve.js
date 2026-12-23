@@ -1,7 +1,7 @@
 // `itsacv serve`: the web server wired to the real profile, model and Word.
 
 import { request } from 'node:http';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createApp } from './server.js';
@@ -15,6 +15,8 @@ import { cvFile, draftFor, listApplications, setApplication } from './applicatio
 import { appendFeedback, readFeedback } from './feedback.js';
 import { splitOffers } from './split.js';
 import { jobView } from './view.js';
+import { completionOf } from './complete.js';
+import { applicationKit } from './kit.js';
 import { asCustomer, contractProblem, counted } from './llm.js';
 import { loadInvites, markOpened } from './invites.js';
 import { DEFAULT_PROFILE, listProfiles } from './profiles.js';
@@ -151,15 +153,17 @@ export async function serve({ profile: profilePath, profilesDir, out, url, port,
       return writeProfile(profilesDir, id, resume ? fromJsonResume(resume) : fromLinkedInFiles(linkedin));
     },
     rank: ({ offers, top }) => rankListed({ offers, profile: loadProfile(profiles().get(DEFAULT_PROFILE)).profile, top, llm: withModel(llm, 'auto'), cache: fileListingCache(join(out, '.listings')) }),
-    tailor: async ({ offer: given, title, model = 'auto', onStep, onAnswer = () => {}, profile = DEFAULT_PROFILE, sources, links, threshold = 0, style = {} }) => {
+    tailor: async ({ offer: given, title, model = 'auto', onStep, onAnswer = () => {}, profile = DEFAULT_PROFILE, sources, links, prepared = null, threshold = 0, style = {} }) => {
       // 4.11: an offer given as a link is read (the owner's page only: no fetch for the public host).
       const offer = !publicMode && /^https?:\/\/\S+$/.test(given.trim()) ? await readOffer(given.trim()) : given;
       // 4.11: the run's own sources, in a temporary folder removed when the run ends: nothing kept.
       let loaded;
       // 2026-11-24: a visitor's own profile is a customer's run: the router
       // keeps it off the owner's subscription, and it takes no hand-picked model.
-      const billed = sources && publicMode ? asCustomer(llm) : llm;
-      if (sources || links) {
+      const visitorsOwn = Boolean((sources || prepared) && publicMode);
+      const billed = visitorsOwn ? asCustomer(llm) : llm;
+      if (prepared) loaded = loadedFrom(prepared.profile);
+      else if (sources || links) {
         const tmp = mkdtempSync(join(tmpdir(), 'itsacv-sources-'));
         try {
           const specs = (sources ?? []).map((file) => {
@@ -178,13 +182,18 @@ export async function serve({ profile: profilePath, profilesDir, out, url, port,
         loaded = loadProfile(path);
       }
       // 8.44: the local model asked for while it sleeps is woken; the job waits.
-      await ensureLocalFor({ model, visitorsOwn: Boolean(sources && publicMode) }, () => ensureLocal({ out, backends: () => routerBackends(url), onStep, warm: () => withModel(llm, 'local')({ system: 'Answer with OK.', prompt: 'OK' }) }));
-      const run = (outDir) => tailorOffer({ loaded, offer, llm: counted(withModel(billed, sources && publicMode ? 'auto' : model), onAnswer), listingLlm: counted(withModel(billed, 'auto'), onAnswer), outDir, useWord, onStep, profileId: sources || links ? 'sources' : profile, title, split: SPLIT.has(model), minScore: threshold, style });
+      await ensureLocalFor({ model, visitorsOwn }, () => ensureLocal({ out, backends: () => routerBackends(url), onStep, warm: () => withModel(llm, 'local')({ system: 'Answer with OK.', prompt: 'OK' }) }));
+      const run = (outDir) => tailorOffer({ loaded, offer, llm: counted(withModel(billed, visitorsOwn ? 'auto' : model), onAnswer), listingLlm: counted(withModel(billed, 'auto'), onAnswer), outDir, useWord, onStep, profileId: sources || links || prepared ? 'sources' : profile, title, split: SPLIT.has(model), minScore: threshold, style });
       // 2026-11-30: a visitor's run writes in a folder of its own, removed when
       // the run fails (the server removes a finished one when its CV expires).
-      const folder = sources && publicMode ? mkdtempSync(join(tmpdir(), 'itsacv-service-')) : null;
+      const folder = visitorsOwn ? mkdtempSync(join(tmpdir(), 'itsacv-service-')) : null;
+      // 6.23: the offer was listed once: the completed CV is judged on the same list, with no second call.
+      const listing = prepared?.from && join(prepared.from, '.listings');
+      if (folder && listing && existsSync(listing)) cpSync(listing, join(folder, '.listings'), { recursive: true });
       const result = folder ? await removedOnFailure(folder, run) : await run(out);
-      return { ...result, ...(folder ? { folder } : {}), view: jobView(result, loaded), page: pageData(loaded.profile, result.analysis) };
+      // Kept in memory beside the run, gone with it.
+      const asked = visitorsOwn && !prepared ? { profile: loaded.profile, completion: completionOf({ profile: loaded.profile, analysis: result.analysis }) } : {};
+      return { ...result, ...(folder ? { folder } : {}), ...asked, view: { ...jobView(result, loaded), kit: applicationKit(loaded.profile, result.analysis, { title }) }, page: pageData(loaded.profile, result.analysis) };
     },
     // Public mode: the same offer is answered from its best-rated run, with no model call.
     reuse: publicMode

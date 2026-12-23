@@ -67,7 +67,7 @@ async function showInvites() {
   header.append(...[t('Libellé'), t('État'), t('Ouvert'), t('Demandés'), t('Faits'), t('Avis'), t('Note'), t('Prix dit'), t('Dernière activité'), ''].map((name) => el('th', name)));
   const rows = invitations.map((row) => {
     const line = el('tr');
-    line.append(...[row.label, row.live ? t('actif') : t('révoqué'), row.opened_at ? when(row.opened_at) : row.opened ? t('oui') : t('non'), row.asked, row.made, row.opinions, row.mean === null ? '—' : `${row.mean}/5`, row.price === null ? '—' : `${row.price} €`, when(row.last)].map((cell) => el('td', cell)));
+    line.append(...[row.label, row.live ? t('actif') : t('révoqué'), row.opened_at ? when(row.opened_at) : row.opened ? t('oui') : t('non'), row.asked, `${row.made}${row.completed ? ` + ${row.completed} ${t('améliorés')}` : ''}${Object.keys(row.failed ?? {}).length ? ` (${t('échecs')} : ${Object.entries(row.failed).map(([kind, count]) => `${kind} ${count}`).join(', ')})` : ''}`, row.opinions, row.mean === null ? '—' : `${row.mean}/5`, row.price === null ? '—' : `${row.price} €`, when(row.last)].map((cell) => el('td', cell)));
     const actions = el('td');
     if (row.link) {
       const copy = el('button', t('Copier le lien'));

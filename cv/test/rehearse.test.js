@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { rehearsalCv, rehearse } from '../src/rehearse.js';
 import { offerQuality } from '../src/intake.js';
@@ -45,6 +46,21 @@ test('its CV is a real document of an ordinary size, its offer one the site take
   assert.ok(cv.length > 850_000, `${cv.length} bytes`);
   assert.match(await offerApart('cv.docx', cv), /^Camille Durand\nIngénieure de production/);
   assert.ok(!['no', 'thin'].includes(offerQuality(SAMPLE_OFFER)));
+});
+
+test('someone outside IT plays it with their LinkedIn PDF, answers a gap, and what they never said is caught', async (t) => {
+  const completion = { questions: [{ id: 'q1', asked: 'IADE', must: false }], experiences: [{ id: 'job' }] };
+  const own = JSON.parse(readFileSync(new URL('./fixtures/profile.synthetic.json', import.meta.url), 'utf8'));
+  const tailor = async ({ offer, prepared }) => ({ ...fakeResult(offer), profile: own, ...(prepared ? {} : { completion: { ...completion, experiences: [{ id: own.experiences[0].id }] } }) });
+  const { sent: _, ...options } = await site(t, { tailor });
+  const said = [];
+  const read = async () => ({ pages: 1, text: said.some((line) => /question/.test(line)) ? 'Inès Marchand IADE' : 'Inès Marchand' });
+  await rehearse(LINK, { ...options, read, as: 'infirmiere', complete: true, say: (line) => said.push(line) });
+  assert.match(said.join('\n'), /1 question\(s\)[\s\S]*completed with "IADE": score 72, then 72/);
+  const again = await site(t);
+  await assert.rejects(rehearse(LINK, { ...again, as: 'infirmiere', read: async () => ({ pages: 1, text: 'Inès Marchand, IADE' }) }), /claims IADE/);
+  assert.equal(again.sent[0][0].name, 'Profile.pdf');
+  await assert.rejects(rehearse(LINK, { ...options, as: 'constructor' }), /nobody is called constructor: infirmiere/);
 });
 
 test('what would stop a stranger stops it, in words', async (t) => {

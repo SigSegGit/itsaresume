@@ -99,7 +99,7 @@ export function publicStatus(status, service = false) {
 export function view(job, { detail = false, publicMode = null, position } = {}) {
   // Router text and paths are the owner's: a visitor only learns that it failed.
   const error = publicMode && job.status === 'failed' ? 'échec' : job.error ?? null;
-  const base = { id: job.id, title: job.title, status: job.status, steps: job.steps, error, elapsed_ms: job.elapsed?.() ?? null, model: job.model, via: job.via, ...(job.group ? { group: job.group } : {}), ...(job.service ? { service: true } : {}), ...(job.thin ? { thin: true } : {}), ...(position ? { position } : {}) };
+  const base = { id: job.id, title: job.title, status: job.status, steps: job.steps, error, elapsed_ms: job.elapsed?.() ?? null, model: job.model, via: job.via, ...(job.group ? { group: job.group } : {}), ...(job.service ? { service: true } : {}), ...(job.thin ? { thin: true } : {}), ...(Number.isFinite(job.before) ? { before: job.before } : {}), ...(position ? { position } : {}) };
   // 2026-11-30: a visitor's own CV says when it goes; a failed run, which
   // part failed ('source', 'offer', 'service') and whether its credit came back.
   if (job.expiresAt != null) base.expires_at = new Date(job.expiresAt).toISOString();
@@ -121,6 +121,10 @@ export function view(job, { detail = false, publicMode = null, position } = {}) 
     flags: [],
     verification: [],
     repairs: [],
+    // A recruiter reads the owner's CV: his message and his interview are not theirs.
+    kit: job.service ? full.kit : undefined,
+    // 6.23: what to ask the candidate, once.
+    completion: job.service && !job.completed ? job.result.completion ?? undefined : undefined,
     report: undefined,
     files: full.files.filter((name) => PUBLIC_FILES.has(name)),
   };

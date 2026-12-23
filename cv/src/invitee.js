@@ -2,6 +2,7 @@
 // LinkedIn who brings their own profile (service mode). Plain data, no I/O.
 
 import { escapeHtml } from './http.js';
+import { NO_TEXT } from './text.js';
 
 /** Whom a visitor asks for an invitation or more CVs (no address in the code). */
 export const ASK = 'réponds au message LinkedIn qui t’a envoyé le lien';
@@ -13,6 +14,7 @@ export const PUBLIC_TEXT = {
   threshold: 'Le score minimal est un nombre entier de 0 à 100.',
   offer: (max) => `Colle le texte de l’offre (${max.toLocaleString('fr-FR')} caractères au plus).`,
   invite: `Un CV sur ton propre profil se fait sur invitation : pour en avoir une, ${ASK}.`,
+  completed: 'Ce CV a déjà été complété, ou n’attend aucune réponse : recharge la page.',
   used: (quota) => `Tes ${quota} CV offerts sont utilisés. Pour en avoir d’autres, ${ASK}.`,
   expired: (ms) => `CV supprimé au bout de ${Math.max(1, Math.round(ms / 60_000))} min pour ta confidentialité : relance la génération (sans décompter de crédit).`,
 };
@@ -23,8 +25,8 @@ export const PUBLIC_TEXT = {
  * requirements to their skills), nor the offer they applied to.
  */
 export function serviceEntry(entry) {
-  const { at, id, invite, status, model, via, backend, tokens, elapsed_ms: elapsed, steps, attempts, fit } = entry;
-  return { at, id, service: true, invite, status, model, via, reused: false, backend, tokens, attempts, elapsed_ms: elapsed, steps, score: fit?.score ?? null, failure: entry.failure ?? null, analysis: null, listed: null, dir: null };
+  const { at, id, invite, status, model, via, backend, tokens, elapsed_ms: elapsed, steps, attempts, fit, completes } = entry;
+  return { at, id, service: true, ...(completes ? { completes } : {}), invite, status, model, via, reused: false, backend, tokens, attempts, elapsed_ms: elapsed, steps, score: fit?.score ?? null, failure: entry.failure ?? null, analysis: null, listed: null, dir: null };
 }
 
 // An answer from the router or a model that did not come: the service, not the visitor.
@@ -32,10 +34,11 @@ const SERVICE = /router|itsaresume|refused|ECONN|socket|timed? ?out|timeout|unre
 
 /**
  * Why a visitor's run failed, as a category the page can act on: 'service'
- * (the AI did not answer: retry later), 'source' (their files made no
- * profile: another file), 'offer' (the offer could not be analysed).
+ * (the AI did not answer: retry later), 'scan' (their PDF is a picture),
+ * 'source' (their files made no profile: another file), 'offer' (the offer could not be analysed).
  */
 export function failureKind(message, steps = []) {
+  if (String(message ?? '').includes(NO_TEXT)) return 'scan';
   if (SERVICE.test(String(message ?? ''))) return 'service';
   const last = steps.at(-1)?.step;
   return last === 'sources' || last === undefined ? 'source' : 'offer';
@@ -67,8 +70,8 @@ export function etaSeconds(durations, ahead = 0) {
   return Math.max(1, Math.ceil((median * (ahead + 1)) / 1000));
 }
 
-/** An invitation as its visitor reads it: valid, dead (revoked or mistyped), or none; and the CVs it has left. */
-export function inviteStatus({ label, presented, quota, used }) {
+/** An invitation as its visitor reads it: valid, dead (revoked or mistyped), or none; the CVs it has left, and whether all of them were made on another device. */
+export function inviteStatus({ label, presented, quota, used, own = 0 }) {
   const invite = label ? 'valid' : presented ? 'invalid' : 'none';
-  return { invited: Boolean(label), invite, invite_quota: label ? quota : null, invite_left: label ? Math.max(0, quota - used) : null };
+  return { invited: Boolean(label), invite, invite_quota: label ? quota : null, invite_left: label ? Math.max(0, quota - used) : null, ...(label && used > 0 && own === 0 ? { invite_elsewhere: true } : {}) };
 }

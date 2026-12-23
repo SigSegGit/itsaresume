@@ -28,6 +28,7 @@ import { MODELS } from './qa.js';
 import { compareRuns, compareMarkdown, publicComparison } from './compare.js';
 import { addTokens } from './llm.js';
 import { invitationOf } from './invites.js';
+import { completedProfile } from './complete.js';
 import { decoded, escapeHtml, HEADERS, HttpError, MAX_BODY, readBody, sameToken, send } from './http.js';
 import { PUBLIC_FILES, publicStatus, view } from './view.js';
 import { createEstimates, typicalTimes } from './eta.js';
@@ -98,6 +99,8 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 /** Page loads remembered in public mode (each is a visitor with its own jobs). */
 const MAX_VISITORS = 10_000;
+/** Attempts an hour past which an address is banned (the owner, 2026-12-23: 10 shut out a whole office). */
+export const BAN_AFTER = 30;
 // Finished jobs kept in memory (each holds its offer text and its result).
 const MAX_JOBS = 1_000;
 /** How long a public visitor keeps their jobs across reloads. */
@@ -193,7 +196,9 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
   const accepted = [];
   // A reload is the same visitor (seen 2026-10-01: reopening the page during
   // a several-minute run lost the CV): the visitor's token rides in a cookie
-  // the page cannot read (HttpOnly) and other sites cannot send (Strict).
+  // the page cannot read (HttpOnly). Lax, not Strict (6.23, measured): a click
+  // on the link from LinkedIn must bring it, or the visitor loses their CV;
+  // another site's POST still never does, and a POST needs the header anyway.
   const rawCookieOf = (request) => /(?:^|;\s*)itsacv_visitor=([0-9a-f]{48})(?:;|$)/.exec(String(request.headers.cookie ?? ''))?.[1] ?? null;
   const cookieOf = (request) => {
     const kept = rawCookieOf(request);
@@ -239,7 +244,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
     remember(fresh);
     presented(fresh, code, live);
     persistSoon();
-    return { value: fresh, cookie: `itsacv_visitor=${fresh}; Path=/; Max-Age=${VISITOR_DAYS * 24 * 3600}; HttpOnly; Secure; SameSite=Strict` };
+    return { value: fresh, cookie: `itsacv_visitor=${fresh}; Path=/; Max-Age=${VISITOR_DAYS * 24 * 3600}; HttpOnly; Secure; SameSite=Lax` };
   };
   const visitorOf = (request) => {
     const given = request.headers['x-csrf-token'];
@@ -247,7 +252,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
     if (visitors.has(given)) return given;
     // Visitors live in memory: a page opened before a restart (a deploy) is
     // adopted again when its header is its own cookie, which only this site
-    // can send (HttpOnly, SameSite=Strict); the header alone never is (seen
+    // can read (HttpOnly); the header alone never is (seen
     // 2026-11-06, "a missing or wrong CSRF token").
     if (rawCookieOf(request) !== given) return null;
     remember(given);
@@ -299,7 +304,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
   const BAN_MESSAGE = `Trop de demandes : accès suspendu pour ${publicMode?.banHours ?? 24} h.`;
   function checkBan(request) {
     const now = publicMode.now();
-    const banAfter = publicMode.banAfter ?? 10;
+    const banAfter = publicMode.banAfter ?? BAN_AFTER;
     const keys = [`ip:${clientOf(request)}`, `visitor:${visitorOf(request)}`];
     for (const [key, until] of bans) if (until <= now) bans.delete(key);
     if (keys.some((key) => bans.has(key))) throw new HttpError(429, BAN_MESSAGE);
@@ -402,8 +407,9 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
   }
   /** 2026-11-30: a visitor's run that made no CV (it failed, or the fit was under their threshold) gives its credit back. */
   function refund(job) {
-    // A free rerun that failed stays due.
+    // A free rerun that failed stays due, a completed CV too.
     if (job.rerunOf) job.rerunOf.rerun = false;
+    if (job.completes) job.completes.completed = false;
     if (!job.counted) return;
     job.counted = false;
     job.refunded = true;
@@ -430,6 +436,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
         elapsed_ms: job.endedAt != null ? job.endedAt - job.startedAt : null,
         steps: job.times,
         backend: result.backend ?? null,
+        ...(job.completes ? { completes: true } : {}),
         tokens: job.tokens ?? null,
         failed_calls: job.failedCalls ?? 0,
         attempts: result.attempts ?? null,
@@ -504,7 +511,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
           if (answer.failed) job.failedCalls = (job.failedCalls ?? 0) + 1;
           else addTokens((job.tokens ??= {}), answer);
         };
-        job.result = await deps.tailor({ offer: job.text, title: job.named, model: job.model, onStep, onAnswer, profile: job.profile, style: job.style, ...(job.sources ? { sources: job.sources, links: job.links, threshold: job.threshold } : {}) });
+        job.result = await deps.tailor({ offer: job.text, title: job.named, model: job.model, onStep, onAnswer, profile: job.profile, style: job.style, ...(job.prepared ? { prepared: job.prepared } : {}), ...(job.sources ? { sources: job.sources, links: job.links, threshold: job.threshold } : {}) });
         // Renamed while it ran: the name joins the run once it has a folder.
         if (job.renamed) keepTitle(job);
         job.status = 'done';
@@ -537,6 +544,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
       }
       // 2026-11-30: the visitor's files (base64) are read; the run over, they go.
       job.sources = undefined;
+      job.prepared = undefined;
       log(job);
       finishGroup(job);
     }
@@ -630,7 +638,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
           const shown = publicStatus(status, publicMode.service);
           const measured = etaSeconds(durations, queues.claude.length + Number(running.claude));
           const eta = shown.wait === 'minutes' ? Math.max(measured ?? 0, shown.wait_s) : measured;
-          return send(response, 200, { ...shown, ...inviteStatus({ label, presented: deadLinks.has(reader) || invited.has(reader), quota, used: label ? inviteRuns.get(label) ?? 0 : 0 }), eta_s: eta, typical_ms: typical, busy });
+          return send(response, 200, { ...shown, ...inviteStatus({ label, presented: deadLinks.has(reader) || invited.has(reader), quota, used: label ? inviteRuns.get(label) ?? 0 : 0, own: visitors.get(reader)?.size ?? 0 }), eta_s: eta, typical_ms: typical, busy });
         }
         if (path === '/api/jobs') {
           const mine = publicMode ? visitors.get(visitorOf(request)) ?? new Set() : null;
@@ -800,6 +808,33 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
         job.renamed = true;
         keepTitle(job);
         return send(response, 200, { id: job.id, title });
+      }
+      // 6.23: the candidate's answers to what their files never said: the same
+      // offer again on their completed profile, free, once per CV.
+      const completing = path.match(/^\/api\/jobs\/([0-9a-f-]{36})\/complete$/);
+      if (completing) {
+        if (!publicMode) throw new HttpError(404, 'not found');
+        checkBan(request);
+        const first = visitors.get(visitor)?.has(completing[1]) && jobs.get(completing[1]);
+        if (!first) throw new HttpError(404, 'not found');
+        if (first.status === 'expired') throw new HttpError(410, PUBLIC_TEXT.expired(serviceTtl));
+        if (first.status !== 'done' || !first.result?.completion || first.completed) throw new HttpError(409, PUBLIC_TEXT.completed);
+        let profile;
+        try {
+          profile = completedProfile(first.result.profile, first.result.completion, body?.answers);
+        } catch (error) {
+          throw new HttpError(400, error.message);
+        }
+        admit(request, 1);
+        first.completed = true;
+        const { text, title, named, via, invite, style, model, thin } = first;
+        const job = { id: randomUUID(), text, title, named, via, visitor, invite, style, model, ...(thin ? { thin } : {}), profile: first.profile, service: true, threshold: 0, status: 'queued', steps: [], times: [], completes: first, before: first.result.view.fit.score, prepared: { profile, from: first.result.folder } };
+        jobs.set(job.id, job);
+        visitors.get(visitor).add(job.id);
+        job.eta = estimates.of(job.model, autoModel);
+        queues[laneOf(job)].push(job);
+        work(laneOf(job));
+        return send(response, 202, view(job, { publicMode }));
       }
       if (path === '/api/jobs') {
         if (publicMode) checkBan(request);
