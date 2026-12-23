@@ -60,8 +60,8 @@ test('a profile its owner wrote keeps the strict rule: one refused word refuses 
 });
 
 test('what is wrong elsewhere is still refused, whatever the summary', async () => {
-  await assert.rejects(run({ summary: [], experiences: [{ id: 'nowhere', bullets: [] }] }), /still invalid|unknown experience/);
-  await assert.rejects(run({ summary: [], fit: { rationale: 'Voir https://evil.example/x' } }), /still invalid/);
+  await assert.rejects(run({ summary: [], language: 'en' }), /language en: the offer is in fr/);
+  await assert.rejects(run({ fit: { rationale: 'Voir https://evil.example/x' } }), /rationale: a link/);
 });
 
 test('a profile without titles is never asked for the ids of titles', () => {
