@@ -331,3 +331,85 @@ test('the profile is step 1, a plain choice between my CV and a sample, then the
   assert.match(nameless.$('tab-stored').textContent, /Un exemple/);
   nameless.close();
 });
+
+/* ---------- 6.23 to 6.25: a better CV, what goes with it, a second try ---------- */
+
+const OWN = { ...INVITED, invite: 'valid', invite_left: 2, invite_quota: 3, can_generate: true };
+const COMPLETION = { questions: [{ id: 'q1', asked: 'Kafka', must: true }, { id: 'q2', asked: 'Snowflake', must: false }], experiences: [{ id: 'job-1', label: 'SRE — Exemple' }] };
+const find = (page, tag, text) => walk(page.$('jobs')).find((node) => node.tagName === tag && node.textContent.includes(text));
+
+test('the page asks what the CV misses and sends only what the person claims', async () => {
+  const posts = [];
+  const job = { id: 'j1', title: 'SRE', status: 'done', steps: [], service: true };
+  const page = loadPage(async (path, init) => {
+    if (path === '/api/status') return { body: OWN };
+    if (init?.method === 'POST') { posts.push([path, JSON.parse(init.body)]); return { status: 202, body: {} }; }
+    if (path === '/api/jobs') return { body: [job] };
+    return { body: detail({ service: true, completion: COMPLETION, before: 40 }) };
+  });
+  await page.settle();
+  const send = find(page, 'BUTTON', 'Refaire mon CV');
+  send.click();
+  await page.settle();
+  assert.match(page.$('jobs').textContent, /Réponds « oui » à une question au moins/);
+  assert.equal(posts.length, 0);
+  assert.match(page.$('jobs').textContent, /Score avant tes réponses : 40 ; maintenant : 72/);
+  const [level, where] = walk(page.$('jobs')).filter((node) => node.tagName === 'SELECT' && !node.id);
+  const said = walk(page.$('jobs')).find((node) => node.tagName === 'TEXTAREA');
+  level.value = 'working';
+  level.dispatch('change');
+  where.value = 'job-1';
+  said.value = 'Deux ans de Kafka en production.';
+  send.click();
+  await page.settle();
+  assert.deepEqual(posts, [['/api/jobs/j1/complete', { answers: [{ id: 'q1', level: 'working', where: 'job-1', said: 'Deux ans de Kafka en production.' }] }]]);
+  assert.equal(find(page, 'BUTTON', 'Refaire mon CV'), undefined, 'asked once');
+  page.close();
+});
+
+test('the page shows the message to the recruiter and the interview sheet', async () => {
+  const kit = { message: 'Bonjour,\nVotre offre', interview: [{ name: 'Linux', must: true, match: 'yes', proof: 'Dix ans de Linux.', skills: ['Linux'] }, { name: 'Kafka', must: false, match: 'no', proof: null, skills: [] }] };
+  const page = pageWith(OWN, { jobs: [{ id: 'j1', title: 'SRE', status: 'done', steps: [], service: true }], details: { j1: detail({ service: true, kit }) } });
+  await page.settle();
+  assert.equal(walk(page.$('jobs')).find((node) => node.tagName === 'TEXTAREA' && node.className === 'message').value, kit.message);
+  assert.match(page.$('jobs').textContent, /Linux \(requis\) : Raconte : « Dix ans de Linux\. »/);
+  assert.match(page.$('jobs').textContent, /Kafka : Ton CV n’en dit rien/);
+  page.close();
+});
+
+test('a failed run starts again from its button; a file to change gives the offer back and waits', async () => {
+  for (const [kind, label, said, reposted] of [['service', 'Réessayer maintenant', /./, true], ['scan', 'Reprendre cette offre', /Ton PDF est une image/, false]]) {
+    let jobs = [];
+    const posts = [];
+    const page = pageWith(OWN, { jobs: () => jobs, post: (body) => {
+      posts.push(body);
+      jobs = [{ id: `f${posts.length}`, title: 'SRE', status: posts.length === 1 ? 'failed' : 'queued', steps: [], service: true, failure: { kind } }];
+      return { status: 202, body: jobs };
+    } });
+    await page.settle();
+    page.$('source-files').files = [{ name: 'cv.txt', size: 3, arrayBuffer: async () => new Uint8Array([65, 66, 67]).buffer }];
+    page.$('source-files').dispatch('change');
+    page.$('paste').value = OFFER;
+    page.$('paste').dispatch('input');
+    await page.settle();
+    page.$('generate').click();
+    await page.settle();
+    await page.tick();
+    assert.equal(posts.length, 1, kind);
+    assert.match(page.$('jobs').textContent, said);
+    find(page, 'BUTTON', label).click();
+    await page.settle();
+    assert.equal(posts.length, reposted ? 2 : 1, kind);
+    if (reposted) assert.equal(posts[1].offers[0].text, posts[0].offers[0].text, 'the same offer');
+    else assert.equal(page.$('offers').childNodes.length, 1, 'the offer is back');
+    page.close();
+  }
+});
+
+test('CVs made on another device are explained, not missing', async () => {
+  const page = pageWith({ ...OWN, invite_elsewhere: true });
+  await page.settle();
+  assert.equal(page.$('invite-note').hidden, false);
+  assert.match(page.$('invite-note').textContent, /sur un autre appareil/);
+  page.close();
+});

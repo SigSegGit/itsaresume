@@ -154,7 +154,7 @@ test('itsacv invite --funnel: per invitation, CVs asked, made, opinions, last ac
   assert.equal(outreachFunnel(invites, log, feedback), [
     'Ana\tlive\tnot opened\t0 asked\t0 made\t0 opinions\tnever used',
     'Lou B.\trevoked\topened\t1 asked\t1 made\t0 opinions\tlast 2026-11-20',
-    'Sam D.\tlive\topened\t2 asked\t1 made\t1 opinion (4.0/5)\tlast 2026-11-24',
+    'Sam D.\tlive\topened\t2 asked\t1 made\tfailed: other 1\t1 opinion (4.0/5)\tlast 2026-11-24',
     'Zoé\tlive\topened 2026-11-26\t0 asked\t0 made\t0 opinions\tlast 2026-11-26',
     '',
   ].join('\n'));

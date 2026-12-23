@@ -154,7 +154,7 @@ test('a reloaded public page is the same visitor, and sees its running job', asy
   assert.match(cookie, /itsacv_visitor=[0-9a-f]{48}/);
   assert.match(cookie, /HttpOnly/i);
   assert.match(cookie, /Secure/i);
-  assert.match(cookie, /SameSite=Strict/i);
+  assert.match(cookie, /SameSite=Lax/i);
   const token = first.text.match(/name="csrf-token" content="([0-9a-f]+)"/)[1];
   const headers = { ...app.host, Origin: 'https://cv.example.org', 'X-CSRF-Token': token, 'Content-Type': 'application/json' };
   assert.equal((await call(app.port, { method: 'POST', path: '/api/jobs', headers, body: JSON.stringify({ offers: [{ title: 'SRE', text: PUBLIC_OFFER('Senior SRE') }] }) })).status, 202);
@@ -172,7 +172,7 @@ test('a reloaded public page is the same visitor, and sees its running job', asy
 // Seen 2026-11-06: the server restarted (a deploy) while the page was open,
 // and the next run was refused, "a missing or wrong CSRF token": visitors
 // live in memory. The page's token, sent as the header AND the HttpOnly,
-// SameSite=Strict cookie, is adopted again; the header alone is not.
+// SameSite=Lax cookie, is adopted again; the header alone is not.
 test('a public page opened before a restart can still post after it', async (t) => {
   const before = await startPublic(t);
   const first = await call(before.port, { headers: before.host });
@@ -216,12 +216,12 @@ test('compare: one job per available model, counted once in the quotas, one comp
   assert.match((await alice.get(`/api/groups/${id}/compare.md`)).text, /^# Comparaison : Fintech/);
 });
 
-test('public mode bans an IP and its visitors for 24 hours after more than ten requests in an hour', async (t) => {
+test('public mode bans an IP and its visitors for 24 hours after more than thirty requests in an hour', async (t) => {
   const app = await startPublic(t, { perDay: 1000, perVisitorPerHour: 1000, maxQueued: 1000 });
   const one = { offers: [{ title: 'SRE', text: PUBLIC_OFFER('Senior SRE') }] };
   const alice = await app.visit('203.0.113.7');
-  for (let i = 0; i < 10; i += 1) assert.ok(!banned(await alice.post('/api/jobs', one)), `request ${i + 1}`);
-  assert.ok(banned(await alice.post('/api/jobs', one)), 'the 11th is refused by the ban');
+  for (let i = 0; i < 30; i += 1) assert.ok(!banned(await alice.post('/api/jobs', one)), `request ${i + 1}`);
+  assert.ok(banned(await alice.post('/api/jobs', one)), 'the 31st is refused by the ban');
   const second = await app.visit('203.0.113.7');
   assert.ok(banned(await second.post('/api/jobs', one)), 'another visitor behind the same IP');
   assert.equal((await alice.get('/api/jobs')).status, 200, 'the page and status still work');
@@ -238,7 +238,7 @@ test('requests older than an hour do not count towards the ban', async (t) => {
   const one = { offers: [{ title: 'SRE', text: PUBLIC_OFFER('Senior SRE') }] };
   const alice = await app.visit('203.0.113.7');
   for (let round = 0; round < 3; round += 1) {
-    for (let i = 0; i < 6; i += 1) assert.ok(!banned(await alice.post('/api/jobs', one)), `round ${round} request ${i}`);
+    for (let i = 0; i < 18; i += 1) assert.ok(!banned(await alice.post('/api/jobs', one)), `round ${round} request ${i}`);
     app.clock.now += 61 * 60 * 1000;
   }
 });
@@ -259,7 +259,7 @@ test('the ban counts one visitor across several IPs', async (t) => {
   const app = await startPublic(t, { perDay: 1000, perVisitorPerHour: 1000, maxQueued: 1000 });
   const one = { offers: [{ title: 'SRE', text: PUBLIC_OFFER('Senior SRE') }] };
   const alice = await app.visit('203.0.113.7');
-  for (let i = 0; i < 10; i += 1) assert.ok(!banned(await alice.post('/api/jobs', one, `198.51.100.${i}`)));
+  for (let i = 0; i < 30; i += 1) assert.ok(!banned(await alice.post('/api/jobs', one, `198.51.100.${i}`)));
   assert.ok(banned(await alice.post('/api/jobs', one, '192.0.2.1')), 'a fresh IP, the same visitor');
 });
 

@@ -130,7 +130,7 @@ test('the A4 page prints alone, from a button wired in cv.js', () => {
   const css = read('cv.css');
   assert.match(css, /@page\s*\{[^}]*size:\s*A4[^}]*margin:\s*0/);
   assert.match(css, /@media print\s*\{[^@]*#notice[^@]*#print[^@]*display:\s*none/);
-  assert.match(read('cv.js'), /getElementById\('print'\)\.addEventListener\('click', \(\) => window\.print\(\)\)/);
+  assert.match(read('cv.js'), /getElementById\('print'\)\.addEventListener\('click', \(\) => \{\s+finish\(\);\s+window\.print\(\);/);
 });
 
 test('the fill is measured on the content, not on the fixed A4 box', () => {
@@ -144,7 +144,7 @@ test('the fill is measured on the content, not on the fixed A4 box', () => {
 test('an experience reads title, organisation, then dates (no float before the title)', () => {
   // Chrome's printed PDF gave every float:right date before any title (2.24d).
   const script = readFileSync(new URL('../web/cv.js', import.meta.url), 'utf8');
-  assert.match(script, /element\('div', 'head'\);\n\s*head\.append\(title, element\('span', 'org', [^\n]*\), element\('span', 'dates', experience\.dates\)\);/);
+  assert.match(script, /element\('div', 'head'\);\n\s*[\s\S]*?head\.append\(title, org, keyed\(element\('span', 'dates', experience\.dates\)/);
   assert.doesNotMatch(readFileSync(new URL('../web/cv.css', import.meta.url), 'utf8'), /float:/);
 });
 
@@ -251,4 +251,23 @@ test('the A4 page shows the coverage and copies the CV as text', () => {
   assert.match(html, /<p id="coverage"/);
   assert.match(script, /navigator\.clipboard\.writeText\(sheet\.innerText\)/);
   assert.match(script, /keywordCoverage\(page\.keywords \?\? \[\], sheet\.innerText\)/);
+});
+
+// 6.23: the person corrects the text on the page; the layout follows.
+test('a correction lands in the page data; an emptied line goes at the end, never the order while editing', () => {
+  const { correct, withoutEmpty } = runInContext(`${SOURCE}\n;({ correct, withoutEmpty });`, createContext({ URLSearchParams }));
+  const page = {
+    name: 'Sam', headline: 'SRE', contact: 'x', profile: ['Un', 'Deux'], labels: { env: 'Env : ' }, certifications: ['CKA', 'RHCE'], languages: ['Anglais'],
+    skill_groups: [{ title: 'Ops', items: ['Linux'] }, { title: 'Dev', items: ['Go'] }], education: [{ title: 'Master', details: ['2010'] }],
+    experiences: [{ title: 'SRE', org: 'Exemple', dates: '2019', env: 'Linux', items: [{ id: 'a.b-1', text: 'Un' }, { id: 'c', text: 'Deux' }] }],
+  };
+  for (const [key, text] of [['headline', ' SRE\n senior '], ['name', '  '], ['profile.0', ''], ['profile.1', 'Second'], ['skill_groups.0', 'Linux, , Ansible'], ['skill_groups.1', ''], ['education.0', 'Master, 2011'], ['certifications.0', ''],
+    ['experiences.0.org', 'Exemple SA'], ['experiences.0.title', ''], ['experiences.0.env', 'Env : Debian'], ['experiences.0.items.a.b-1', 'Mieux'], ['experiences.0.items.c', '']]) correct(page, key, text);
+  assert.equal(page.profile.length, 2, 'the order holds while the person edits');
+  withoutEmpty(page);
+  assert.deepEqual(JSON.parse(JSON.stringify(page)), {
+    name: 'Sam', headline: 'SRE senior', contact: 'x', profile: ['Second'], labels: { env: 'Env : ' }, certifications: ['RHCE'], languages: ['Anglais'],
+    skill_groups: [{ title: 'Ops', items: ['Linux', 'Ansible'] }], education: [{ title: 'Master, 2011', details: [] }],
+    experiences: [{ title: 'SRE', org: 'Exemple SA', dates: '2019', env: 'Debian', items: [{ id: 'a.b-1', text: 'Mieux' }] }],
+  });
 });
