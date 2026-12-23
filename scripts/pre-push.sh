@@ -8,7 +8,9 @@
 # Install once per clone (it then follows this file):
 #   printf '#!/bin/sh\nexec bash scripts/pre-push.sh\n' > .git/hooks/pre-push
 #
-# SKIP_SABOTAGE=1 git push   skips only the sabotage plans (say so in the PR).
+# Only the defences the branch can have blunted run (SABOTAGE_BASE): a few
+# minutes; the CI runs the plans whole. SKIP_SABOTAGE=1 is for an emergency.
+# A plan's "files" lacking something: python scripts/sabotage-select.py --fix
 # The cv plans run on the committed HEAD (worktrees): commit before pushing.
 # PREPUSH_BASE=<sha>         compares with that instead of origin/main.
 
@@ -64,14 +66,14 @@ root_plans=$(printf '%s\n' "$plans" | sed -n 's/^sabotage_root=//p')
 if [ -n "$root_plans" ]; then
     step "sabotage (router): $root_plans"
     # shellcheck disable=SC2086
-    out=$(bash scripts/sabotage-parallel.sh root $root_plans 2>&1) || { printf '%s\n' "$out" | grep -E "FAIL|REFUSED|BASELINE|failed" | head -12; failed=1; }
+    out=$(SABOTAGE_BASE=$base bash scripts/sabotage-parallel.sh root $root_plans 2>&1) || { printf '%s\n' "$out" | grep -E "FAIL|REFUSED|BASELINE|failed" | head -12; failed=1; }
     printf '%s\n' "$out" | tail -1
 fi
 if [ -n "$cv_plans" ]; then
     step "sabotage (cv): $cv_plans"
     # shellcheck disable=SC2086
     # In parallel worktrees of HEAD (scripts/sabotage-parallel.sh): minutes, not 45.
-    out=$(bash scripts/sabotage-parallel.sh cv $cv_plans 2>&1) || { printf '%s\n' "$out" | grep -E "FAIL|REFUSED|BASELINE|failed" | head -12; failed=1; }
+    out=$(SABOTAGE_BASE=$base bash scripts/sabotage-parallel.sh cv $cv_plans 2>&1) || { printf '%s\n' "$out" | grep -E "FAIL|REFUSED|BASELINE|failed" | head -12; failed=1; }
     printf '%s\n' "$out" | tail -1
 fi
 [ "$failed" -eq 0 ] || { step "refused: a sabotage defence is not verified (above)."; exit 1; }

@@ -36,4 +36,41 @@ for script in "$here/sabotage.py" "$here/../cv/scripts/sabotage.py"; do
     check "$tag: the file is restored" "$(cat "$work/a.txt")" "x1 x2 x3 x4 x5"
     rm -rf "$work"
 done
+# SABOTAGE_BASE (2026-12-23): only the defences the changes can have blunted.
+for script in "$here/sabotage.py" "$here/../cv/scripts/sabotage.py"; do
+    work=$(mktemp -d)
+    out=$(cd "$work" && SCRIPT="$(cd "$(dirname "$script")" && { pwd -W 2>/dev/null || pwd; })/sabotage.py" "$py" - <<'PY'
+import importlib.util, io, json, os, subprocess
+spec = importlib.util.spec_from_file_location('sabotage', os.environ['SCRIPT'])
+sabotage = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sabotage)
+def git(*args):
+    subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.org', '-c', 'core.autocrlf=false'] + list(args), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+def write(name, text):
+    with io.open(name, 'w', encoding='utf-8') as handle:
+        handle.write(text)
+def d(name, dead='x'):
+    return {'file': name + '.js', 'live': 'l', 'dead': dead, 'expect': ['test ' + name]}
+def names(base='HEAD'):
+    plan = json.load(io.open('plan.json', encoding='utf-8'))
+    return ''.join(sorted(sabotage.touched([(os.path.abspath('plan.json'), plan)], base, os.getcwd())[0][1]['defences']))
+git('init')
+for name in 'abcd':
+    write(name + '.js', 'l')
+    write(name + '.test.js', "'test %s'" % name)
+write('plan.json', json.dumps({'defences': {n: d(n) for n in 'abcd'}}))
+git('add', '-A'); git('commit', '-m', 'base')
+seen = [names() or 'none']
+write('a.js', 'changed'); seen.append(names())
+write('b.test.js', "'test b' changed"); seen.append(names())
+write('plan.json', json.dumps({'defences': dict({n: d(n) for n in 'abd'}, c=d('c', 'y'))})); seen.append(names())
+try:
+    names('nowhere'); seen.append('taken')
+except SystemExit:
+    seen.append('refused')
+print(' '.join(seen))
+PY
+    )
+    check "$(basename "$(dirname "$(dirname "$script")")"): SABOTAGE_BASE keeps what a file, a test or the plan changed" "$(printf '%s' "$out" | tr -d '\r')" "none a ab abc refused"
+done
 [ "$fails" -eq 0 ] && echo "sabotage shards: all cases pass" || { echo "$fails case(s) failed"; exit 1; }
