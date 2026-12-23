@@ -6,6 +6,7 @@
     "--test-reporter=tap"
   ],
   "files": [
+    "src/own-words.js",
     "src/complete.js",
     "src/kit.js",
     "src/reader.js",

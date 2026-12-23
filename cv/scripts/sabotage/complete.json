@@ -8,9 +8,11 @@
     "test/linkedin-pdf.test.js",
     "test/a4.test.js",
     "test/invitee-page.test.js",
-    "test/outside-it.test.js"
+    "test/outside-it.test.js",
+    "test/own-words.test.js"
   ],
   "files": [
+    "src/own-words.js",
     "src/analysis.js",
     "src/answers.js",
     "src/applications.js",
@@ -71,7 +73,8 @@
     "test/linkedin-pdf.test.js",
     "web/app.js",
     "web/cv.js",
-    "test/outside-it.test.js"
+    "test/outside-it.test.js",
+    "test/own-words.test.js"
   ],
   "defences": {
     "Completion: a few questions at most": {
@@ -328,6 +331,55 @@
       "dead": "const all = texts.join('\\n');",
       "expect": [
         "the reading is asked what the work shows, and keeps only what the text says"
+      ]
+    },
+    "Own words: a refused sentence is taken out": {
+      "file": "src/own-words.js",
+      "live": "    return !errors;\n",
+      "dead": "    return true;\n",
+      "expect": [
+        "a sentence in the offer’s words is taken out, the others stay, and the model is not asked again"
+      ]
+    },
+    "Own words: a refused headline is taken out": {
+      "file": "src/own-words.js",
+      "live": "  if (refused) {",
+      "dead": "  if (false) {",
+      "expect": [
+        "a refused headline gives way to the candidate’s own job title",
+        "no headline and no summary: the candidate’s own words, never a failure"
+      ]
+    },
+    "Own words: nothing left, the candidate speaks": {
+      "file": "src/own-words.js",
+      "live": "    summary = presentation(profile, lang);\n",
+      "dead": "",
+      "expect": [
+        "no headline and no summary: the candidate’s own words, never a failure"
+      ]
+    },
+    "Own words: the rest is still refused": {
+      "file": "src/own-words.js",
+      "live": "errors: validateAnalysis({ ...kept, from_profile: true }, profile, context).errors",
+      "dead": "errors: []",
+      "expect": [
+        "what is wrong elsewhere is still refused, whatever the summary"
+      ]
+    },
+    "Own words: only for a profile read from a file": {
+      "file": "src/own-words.js",
+      "live": "profile.from_file === true && !",
+      "dead": "!",
+      "expect": [
+        "a profile its owner wrote keeps the strict rule: one refused word refuses the answer"
+      ]
+    },
+    "Prompt: no ids of titles without titles": {
+      "file": "src/prompt.js",
+      "live": "system: profile.titles?.length ? system : untitled(system)",
+      "dead": "system",
+      "expect": [
+        "a profile without titles is never asked for the ids of titles"
       ]
     }
   }

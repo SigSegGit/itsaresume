@@ -146,8 +146,16 @@ finished step (1.1 to 6.21, 6.23 to 6.26) are in `HANDOVER-ARCHIVE.md`.
   from the work's own words too (`TEXT_SYSTEM`, each held to the text), a
   degree is judged on its subject, a diploma or certificate known by its
   letters, years in words. Measured with the real model on the laptop: 77, 90,
-  73, nothing invented. **Left**: `rehearse --as … --complete` on the real
-  site once deployed, then tick it.
+  73, nothing invented. On the real site (2026-12-23): the accountant 94.
+- [ ] **6.28 One refused sentence no longer refuses the CV** (2026-12-23). The
+  same rehearsal failed 2 times in 4 for the accountant: a sentence of the
+  headline or summary was refused, twice, so no CV; and every invented
+  person's first answer was refused, a call and 14 s lost each time. For a
+  profile read from a file, `src/own-words.js` takes the refused sentence out
+  and falls back on the candidate's own words; the checks are unchanged, and
+  the owner's profile keeps the strict rule. **Left**: once deployed,
+  `rehearse --as … --complete` for the three, the accountant three times, then
+  tick 6.27 and 6.28.
 - [ ] **6.4g** (2026-11-19, the owner) **An off-machine copy of the
   premium base, restored once.** Done and deployed: `premium/journal.js`
   (a base a day by `VACUUM INTO`, then a SQLite changeset per 5 minutes

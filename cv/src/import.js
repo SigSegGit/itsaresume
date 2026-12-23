@@ -112,6 +112,8 @@ export function fromJsonResume(resume) {
   const place = [oneLine(basics.location?.city), oneLine(basics.location?.region), oneLine(basics.location?.countryCode)].filter(Boolean).join(', ');
   return {
     version: 1,
+    // Its owner wrote no title or hook to choose from: src/own-words.js.
+    from_file: true,
     identity: { name: oneLine(basics.name) || DASH, email: contact('email'), phone: contact('phone'), location: both(place || DASH) },
     glance: [],
     profile_facts: oneLine(basics.summary) ? [{ id: 'summary', kind: 'hook', ...both(oneLine(basics.summary)) }] : [],

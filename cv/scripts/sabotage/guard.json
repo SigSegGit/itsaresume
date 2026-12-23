@@ -6,6 +6,7 @@
     "--test-reporter=tap"
   ],
   "files": [
+    "src/own-words.js",
     "src/complete.js",
     "src/kit.js",
     "src/linkedin-pdf.js",
@@ -321,8 +322,8 @@
     },
     "Evidence: the pipeline checks the answer against the verdicts": {
       "file": "src/pipeline.js",
-      "live": "validateAnalysis(analysis, profile, { language, assessment, offer })",
-      "dead": "validateAnalysis(analysis, profile, { language, offer })",
+      "live": "const context = { language, assessment, offer };",
+      "dead": "const context = { language, offer };",
       "expect": [
         "the model is never shown a skill the evidence rules out, and may not claim it"
       ]
@@ -1758,8 +1759,8 @@
     },
     "6.5d: nobullets asks for experience ids only": {
       "file": "src/prompt.js",
-      "live": "  return { system: noBullets ? NO_BULLETS_SYSTEM : slim",
-      "dead": "  return { system: noBullets ? SYSTEM : slim",
+      "live": "  const system = noBullets ? NO_BULLETS_SYSTEM : slim",
+      "dead": "  const system = noBullets ? SYSTEM : slim",
       "expect": [
         "ITSACV_PROMPT=nobullets sends experience headers without bullets; the code picks them (6.5d)"
       ]
