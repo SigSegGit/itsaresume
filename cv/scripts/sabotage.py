@@ -215,6 +215,34 @@ def verify(defence, command, root):
     return 'ok', 'red: ' + ', '.join(red)
 
 
+def touched(plans, base, root):
+    """SABOTAGE_BASE=<sha>: the plans with only the defences the changes since
+    then can have blunted: their own text, their file, or a file holding one of
+    the tests they expect. For the pre-push hook, minutes and not the hour that
+    had it skipped (2026-12-23); the CI still runs the plans whole."""
+    def git(*args):
+        done = subprocess.run(['git'] + list(args), cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        return done.stdout.decode('utf-8', 'replace') if done.returncode == 0 else None
+    names = git('diff', '--name-only', '--relative', base)
+    if names is None:
+        raise SystemExit('REFUSED: SABOTAGE_BASE=%s is no commit here' % base)
+    changed = set(names.split('\n')) - {''}
+    texts = []
+    for name in changed:
+        if 'test' in name and os.path.isfile(os.path.join(root, name)):
+            with io.open(os.path.join(root, name), encoding='utf-8', errors='replace') as handle:
+                texts.append(handle.read())
+    kept = []
+    for path, plan in plans:
+        relative = os.path.relpath(path, root).replace(os.sep, '/')
+        before = json.loads(git('show', '%s:./%s' % (base, relative)) or '{}').get('defences', {})
+        plan['defences'] = {name: defence for name, defence in plan['defences'].items()
+                            if before.get(name) != defence or defence['file'] in changed
+                            or any(test.replace("'", "\\'") in text or test in text for test in defence['expect'] for text in texts)}
+        kept.append((path, plan))
+    return kept
+
+
 def main():
     root = repo_root()
     # --shard I/N (or SABOTAGE_SHARD=I/N): only the defences whose rank, over
@@ -239,6 +267,9 @@ def main():
     for plan_path in paths:
         with io.open(plan_path, encoding='utf-8') as handle:
             plans.append((plan_path, json.load(handle)))
+
+    if os.environ.get('SABOTAGE_BASE'):
+        plans = touched(plans, os.environ['SABOTAGE_BASE'], root)
 
     rank = 0
     for _, plan in plans:

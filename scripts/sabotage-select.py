@@ -197,8 +197,29 @@ def check(root):
     return 1 if problems else 0
 
 
+def fix(root):
+    """Adds to each plan the "files" --check says it lacks; the rest is left as written."""
+    for _, prefix in TREES:
+        for path, plan in plans(root, prefix).items():
+            files, _ = needs(plan, os.path.join(root, prefix))
+            lacking = sorted(files - set(plan.get('files', [])))
+            if not lacking:
+                continue
+            where = os.path.join(root, prefix + path)
+            with io.open(where, encoding='utf-8', newline='') as handle:
+                text = handle.read()
+            head = re.search(r'"files": \[\s*', text)
+            text = text[:head.end()] + ''.join('"%s",\n    ' % name for name in lacking) + text[head.end():]
+            with io.open(where, 'w', encoding='utf-8', newline='') as handle:
+                handle.write(text)
+            print('%s: %d file(s) added' % (prefix + path, len(lacking)))
+    return check(root)
+
+
 def main():
     root = top()
+    if sys.argv[1:2] == ['--fix']:
+        return fix(root)
     if sys.argv[1:2] == ['--check']:
         return check(root)
     trees = {name: (prefix, plans(root, prefix)) for name, prefix in TREES}
