@@ -139,6 +139,15 @@ finished step (1.1 to 6.21, 6.23 to 6.26) are in `HANDOVER-ARCHIVE.md`.
      `invites.json` by `markOpened`; a preview robot does not count), asked,
      made, opinions; the step where people stop is the next step of this
      section.
+- [ ] **6.27 Someone outside IT is judged on their work** (2026-12-23). The
+  rehearsals of 6.25 on the real site gave a nurse with six years in intensive
+  care 30 for that job (accountant 30, salesperson 38): LinkedIn exports three
+  skills, and only a skill meets a requirement. Now the reading takes skills
+  from the work's own words too (`TEXT_SYSTEM`, each held to the text), a
+  degree is judged on its subject, a diploma or certificate known by its
+  letters, years in words. Measured with the real model on the laptop: 77, 90,
+  73, nothing invented. **Left**: `rehearse --as … --complete` on the real
+  site once deployed, then tick it.
 - [ ] **6.4g** (2026-11-19, the owner) **An off-machine copy of the
   premium base, restored once.** Done and deployed: `premium/journal.js`
   (a base a day by `VACUUM INTO`, then a SQLite changeset per 5 minutes

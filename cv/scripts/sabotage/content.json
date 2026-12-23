@@ -1909,7 +1909,7 @@
     },
     "Degree: the education answers, not the model": {
       "file": "src/normalize.js",
-      "live": "      const match = degree.met ? 'yes' : 'no';",
+      "live": "      const match = degree.near ? 'adjacent' : degree.met ? 'yes' : 'no';",
       "dead": "      const match = 'yes';",
       "expect": [
         "a degree below the one asked stays no, whatever the model read"

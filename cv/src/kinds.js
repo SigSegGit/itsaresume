@@ -19,9 +19,13 @@ export const STATES_YEARS = /\d+\s*\+?\s*(?:ans|years)(?![\p{L}])/iu;
 export const SENIOR_YEARS = 8;
 /** 2.40: the years a requirement asks for ("3 ans d'expérience DevOps"), or null. */
 export function yearsAsked(name) {
-  const found = /(?<![\p{L}\p{N}])(\d{1,2})\s*\+?\s*(?:ans|years?)(?![\p{L}])/iu.exec(String(name ?? ''));
-  return found ? Number(found[1]) : null;
+  const found = YEARS.exec(String(name ?? ''));
+  return found ? Number(found[1]) || NUMBERS[found[1].toLowerCase()] : null;
 }
+const NUMBERS = { un: 1, one: 1, deux: 2, two: 2, trois: 3, three: 3, quatre: 4, four: 4, cinq: 5, five: 5, six: 6, sept: 7, seven: 7, huit: 8, eight: 8, neuf: 9, nine: 9, dix: 10, ten: 10, quinze: 15, fifteen: 15 };
+const YEARS = new RegExp(`(?<![\\p{L}\\p{N}])(\\d{1,2}|${Object.keys(NUMBERS).join('|')})\\s*\\+?\\s*(?:ans?|years?)(?![\\p{L}])`, 'iu');
+/** Years asked of nothing in particular ("Cinq ans d'expérience professionnelle"): every experience counts. */
+export const anyExperience = (name) => /exp[ée]rience/i.test(name) && wordsOf(String(name).replace(YEARS, ' ')).every((word) => STOP.has(word) || GENERIC.has(word) || /^(?:professionnelles?|professional|minimum|moins|least|years?|ans)$/.test(word));
 /** A profile date ("2019", "12/2019") as a year with its months; none: now. */
 export const yearOf = (date, end) => {
   const found = /^(?:(\d{1,2})\/)?(\d{4})$/.exec(String(date ?? '').trim());
@@ -143,6 +147,13 @@ const levelsIn = (text) => LEVELS.flatMap((level, rank) => (level.test(text) ? [
 const [languageName, languageLevel] = [0, 1].map((part) => (line) => String(line ?? '').split(/\s+—\s+/)[part] ?? '');
 
 /**
+ * The first letters of a title's content words: offers name by them what a
+ * CV writes in full ("AFGSU niveau 2", "DCG").
+ */
+const initialsOf = (title) => wordsOf(title).filter((word) => !STOP.has(word)).map((word) => word.normalize('NFD')[0]).join('').toUpperCase();
+/** Whether `acronym` is those letters: all of them, or their start when it is long enough not to be chance. */
+const shortFor = (acronym, title) => /^\p{Lu}{3,}$/u.test(acronym) && (initialsOf(title) === acronym || (acronym.length >= 4 && initialsOf(title).startsWith(acronym)));
+/**
  * A certification an offer asks for: its word ("certification", "certifié",
  * "certified", not "certificats TLS") or a code offers name one by ("niveau
  * CKA"). Rodin, 2026-09-29: owning the skill is not holding the certificate.
@@ -157,6 +168,16 @@ const CERTIFICATION = /(?<![\p{L}\p{N}])(certifi(?:cations?|[ée]e?s?|ed)|CKA|CK
  */
 export function certificationOf(requirement, profile, lang) {
   const name = canonical(requirement.name);
+  const short = (profile.certifications ?? []).filter((line) => (name.match(/\p{L}+/gu) ?? []).some((word) => LANGUAGES.some((l) => shortFor(word, line[l] ?? ''))));
+  if (short.length) {
+    // "AFGSU niveau 2" is not met by the level 1.
+    const numbers = name.match(/\d+/g) ?? [];
+    return {
+      partial: !short.some((line) => numbers.every((number) => mentions(line[lang] ?? line.fr, number))),
+      stated: short.map((line) => line[lang] ?? line.fr),
+      expired: short.every((line) => LANGUAGES.some((l) => /expir/i.test(line[l] ?? ''))),
+    };
+  }
   if (!CERTIFICATION.test(name)) return null;
   // Each alternative ("AWS ou Azure"), its distinctive words: a line that says
   // them all is that certification; some only, another of the same family.
@@ -192,20 +213,40 @@ const studyYears = (text) => [
   ...STUDY_YEARS.flatMap(([pattern, years]) => (pattern.test(String(text ?? '')) ? [years] : [])),
 ];
 
+/** Diplomas an offer names by their letters alone ("DCG ou équivalent"). */
+const DIPLOMAS = /(?<![\p{L}\p{N}])(?:BTS|DUT|DEUST|BEP|DCG|DSCG)(?![\p{L}\p{N}])/u;
+/** What a degree's name says besides its subject. */
+const DEGREE_WORDS = /^(?:dipl[oô]m[ée]?e?s?|degrees?|[ée]coles?|school|[ée]tat|state|[ée]quivalente?s?|equivalent|exig[ée]e?|requise?|required|souhait[ée]e?|appr[ée]ci[ée]e?|obligatoire|minimum|niveau|level|formations?|sup[ée]rieure?s?|valide|reconnue?|titulaire)$/iu;
+/** The subjects a degree is asked in, one list of words per alternative ("infirmier anesthésiste"). */
+const subjectsOf = (name) => name.replace(/\([^()]*\)/g, ' ').split(/[/,]|(?<!\p{L})(?:ou|or)(?!\p{L})/iu)
+  .map((part) => (part.match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter((word) => !STOP.has(word.toLowerCase()) && !GENERIC.has(word.toLowerCase()) && !DEGREE_WORDS.test(word)))
+  .filter((words) => words.length);
+/** Whether a school's title says every word of one of the subjects, in full or by its letters. */
+function teaches(school, subjects) {
+  const titles = LANGUAGES.map((l) => String(school.title?.[l] ?? ''));
+  const said = new Set(titles.flatMap((title) => wordsOf(title).map(stem)));
+  return !subjects.length || subjects.some((words) => words.every((word) => said.has(stem(word.toLowerCase())) || titles.some((title) => title.split(/\s+—\s+/).some((part) => shortFor(word, part)))));
+}
+
 /**
  * The profile's answer to a degree requirement: met when a school reaches the
- * lowest level asked (any school when none is named). null when it asks for none.
+ * lowest level asked; when none is named, any school, `near` when it does not
+ * say the subject asked (a nurse is not a nurse anaesthetist: seen
+ * 2026-12-23, the diploma of the second granted to the first). null when it
+ * asks for none.
  */
 export function degreeOf(requirement, profile, lang) {
   const name = String(requirement.name ?? '');
-  if (!DEGREE.test(name)) return null;
+  if (!DEGREE.test(name) && !DIPLOMAS.test(name)) return null;
   const asked = studyYears(name);
   const needed = asked.length ? Math.min(...asked) : 0;
   const met = (profile.education ?? []).filter((school) => {
     const held = LANGUAGES.flatMap((l) => studyYears(school.title?.[l]));
     return held.length ? Math.max(...held) >= needed : needed === 0;
   });
-  return { met: met.length > 0, stated: met.map((school) => school.title[lang] ?? school.title.fr) };
+  const subjects = asked.length ? [] : subjectsOf(name);
+  const taught = met.filter((school) => teaches(school, subjects));
+  return { met: met.length > 0, near: met.length > 0 && !taught.length, stated: (taught.length ? taught : met).map((school) => school.title[lang] ?? school.title.fr) };
 }
 
 /**

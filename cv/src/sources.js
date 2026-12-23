@@ -152,16 +152,22 @@ export function mergeResumes(resumes) {
 }
 
 export const TEXT_SYSTEM = `You read texts about one person (an old CV, a profile, a web page) and answer ONE JSON object in the JSON Resume shape: {"basics":{"name","label","email","phone","summary"},"work":[{"name","position","startDate","endDate","highlights":[]}],"skills":[{"name","keywords":[]}],"education":[{"institution","studyType","area"}],"certificates":[{"name"}],"languages":[{"language","fluency"}]}.
-Copy every highlight and summary WORD FOR WORD from the texts; never rephrase, never add. Dates as YYYY or YYYY-MM. A skill only if the texts name it. Anything you cannot find: leave it out.`;
+Copy every highlight and summary WORD FOR WORD from the texts; never rephrase, never add. Dates as YYYY or YYYY-MM. A skill only if the texts name it.
+Skills: those the texts list as such, AND what the work itself shows, whatever the trade: each task, method, tool, product, field or care named in a highlight, as the 1 to 5 consecutive words that name it there, copied without the verb ("rapprochements bancaires", "liasse fiscale", "hémodialyse continue", "full sales cycle"). Not a personal quality, not a number, not an employer. At most 30, under 2 to 4 headings: the heading is "name", its skills are "keywords".
+Anything you cannot find: leave it out.`;
 
 const flat = (text) => oneLine(text).toLowerCase();
+
+/** A name taken from the middle of a sentence, as a list writes it: "rapprochements bancaires" -> "Rapprochements bancaires". */
+const titled = (name) => (/^\p{Ll}{4,}(?!\S)/u.test(name) ? name[0].toUpperCase() + name.slice(1) : name);
 
 /** 4.9: free texts -> JSON Resume through the model; code drops every sentence or skill the texts do not hold. */
 export async function profileFromTexts(texts, { llm }) {
   const { text } = await llm({ system: TEXT_SYSTEM, prompt: texts.map((source, index) => `--- text ${index + 1} ---\n${source}`).join('\n\n') });
   const resume = extractJson(text);
   const corpus = flat(texts.join('\n'));
-  const all = texts.join('\n');
+  // On one line: a PDF breaks "suivi quotidien de la / trésorerie" where its column ends.
+  const all = oneLine(texts.join('\n'));
   const dropped = [];
   const said = (sentence) => (corpus.includes(flat(sentence)) ? true : (dropped.push(sentence), false));
   const named = (name) => (mentions(all, name) ? true : (dropped.push(name), false));
@@ -199,7 +205,7 @@ export async function profileFromTexts(texts, { llm }) {
   for (const skill of resume.skills ?? []) {
     // The model is not asked for a level: one it gives is its own opinion.
     delete skill.level;
-    skill.keywords = (skill.keywords ?? []).filter(named);
+    skill.keywords = (skill.keywords ?? []).filter(named).map(titled);
   }
   resume.skills = (resume.skills ?? []).filter((skill) => skill.keywords.length || mentions(all, skill.name));
   return { resume, dropped };
