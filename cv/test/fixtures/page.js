@@ -10,6 +10,7 @@ import { createContext, runInContext } from 'node:vm';
 
 const SOURCE = readFileSync(new URL('../../web/app.js', import.meta.url), 'utf8');
 const I18N = readFileSync(new URL('../../web/i18n.js', import.meta.url), 'utf8');
+const SEARCH = readFileSync(new URL('../../web/search.js', import.meta.url), 'utf8');
 const HTML = readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8');
 
 class FakeNode {
@@ -107,7 +108,7 @@ class FakeElement extends FakeNode {
  * play a background tab), `settle()` to let pending work finish, `tick()` to fire
  * the timers due, and `close()` to leave every later fetch pending.
  */
-export function loadPage(server, { token = 't'.repeat(48), lang, now } = {}) {
+export function loadPage(server, { localStorage, token = 't'.repeat(48), lang, now } = {}) {
   const byId = new Map();
   // An element written with the hidden attribute starts hidden, as in a browser.
   for (const match of HTML.matchAll(/<(\w+)([^>]*)>/g)) {
@@ -134,9 +135,10 @@ export function loadPage(server, { token = 't'.repeat(48), lang, now } = {}) {
     const { status = 200, body = {} } = await server(path, init);
     return { ok: status >= 200 && status < 300, status, json: async () => JSON.parse(JSON.stringify(body)) };
   };
-  const context = createContext({ document, Node: FakeNode, fetch, console, btoa, setTimeout: (fn, ms) => { delays.push(ms); timers.push(fn); }, clearTimeout: () => {}, setInterval: (fn, ms) => { intervals.push({ fn, ms }); }, ...(now ? { Date: class extends Date { static now() { return now(); } } } : {}), ...(lang ? { navigator: { languages: [lang] } } : {}) });
+  const context = createContext({ document, Node: FakeNode, fetch, console, btoa, Blob, ...(localStorage ? { localStorage } : {}), setTimeout: (fn, ms) => { delays.push(ms); timers.push(fn); }, clearTimeout: () => {}, setInterval: (fn, ms) => { intervals.push({ fn, ms }); }, ...(now ? { Date: class extends Date { static now() { return now(); } } } : {}), ...(lang ? { navigator: { languages: [lang] } } : {}) });
   // 6.7: i18n.js first, as in the page (no browser language: French; `lang`, the browser's).
   runInContext(I18N, context, { filename: 'web/i18n.js' });
+  runInContext(SEARCH, context, { filename: 'web/search.js' });
   runInContext(`'use strict';\n${SOURCE}`, context, { filename: 'web/app.js' });
   const settle = async () => {
     for (let i = 0; i < 50; i += 1) await new Promise((resolve) => setImmediate(resolve));

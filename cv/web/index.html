@@ -18,6 +18,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/style.css">
   <script src="/i18n.js" defer></script>
+  <script src="/search.js" defer></script>
   <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -73,6 +74,7 @@
         <button type="button" role="tab" id="tab-stored" aria-selected="true" data-i18n>Mon profil</button>
       </div>
       <div id="sources-panel" hidden>
+        <p class="meta" id="kept-profile" hidden><span id="kept-name"></span> <button type="button" class="link" id="forget" data-i18n>Tout effacer de ce navigateur</button></p>
         <p class="meta" id="sources-help" data-i18n>Fichiers du candidat pour ce run seulement (rien n’est conservé) : export LinkedIn (.zip ou ses .csv), JSON Resume, ancien CV (.docx, .pdf), profil rédigé par une IA (.txt, .md).</p>
         <input type="file" id="source-files" multiple accept=".zip,.csv,.json,.docx,.pdf,.txt,.md">
         <p class="meta" id="sources-privacy" hidden><span data-i18n>Ton fichier est lu puis effacé ; le CV généré est supprimé peu après. Le temps du calcul, l’offre et ton profil sont transmis à un fournisseur d’IA (Anthropic en principe, sinon un autre, listé dans la notice).</span> <a href="/privacy.html" data-i18n>Données personnelles</a></p>
@@ -112,6 +114,8 @@
       <label class="model" for="profile" id="profile-row" hidden><span data-i18n>Profil</span>
         <select id="profile"></select>
       </label>
+      <button type="button" class="secondary" id="compare" hidden data-i18n>À quelles offres postuler ?</button>
+      <div id="compare-result" hidden><p class="help" data-i18n>De la mieux à la moins bien couverte par ton CV actuel, sans décompter de CV. C’est un ordre, pas un score : le CV adapté dira plus.</p><ol id="compare-rows" class="compared-list"></ol></div>
       <button type="button" class="secondary" id="rank" hidden data-i18n>Classer et garder les 3 meilleures</button>
       <button type="button" class="secondary" id="match" hidden data-i18n>Classer les profils pour cette offre</button>
       <p class="meta" id="rank-result" hidden></p>
@@ -144,6 +148,13 @@
       <h2 id="jobs-title"><span class="step">3</span> <span data-i18n>CV générés</span></h2>
       <p class="empty" id="jobs-empty" data-i18n>Les CV apparaîtront ici, un par offre, avec leur rapport : qualification, exigences couvertes, preuves.</p>
       <div class="jobs" id="jobs" aria-live="polite"></div>
+    </section>
+
+    <section class="card" id="search-card" aria-labelledby="search-title" hidden>
+      <h2 id="search-title" data-i18n>Ma recherche</h2>
+      <p class="meta" id="search-summary"></p>
+      <ul id="search-rows" class="kept-list"></ul>
+      <p class="help" data-i18n>Gardé dans ce navigateur seulement, sur cet appareil.</p>
     </section>
 
     <section class="card" id="feedback-card" aria-labelledby="feedback-title" hidden>

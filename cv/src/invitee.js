@@ -15,6 +15,9 @@ export const PUBLIC_TEXT = {
   offer: (max) => `Colle le texte de l’offre (${max.toLocaleString('fr-FR')} caractères au plus).`,
   invite: `Un CV sur ton propre profil se fait sur invitation : pour en avoir une, ${ASK}.`,
   completed: 'Ce CV a déjà été complété, ou n’attend aucune réponse : recharge la page.',
+  kept: 'Ton profil gardé ne se lit plus : refais un CV avec ton fichier, puis garde-le de nouveau.',
+  busy: 'Service momentanément saturé, réessaie dans quelques minutes.',
+  explored: (most) => `Tu as comparé ${most} offres avec ce lien : c’est le maximum. Tu peux encore faire tes CV.`,
   used: (quota) => `Tes ${quota} CV offerts sont utilisés. Pour en avoir d’autres, ${ASK}.`,
   expired: (ms) => `CV supprimé au bout de ${Math.max(1, Math.round(ms / 60_000))} min pour ta confidentialité : relance la génération (sans décompter de crédit).`,
 };

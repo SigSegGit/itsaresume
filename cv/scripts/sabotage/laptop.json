@@ -6,6 +6,8 @@
     "--test-reporter=tap"
   ],
   "files": [
+    "src/explore.js",
+    "src/own-words.js",
     "src/complete.js",
     "src/kit.js",
     "src/linkedin-pdf.js",

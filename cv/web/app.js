@@ -39,6 +39,7 @@ const SERVER_PATTERNS = [
   [/^Tes (\d+) CV offerts sont utilisés\. Pour en avoir d’autres, réponds au message LinkedIn qui t’a envoyé le lien\.$/, 'Tes {v0} CV offerts sont utilisés. Pour en avoir d’autres, réponds au message LinkedIn qui t’a envoyé le lien.'], // i18n: key
   [/^CV supprimé au bout de (\d+) min pour ta confidentialité : relance la génération \(sans décompter de crédit\)\.$/, 'CV supprimé au bout de {v0} min pour ta confidentialité : relance la génération (sans décompter de crédit).'], // i18n: key
   [/^Ce texte ne ressemble pas à une offre d’emploi \(entre (\d+) et (\d+) caractères\) : colle le texte d’une offre\.$/, 'Ce texte ne ressemble pas à une offre d’emploi (entre {v0} et {v1} caractères) : colle le texte d’une offre.'], // i18n: key
+  [/^Tu as comparé (\d+) offres avec ce lien : c’est le maximum\. Tu peux encore faire tes CV\.$/, 'Tu as comparé {v0} offres avec ce lien : c’est le maximum. Tu peux encore faire tes CV.'], // i18n: key
   [/^« (.+) » : une phrase de (\d+) à (\d+) caractères, ce que tu as fait\.$/, '« {v0} » : une phrase de {v1} à {v2} caractères, ce que tu as fait.'], // i18n: key
   [/^Trop de demandes : accès suspendu pour (\d+) h\.$/, 'Trop de demandes : accès suspendu pour {v0} h.'], // i18n: key
   [/^Au plus (\d+) CV par heure et par visiteur : réessaie plus tard\.$/, 'Au plus {v0} CV par heure et par visiteur : réessaie plus tard.'], // i18n: key
@@ -308,11 +309,12 @@ async function refreshStatus() {
       $('invite-note').textContent = invite === 'invalid' ? t('Ce lien d’invitation n’est plus valable : pour en avoir un nouveau, réponds au message LinkedIn qui t’a envoyé le lien.')
         : elsewhere ? t('Un CV a déjà été fait avec ce lien, sur un autre appareil ou un autre navigateur : il ne s’affiche que là-bas.') : '';
       $('sources-privacy').hidden = false;
+      if (candidate) mine.show();
       $('threshold-row').hidden = true;
       // A recruiter reads the owner's CV: the candidate's profile; an invitee, their own.
       $('foot-profile').replaceChildren(candidate ? t('Chaque ligne du CV vient de ton profil, rien n’est inventé') : t('Chaque ligne du CV vient du profil du candidat, rien n’est inventé'), ' · ', h('a', { href: '/privacy.html', text: t('Données personnelles') }));
       $('split').hidden = true;
-      $('add').hidden = true;
+      if (!candidate) $('add').hidden = true;
       $('status-router').hidden = true;
       $('status-layout').hidden = true;
       $('foot-owner').textContent = t('Aucune candidature envoyée · l’offre est analysée par une IA, sous le contrôle du code');
@@ -358,6 +360,26 @@ async function refreshStatus() {
 /* ---------- Offers ---------- */
 
 const offers = [];
+// 6.29: what the visitor keeps on this device (web/search.js).
+const storage = (() => {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+})();
+const mine = globalThis.search.create({
+  $, h, t, api, storage, offers, showError, renderOffers: () => renderOffers(),
+  make: (offer) => {
+    const others = offers.filter((other) => other !== offer);
+    offers.splice(0, offers.length, offer);
+    $('tab-sources').click();
+    $('generate').click();
+    // The others wait for their turn.
+    offers.push(...others);
+    renderOffers();
+  },
+});
 
 function showError(message) {
   const box = $('offers-error');
@@ -437,6 +459,7 @@ function renderOffers() {
   }));
   $('rank').hidden = !rankAllowed || offers.length <= RANK_TOP;
   $('match').hidden = !rankAllowed || offers.length !== 1;
+  mine.render();
   const button = $('generate');
   // 2.47: a pasted offer is enough, no "add" step first.
   button.disabled = (offers.length === 0 && !$('paste').value.trim()) || !modelsReady;
@@ -548,7 +571,8 @@ function setupOffers() {
     const heavy = chosen.find((file) => file.size > MAX_SOURCE_BYTES);
     if (heavy) throw new Error(t('{v0} : fichier trop gros (3 Mo au plus). Pour LinkedIn, le PDF de ton profil (Plus → Enregistrer au format PDF) suffit.', { v0: heavy.name }));
     if (chosen.reduce((sum, file) => sum + file.size, 0) > MAX_SOURCES_BYTES) throw new Error(t('Tes fichiers dépassent 5 Mo à eux tous : garde les plus utiles.'));
-    const files = await Promise.all(chosen.map(async (file) => ({ name: file.name, data: await base64Of(file) })));
+    const kept = chosen.length ? null : mine.source();
+    const files = kept ? [{ name: kept.name, data: await base64Of(new Blob([kept.text])) }] : await Promise.all(chosen.map(async (file) => ({ name: file.name, data: await base64Of(file) })));
     const links = local ? $('source-links').value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean) : [];
     if (!files.length && !links.length) {
       $('source-files').focus?.();
@@ -853,6 +877,7 @@ function resultOf(job, detail) {
       detail.skipped ? h('p', { class: 'gaps', text: t('Non fait : {v0}', { v0: detail.skipped.reason }) }) : null)),
     h('div', { class: 'downloads' }, downloads),
     Number.isFinite(detail.before) ? h('p', { class: 'help', text: t('Score avant tes réponses : {v0} ; maintenant : {v1}.', { v0: detail.before, v1: fit.score }) }) : null,
+    job.service ? mine.keepButton(job) : null,
     detail.completion ? completionOf(job, detail) : null,
     ...(detail.kit ? kitOf(detail.kit) : []),
     h('details', {}, h('summary', { text: t('Exigences de l’offre ({v0})', { v0: scored.length }) }), requirementsTable(scored)),
@@ -1025,7 +1050,10 @@ async function poll() {
       }
       const jobs = await api('/api/jobs');
       for (const job of jobs) {
-        if (job.status === 'done' && !details.has(job.id)) details.set(job.id, await api(`/api/jobs/${job.id}`));
+        if (job.status === 'done' && !details.has(job.id)) {
+          details.set(job.id, await api(`/api/jobs/${job.id}`));
+          if (job.service) await mine.done(job);
+        }
         renderJob(job);
         if (job.status === 'failed') completing.get(job.id)?.();
       }

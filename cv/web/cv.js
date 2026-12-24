@@ -28,6 +28,15 @@ const PALETTES = {
 const DEFAULTS = { layout: 'linear', highlight: 1, detail: 2, pages: 1, palette: 'marine' };
 const CHOICES = { layout: ['linear', 'columns'], highlight: [0, 1, 2, 3], detail: [1, 2, 3], pages: [1, 2], palette: Object.keys(PALETTES) };
 
+/** The page of a CV kept by web/search.js, or null. */
+function keptPage(id, storage = globalThis.localStorage) {
+  try {
+    return JSON.parse(storage.getItem('itsaresume.search')).applications.find((entry) => entry.id === id)?.page ?? null;
+  } catch {
+    return null;
+  }
+}
+
 const round = (value) => Math.round(value * 100) / 100;
 
 /** The options from a query string; anything unknown falls back to its default (the run's palette first). */
@@ -329,9 +338,10 @@ async function start() {
     }
   });
   const job = new URLSearchParams(location.search).get('job') ?? '';
-  const response = await fetch(`/api/jobs/${encodeURIComponent(job)}/page`);
-  if (!response.ok) return say(t('CV introuvable : relancez la génération depuis la page d’accueil.'));
-  const page = await response.json();
+  // 6.29: a CV the visitor kept in this browser: the server forgot it long ago.
+  const keptId = new URLSearchParams(location.search).get('kept');
+  const page = keptId ? keptPage(keptId) : await fetch(`/api/jobs/${encodeURIComponent(job)}/page`).then((response) => (response.ok ? response.json() : null));
+  if (!page) return say(t('CV introuvable : relancez la génération depuis la page d’accueil.'));
   await document.fonts?.ready;
   const controls = Object.fromEntries(Object.keys(CHOICES).map((name) => [name, document.getElementById(name)]));
   const draw = () => {

@@ -51,6 +51,32 @@ function idFor(text, taken) {
 /** More than any CV holds: past it, the rest is left out and said so (a file made to be slow, 2026-12-22). */
 const MOST = { jobs: 60, bullets: 60, groups: 60, skills: 400 };
 
+/**
+ * 6.29: a profile read from a file, back to the JSON Resume it can be read
+ * from again with no model: what the visitor keeps on their own device.
+ */
+export function toJsonResume(profile) {
+  const text = (value) => (value?.fr && value.fr !== DASH ? value.fr : undefined);
+  const plain = (value) => (value && value !== DASH ? value : undefined);
+  const day = (value) => (plain(value) ? String(value).replace(/^(\d{2})\/(\d{4})$/, '$2-$1') : undefined);
+  const { identity } = profile;
+  const names = new Map(profile.skill_groups.map((group) => [group.id, group.title.fr]));
+  const groups = new Map();
+  for (const skill of profile.skills) {
+    const at = `${skill.group} ${skill.level}`;
+    if (!groups.has(at)) groups.set(at, { name: names.get(skill.group), level: skill.level, keywords: [] });
+    groups.get(at).keywords.push(skill.name);
+  }
+  return {
+    basics: { name: plain(identity.name), email: plain(identity.email), phone: plain(identity.phone), summary: text(profile.profile_facts?.[0]), location: { city: text(identity.location) } },
+    work: profile.experiences.map((job) => ({ name: text(job.org), position: text(job.title), startDate: day(job.start), endDate: day(job.end), highlights: job.bullets.map((bullet) => bullet.fr) })),
+    skills: [...groups.values()],
+    education: (profile.education ?? []).map((school) => ({ studyType: text(school.title) })),
+    certificates: (profile.certifications ?? []).map((line) => ({ name: line.fr })),
+    languages: (profile.languages ?? []).map((line) => ({ language: line.fr })),
+  };
+}
+
 export function fromJsonResume(resume) {
   const basics = resume?.basics ?? {};
   const worked = (resume?.work ?? []).filter((job) => oneLine(job.name ?? job.company) || oneLine(job.position));
@@ -112,6 +138,8 @@ export function fromJsonResume(resume) {
   const place = [oneLine(basics.location?.city), oneLine(basics.location?.region), oneLine(basics.location?.countryCode)].filter(Boolean).join(', ');
   return {
     version: 1,
+    // Its owner wrote no title or hook to choose from: src/own-words.js.
+    from_file: true,
     identity: { name: oneLine(basics.name) || DASH, email: contact('email'), phone: contact('phone'), location: both(place || DASH) },
     glance: [],
     profile_facts: oneLine(basics.summary) ? [{ id: 'summary', kind: 'hook', ...both(oneLine(basics.summary)) }] : [],

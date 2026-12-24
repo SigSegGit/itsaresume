@@ -399,3 +399,10 @@ table.applications td input + input { margin-top: 4px; }
 .claim { display: grid; gap: 6px; }
 .claim[hidden] { display: none; }
 .completion textarea, .completion select, .kit textarea { box-sizing: border-box; width: 100%; max-width: 100%; font: inherit; }
+
+/* 6.29: Ma recherche */
+.kept-list, .compared-list { list-style: none; margin: 0; padding: 0; }
+.kept-list > li, .compared-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem 0; border-top: 1px solid var(--line, #ddd); }
+.compared-list > li p { flex-basis: 100%; margin: 0; }
+.kept-list .follow-up { flex-basis: 100%; }
+#compare-result { margin: .75rem 0; }

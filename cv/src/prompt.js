@@ -166,6 +166,14 @@ const EXPERIENCE_RULE = '- experiences: for each relevant experience, 2 to 5 bul
 const NO_BULLETS_SYSTEM = SYSTEM.replace(EXPERIENCE_RULE, '- experiences: the ids of the relevant experiences, each with bullets [] (the bullets are chosen elsewhere).');
 
 /**
+ * A profile without titles is not told of their ids: an accountant's answer
+ * gave them, and an empty headline and summary (2026-12-23).
+ */
+const untitled = (system) => system
+  .replace(/ "headline_ids": \[[^\]]*\],\n "summary_ids": \[[^\]]*\],\n/, '')
+  .split('\n').filter((line) => !line.startsWith('- When the catalogue lists Titles')).join('\n');
+
+/**
  * 6.5f: the same task, a shorter answer. A listed requirement is its id, its
  * match and its skills; titles and facts replace the free headline and
  * summary when the profile has them. The honesty rules are the same lines.
@@ -188,7 +196,8 @@ function slimSystem(profile) {
 
 export function buildPrompt(profile, offer, listed = [], { compact = false, shortlist: offered = false, noTerms = false, offerTerms = false, noBullets = false, slim = false } = {}) {
   const lines = ['CATALOGUE', '', ...skillLines(profile, compact, termFilter(offer, { noTerms, offerTerms })), '', ...experienceLines(profile, noBullets), ...offerLines(offer), ...listedLines(profile, listed, offered), languageLine(offer)];
-  return { system: noBullets ? NO_BULLETS_SYSTEM : slim && listed.length ? slimSystem(profile) : SYSTEM, prompt: lines.join('\n') };
+  const system = noBullets ? NO_BULLETS_SYSTEM : slim && listed.length ? slimSystem(profile) : SYSTEM;
+  return { system: profile.titles?.length ? system : untitled(system), prompt: lines.join('\n') };
 }
 
 // 2.37: Groq's free tier allows 8 000 tokens a minute; the whole analysis

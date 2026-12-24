@@ -3,7 +3,9 @@
 // 1. A short call lists what the offer asks for (src/listing.js).
 // 2. The analysis call gets the catalogue, the offer and that list.
 // 3. Its answer is merged with the list, normalised (safe repairs: move or
-//    remove, never touch the free text), then validated.
+//    remove, never touch the free text), then validated. For a profile read
+//    from a visitor's file, a refused headline or sentence is taken out
+//    (src/own-words.js) and does not refuse the rest.
 // The model gets one retry, told exactly what was wrong; an answer still
 // invalid after that is refused, never rendered, and kept for diagnosis.
 
@@ -11,6 +13,7 @@ import { ANSWER_KEYS, analysisSchema, buildPrompt, buildSplitPrompts, promptOpti
 import { extractJson } from './llm.js';
 import { validateAnalysis } from './analysis.js';
 import { normalize } from './normalize.js';
+import { inOwnWords, readFromFile } from './own-words.js';
 import { detectLanguage } from './language.js';
 import { listRequirements, sharedListing, mergeListed } from './listing.js';
 
@@ -119,7 +122,12 @@ export async function analyse({ profile, offer, llm: call, listingLlm = null, as
       const normalised = normalize(merged.analysis, profile, { assessment, offer });
       analysis = normalised.analysis;
       repairs = [...lifted.repairs, ...merged.repairs, ...normalised.repairs];
-      errors = validateAnalysis(analysis, profile, { language, assessment, offer }).errors;
+      const context = { language, assessment, offer };
+      if (readFromFile(profile)) {
+        const own = inOwnWords(analysis, profile, context);
+        ({ analysis, errors } = own);
+        repairs.push(...own.repairs);
+      } else errors = validateAnalysis(analysis, profile, context).errors;
     } catch (error) {
       errors = [error.message];
     }

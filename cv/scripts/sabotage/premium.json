@@ -6,6 +6,7 @@
     "--test-reporter=tap"
   ],
   "files": [
+    "src/own-words.js",
     "premium/accounts.js",
     "premium/extension/linkedin.js",
     "premium/preview.js",

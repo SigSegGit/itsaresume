@@ -12,6 +12,7 @@
     "test/local-browser.test.js"
   ],
   "files": [
+    "src/own-words.js",
     "src/complete.js",
     "src/linkedin-pdf.js",
     "src/questions.js",
