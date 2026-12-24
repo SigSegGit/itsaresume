@@ -1,0 +1,220 @@
+{
+  "surface": "public",
+  "command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "test/search.test.js"
+  ],
+  "files": [
+    "src/analysis.js",
+    "src/answers.js",
+    "src/applications.js",
+    "src/ats.js",
+    "src/compare.js",
+    "src/complete.js",
+    "src/contract.js",
+    "src/coverage.js",
+    "src/eta.js",
+    "src/evidence.js",
+    "src/explore.js",
+    "src/feedback.js",
+    "src/fit.js",
+    "src/guard.js",
+    "src/http.js",
+    "src/image.js",
+    "src/import.js",
+    "src/importance.js",
+    "src/instructions.js",
+    "src/intake.js",
+    "src/invitee.js",
+    "src/invites.js",
+    "src/kinds.js",
+    "src/language.js",
+    "src/lexicon.js",
+    "src/libre.js",
+    "src/links.js",
+    "src/listing.js",
+    "src/llm.js",
+    "src/models.js",
+    "src/normalize.js",
+    "src/own-words.js",
+    "src/pipeline.js",
+    "src/profile.js",
+    "src/profiles.js",
+    "src/prompt.js",
+    "src/qa.js",
+    "src/questions.js",
+    "src/reader.js",
+    "src/render.js",
+    "src/report.js",
+    "src/run.js",
+    "src/score.js",
+    "src/server.js",
+    "src/sources.js",
+    "src/style.js",
+    "src/tailor.js",
+    "src/text.js",
+    "src/view.js",
+    "src/word.js",
+    "test/fixtures/page.js",
+    "test/importance.test.js",
+    "test/server-harness.js",
+    "web/search.js",
+    "test/search.test.js"
+  ],
+  "defences": {
+    "Kept profile: levels survive": {
+      "file": "src/import.js",
+      "live": "level: skill.level, keywords: [] }",
+      "dead": "keywords: [] }",
+      "expect": [
+        "a profile kept as a JSON Resume reads back the same, a completed one too"
+      ]
+    },
+    "Kept profile: dates read back": {
+      "file": "src/import.js",
+      "live": "'$2-$1') : undefined",
+      "dead": "'$1/$2') : undefined",
+      "expect": [
+        "a profile kept as a JSON Resume reads back the same, a completed one too"
+      ]
+    },
+    "Compare: judged by the rules of a CV": {
+      "file": "src/explore.js",
+      "live": "  }, structuredClone(profile), { offer });",
+      "dead": "  }, { ...structuredClone(profile), skills: [], education: [] }, { offer });",
+      "expect": [
+        "an offer of one’s own trade is covered, another trade’s is not, by code alone"
+      ]
+    },
+    "Compare: an offer is listed once": {
+      "file": "src/explore.js",
+      "live": "    cache.write(offer, listed);",
+      "dead": "",
+      "expect": [
+        "an offer is listed once: the CV made next reads the same list; an unreadable one is not kept"
+      ]
+    },
+    "Compare: a listing is forgotten in time": {
+      "file": "src/explore.js",
+      "live": "return entry && entry.at > now() - ttlMs ? entry.listed : null;",
+      "dead": "return entry ? entry.listed : null;",
+      "expect": [
+        "an offer is listed once: the CV made next reads the same list; an unreadable one is not kept"
+      ]
+    },
+    "Compare: an unreadable offer is no result": {
+      "file": "src/explore.js",
+      "live": "    if (!listed.length) throw new Error('nothing listed');\n",
+      "dead": "",
+      "expect": [
+        "an offer is listed once: the CV made next reads the same list; an unreadable one is not kept"
+      ]
+    },
+    "Compare: invited visitors only": {
+      "file": "src/server.js",
+      "live": "        if (!invite) throw new HttpError(403, PUBLIC_TEXT.invite);\n        const { resume",
+      "dead": "        const { resume",
+      "expect": [
+        "comparing an offer: invited visitors only, bounded, uncounted when it fails, and no CV used"
+      ]
+    },
+    "Compare: bounded per invitation": {
+      "file": "src/server.js",
+      "live": "if ((explored.get(invite) ?? 0) >= most)",
+      "dead": "if (false)",
+      "expect": [
+        "comparing an offer: invited visitors only, bounded, uncounted when it fails, and no CV used"
+      ]
+    },
+    "Compare: a failure is not counted": {
+      "file": "src/server.js",
+      "live": "          explored.set(invite, Math.max(0, explored.get(invite) - 1));\n",
+      "dead": "",
+      "expect": [
+        "comparing an offer: invited visitors only, bounded, uncounted when it fails, and no CV used"
+      ]
+    },
+    "Compare: the reason is never sent": {
+      "file": "src/server.js",
+      "live": "new HttpError(502, PUBLIC_TEXT.busy)",
+      "dead": "new HttpError(502, String(error.message))",
+      "expect": [
+        "comparing an offer: invited visitors only, bounded, uncounted when it fails, and no CV used"
+      ]
+    },
+    "Compare: the profile has a size": {
+      "file": "src/server.js",
+      "live": " || JSON.stringify(resume).length > MAX_RESUME",
+      "dead": "",
+      "expect": [
+        "comparing an offer: invited visitors only, bounded, uncounted when it fails, and no CV used"
+      ]
+    },
+    "Keep: nothing before they say so": {
+      "file": "web/search.js",
+      "live": "$('search-card').hidden = !shown || !kept;",
+      "dead": "$('search-card').hidden = false;",
+      "expect": [
+        "keeping a CV, comparing offers, then making one: no file sent again"
+      ]
+    },
+    "Keep: no file sent again": {
+      "file": "web/search.js",
+      "live": "source: () => (shown && kept ?",
+      "dead": "source: () => (false ?",
+      "expect": [
+        "keeping a CV, comparing offers, then making one: no file sent again"
+      ]
+    },
+    "Keep: erased when asked": {
+      "file": "web/search.js",
+      "live": "        storage.removeItem(KEY);\n",
+      "dead": "",
+      "expect": [
+        "keeping a CV, comparing offers, then making one: no file sent again"
+      ]
+    },
+    "Keep: one entry per CV": {
+      "file": "web/search.js",
+      "live": ".filter((entry) => entry.id !== id);\n    return",
+      "dead": ";\n    return",
+      "expect": [
+        "what is kept: one entry per CV, a corrupt or refused storage said"
+      ]
+    },
+    "Keep: a refused storage is said": {
+      "file": "web/search.js",
+      "live": "      return true;\n    } catch {\n      return false;",
+      "dead": "      return true;\n    } catch {\n      return true;",
+      "expect": [
+        "what is kept: one entry per CV, a corrupt or refused storage said"
+      ]
+    },
+    "Follow-up: a week, not sooner": {
+      "file": "web/search.js",
+      "live": "now - entry.sentAt >= FOLLOW_UP_DAYS * DAY",
+      "dead": "now - entry.sentAt >= 0",
+      "expect": [
+        "a follow-up is due a week after the sending, never once answered"
+      ]
+    },
+    "Follow-up: never once answered": {
+      "file": "web/search.js",
+      "live": "entry.status === 'sent' && Number",
+      "dead": "Number",
+      "expect": [
+        "a follow-up is due a week after the sending, never once answered"
+      ]
+    },
+    "Compare: the best covered first": {
+      "file": "web/search.js",
+      "live": "(b.fit?.score ?? -1) - (a.fit?.score ?? -1) || a.at - b.at",
+      "dead": "a.at - b.at",
+      "expect": [
+        "keeping a CV, comparing offers, then making one: no file sent again"
+      ]
+    }
+  }
+}

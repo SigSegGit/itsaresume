@@ -25,7 +25,7 @@ test('the page holds no inline script, style or handler, and loads nothing from 
   assert.ok(!/\sstyle=/.test(html), 'inline style');
   assert.ok(!/\son[a-z]+=/.test(html), 'inline handler');
   const urls = [...html.matchAll(/<(?!a\b)[a-z]+\b[^>]*\b(?:src|href)="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(urls.sort(), ['/app.js', '/favicon.svg', '/i18n.js', '/icon-180.png', '/style.css']);
+  assert.deepEqual(urls.sort(), ['/app.js', '/favicon.svg', '/i18n.js', '/icon-180.png', '/search.js', '/style.css']);
   // 2.47: links are not loads; two leave the site, the source and its CI, opened apart.
   const links = [...html.matchAll(/<a\b[^>]*>/g)].map((match) => match[0]);
   const away = links.filter((link) => /href="https?:/.test(link));

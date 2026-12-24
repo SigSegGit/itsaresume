@@ -29,6 +29,7 @@ import { compareRuns, compareMarkdown, publicComparison } from './compare.js';
 import { addTokens } from './llm.js';
 import { invitationOf } from './invites.js';
 import { completedProfile } from './complete.js';
+import { toJsonResume } from './import.js';
 import { decoded, escapeHtml, HEADERS, HttpError, MAX_BODY, readBody, sameToken, send } from './http.js';
 import { PUBLIC_FILES, publicStatus, view } from './view.js';
 import { createEstimates, typicalTimes } from './eta.js';
@@ -59,6 +60,7 @@ const STATIC = {
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   // 6.7: both languages, loaded first by every page.
   '/i18n.js': ['i18n.js', 'text/javascript; charset=utf-8'],
+  '/search.js': ['search.js', 'text/javascript; charset=utf-8'],
   // 2.47: the sample offer of the public page's demo button.
   '/sample-offer.js': ['sample-offer.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
@@ -101,6 +103,10 @@ const DAY = 24 * HOUR;
 const MAX_VISITORS = 10_000;
 /** Attempts an hour past which an address is banned (the owner, 2026-12-23: 10 shut out a whole office). */
 export const BAN_AFTER = 30;
+/** 6.29: offers one invitation may compare, comparisons at once, and the largest profile they are compared to. */
+const EXPLORE_PER_INVITE = 30;
+const MAX_EXPLORING = 3;
+const MAX_RESUME = 200_000;
 // Finished jobs kept in memory (each holds its offer text and its result).
 const MAX_JOBS = 1_000;
 /** How long a public visitor keeps their jobs across reloads. */
@@ -154,6 +160,9 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
   };
   // 2026-11-24: own-profile CVs given per invitation label (kept across a deploy).
   const inviteRuns = new Map();
+  // 6.29: offers compared per invitation: a short model call each, no CV.
+  const explored = new Map();
+  let exploring = 0;
   // 2026-11-30: visitors whose page came with a code that names no live
   // invitation (revoked, mistyped, cut): told at once, not after their upload.
   // Memory only, on purpose: after a restart (a deploy) a dead link reads
@@ -351,7 +360,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
         .filter((job) => job.status === 'done' && job.visitor && job.result?.dir && !job.service)
         .slice(-(publicMode.maxJobs ?? MAX_JOBS))
         .map((job) => ({ id: job.id, visitor: job.visitor, title: job.title, model: job.model, via: job.via, dir: job.result.dir }));
-      deps.state.save({ accepted, bans: [...bans], visitors: [...visitors.keys()].map((visitor) => [visitor, invited.get(visitor) ?? null]), jobs: done, inviteRuns: [...inviteRuns] });
+      deps.state.save({ accepted, bans: [...bans], visitors: [...visitors.keys()].map((visitor) => [visitor, invited.get(visitor) ?? null]), jobs: done, inviteRuns: [...inviteRuns], explored: [...explored] });
     } catch (error) {
       process.stderr.write(`itsacv serve: the public state cannot be written: ${error.message ?? error}\n`);
     }
@@ -363,6 +372,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
       for (const entry of saved?.accepted ?? []) accepted.push({ at: entry.at, client: entry.client });
       for (const [key, until] of saved?.bans ?? []) if (until > now) bans.set(key, until);
       for (const [label, count] of saved?.inviteRuns ?? []) if (typeof label === 'string' && Number.isSafeInteger(count)) inviteRuns.set(label, count);
+      for (const [label, count] of saved?.explored ?? []) if (typeof label === 'string' && Number.isSafeInteger(count)) explored.set(label, count);
       for (const [visitor, code] of (saved?.visitors ?? []).slice(-(publicMode.maxVisitors ?? MAX_VISITORS))) {
         if (!/^[0-9a-f]{48}$/.test(visitor)) continue;
         visitors.set(visitor, new Set());
@@ -654,7 +664,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
           if (!comparison) throw new HttpError(404, 'not found');
           return send(response, 200, compareMarkdown(group.title, comparison), 'text/markdown; charset=utf-8', { 'Content-Disposition': 'attachment; filename="comparaison.md"' });
         }
-        const match = path.match(/^\/api\/jobs\/([0-9a-f-]{36})(?:\/files\/([a-z]+\.[a-z]+)|\/(page))?$/);
+        const match = path.match(/^\/api\/jobs\/([0-9a-f-]{36})(?:\/files\/([a-z]+\.[a-z]+)|\/(page|keep))?$/);
         // Public: a job is its visitor's alone; to anyone else it does not exist.
         const job = match && (!publicMode || visitors.get(readerOf(request))?.has(match[1])) && jobs.get(match[1]);
         if (!job) throw new HttpError(404, 'not found');
@@ -663,6 +673,12 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
         // 2.24a: the CV as ranked data, for the browser's A4 page.
         if (match[3]) {
           if (!job.result?.page) throw new HttpError(404, 'not found');
+          // 6.29: what the visitor may keep on their own device; the server forgets it as before.
+          if (match[3] === 'keep') {
+            if (!job.service || !job.result.profile) throw new HttpError(404, 'not found');
+            const { profile, analysis } = job.result;
+            return send(response, 200, { title: job.title, score: analysis.fit.score, lang: analysis.language, resume: toJsonResume(profile), page: { ...job.result.page, palette: job.style?.palette ?? null } });
+          }
           // 4.x: the page follows the palette the run was made with.
           return send(response, 200, { ...job.result.page, palette: job.style?.palette ?? null });
         }
@@ -689,7 +705,7 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
       if (!fromAddon && (publicMode ? !visitor : !sameToken(request.headers['x-csrf-token'], token))) throw new HttpError(403, publicMode ? PUBLIC_TEXT.session : 'a missing or wrong CSRF token');
       if (!/^application\/json\b/.test(request.headers['content-type'] ?? '')) throw new HttpError(415, 'JSON only');
       // A job may bring its own profile files: the owner's, or a visitor's in service mode.
-      const files = path === '/api/jobs' && (!publicMode || publicMode.service);
+      const files = (path === '/api/jobs' || path === '/api/explore') && (!publicMode || publicMode.service);
       let body;
       try {
         body = JSON.parse(await readBody(request, files || path === '/api/offer-text' ? MAX_IMAGE_BODY : MAX_BODY));
@@ -747,6 +763,31 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
           return send(response, 200, { rows: await deps.rank({ offers: named, top }) });
         } catch (error) {
           throw new HttpError(502, String(error.message ?? error));
+        }
+      }
+      // 6.29: one offer against the profile the visitor keeps: no credit, a bounded number.
+      if (path === '/api/explore') {
+        if (!publicMode?.service || !deps.explore) throw new HttpError(404, 'not found');
+        const invite = inviteOf(visitor);
+        if (!invite) throw new HttpError(403, PUBLIC_TEXT.invite);
+        const { resume, offer } = body ?? {};
+        if (typeof offer !== 'string' || !offer.trim() || offer.length > MAX_TEXT) throw new HttpError(400, PUBLIC_TEXT.offer(MAX_TEXT));
+        if (offerQuality(offer) === 'no') throw new HttpError(400, `Ce texte ne ressemble pas à une offre d’emploi (entre ${OFFER_CHARS.min} et ${OFFER_CHARS.max} caractères) : colle le texte d’une offre.`);
+        if (!resume || typeof resume !== 'object' || JSON.stringify(resume).length > MAX_RESUME) throw new HttpError(400, PUBLIC_TEXT.kept);
+        const most = publicMode.explorePerInvite ?? EXPLORE_PER_INVITE;
+        if ((explored.get(invite) ?? 0) >= most) throw new HttpError(429, PUBLIC_TEXT.explored(most));
+        if (exploring >= MAX_EXPLORING) throw new HttpError(429, PUBLIC_TEXT.busy);
+        exploring += 1;
+        explored.set(invite, (explored.get(invite) ?? 0) + 1);
+        try {
+          return send(response, 200, await deps.explore({ resume, offer }));
+        } catch (error) {
+          // Not compared: not counted. The reason may quote their file: never sent.
+          explored.set(invite, Math.max(0, explored.get(invite) - 1));
+          throw /resume/.test(String(error.message)) ? new HttpError(400, PUBLIC_TEXT.kept) : new HttpError(502, PUBLIC_TEXT.busy);
+        } finally {
+          exploring -= 1;
+          persist();
         }
       }
       // 4.5: the owner's own: profiles ranked for one offer, a profile imported.

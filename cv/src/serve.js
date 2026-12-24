@@ -8,6 +8,7 @@ import { createApp } from './server.js';
 import { loadedFrom, loadProfile, readRun, reusableRun, runName, tailorOffer } from './run.js';
 import { offerApart } from './reader.js';
 import { profileFromSources, readOffer } from './sources.js';
+import { explore, memoryListings } from './explore.js';
 import { isImageFile, offerFromImage } from './image.js';
 import { pageData } from './tailor.js';
 import { appendQaLog, readQaLog, SPLIT, withModel } from './qa.js';
@@ -138,7 +139,10 @@ export async function serve({ profile: profilePath, profilesDir, out, url, port,
     const loaded = loadProfile(profilePath);
     return { ...result, view: jobView(result, loaded), page: pageData(loaded.profile, result.analysis) };
   };
+  const seen = memoryListings();
   const deps = {
+    // 6.29: an offer against a visitor's kept profile; billed as their CV is.
+    explore: publicMode ? ({ resume, offer }) => explore({ resume, offer, llm: withModel(asCustomer(llm), 'auto'), cache: seen }) : undefined,
     status: async () => ({ ...(await status({ profilePath, url, useWord, out })), styles: { templates: listTemplates(), palettes: Object.keys(PALETTES), default: DEFAULT_STYLE } }),
     profiles: () => [...profiles().keys()],
     split: (text) => splitOffers({ text, llm }),
@@ -190,9 +194,11 @@ export async function serve({ profile: profilePath, profilesDir, out, url, port,
       // 6.23: the offer was listed once: the completed CV is judged on the same list, with no second call.
       const listing = prepared?.from && join(prepared.from, '.listings');
       if (folder && listing && existsSync(listing)) cpSync(listing, join(folder, '.listings'), { recursive: true });
+      const known = folder && !prepared && seen.read(offer);
+      if (known) fileListingCache(join(folder, '.listings')).write(offer, known);
       const result = folder ? await removedOnFailure(folder, run) : await run(out);
       // Kept in memory beside the run, gone with it.
-      const asked = visitorsOwn && !prepared ? { profile: loaded.profile, completion: completionOf({ profile: loaded.profile, analysis: result.analysis }) } : {};
+      const asked = visitorsOwn ? { profile: loaded.profile, ...(prepared ? {} : { completion: completionOf({ profile: loaded.profile, analysis: result.analysis }) }) } : {};
       return { ...result, ...(folder ? { folder } : {}), ...asked, view: { ...jobView(result, loaded), kit: applicationKit(loaded.profile, result.analysis, { title }) }, page: pageData(loaded.profile, result.analysis) };
     },
     // Public mode: the same offer is answered from its best-rated run, with no model call.

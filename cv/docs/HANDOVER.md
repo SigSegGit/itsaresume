@@ -156,6 +156,17 @@ finished step (1.1 to 6.21, 6.23 to 6.26) are in `HANDOVER-ARCHIVE.md`.
   the owner's profile keeps the strict rule. **Left**: once deployed,
   `rehearse --as … --complete` for the three, the accountant three times, then
   tick 6.27 and 6.28.
+- [ ] **6.29 A job search, not one CV** (2026-12-24, the owner: "un bon gros
+  feature gap"). For an invited visitor, all kept in their own browser
+  (`web/search.js`, localStorage, only once they press "Garder"): their
+  profile as a JSON Resume (`toJsonResume`), so the next CV needs no file and
+  no reading call; each CV, reopened with `/cv.html?kept=` after the server
+  forgot it; its status, and the follow-up written a week after the sending.
+  And "À quelles offres postuler ?": `POST /api/explore` (`src/explore.js`),
+  one listing call per offer, the rest by code, no CV credit, 30 per
+  invitation. Measured on the three invented people: the right offer 44 to 81,
+  another trade's 21 at most; between offers of one trade it is not measured
+  yet. **Left**: once deployed, play it on the real site, then tick.
 - [ ] **6.4g** (2026-11-19, the owner) **An off-machine copy of the
   premium base, restored once.** Done and deployed: `premium/journal.js`
   (a base a day by `VACUUM INTO`, then a SQLite changeset per 5 minutes

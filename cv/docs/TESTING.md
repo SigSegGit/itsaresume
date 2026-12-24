@@ -1296,6 +1296,19 @@ property it proves.
 | rows to verify make a CV partial, only missing must-haves make it not qualified | Qualification (2.48): a row to verify is no missing must |
 | 2.56: service-minded is a personal quality; a service mesh stays a skill | Quality (2.56): service-minded is a quality |
 
+## `test/search.test.js`
+
+| Property (the test name) | Sabotage defences |
+|---|---|
+| a profile kept as a JSON Resume reads back the same, a completed one too | Kept profile: levels survive; Kept profile: dates read back |
+| an offer of one’s own trade is covered, another trade’s is not, by code alone | Compare: judged by the rules of a CV |
+| an offer is listed once: the CV made next reads the same list; an unreadable one is not kept | Compare: an offer is listed once; Compare: a listing is forgotten in time; Compare: an unreadable offer is no result |
+| what is kept: one entry per CV, a corrupt or refused storage said | Keep: one entry per CV; Keep: a refused storage is said |
+| a follow-up is due a week after the sending, never once answered | Follow-up: a week, not sooner; Follow-up: never once answered |
+| keeping a CV, comparing offers, then making one: no file sent again | Keep: nothing before they say so; Keep: no file sent again; Keep: erased when asked; Compare: the best covered first |
+| comparing an offer: invited visitors only, bounded, uncounted when it fails, and no CV used | Compare: invited visitors only; Compare: bounded per invitation; Compare: a failure is not counted; Compare: the reason is never sent; Compare: the profile has a size |
+| what may be kept is the visitor’s own finished CV, to them alone | — |
+
 ## `test/serve-contract.test.js`
 
 | Property (the test name) | Sabotage defences |
@@ -1518,6 +1531,6 @@ property it proves.
 | 2.40: a yes is never lowered by the count (an umbrella skill no bullet cites counts 0) | — |
 | 2.40: a requirement stating no number of years is left to the other rules | — |
 
-**999 tests, 796 of them covered by at least one sabotage defence.**
+**1007 tests, 803 of them covered by at least one sabotage defence.**
 
 Defences naming a test that does not exist: "Anglais professionnel" is met by the profile's "Anglais — bilingue", and counts, "Compétences obligatoires : Ansible, DevOps.": DevOps is must, "Conteneurisation" marked no by the model comes out yes through Docker, "Cycle de delivery" marked no by the model comes out yes through Jenkins, "Expérience SQL" marked no is met through the profile's expert PostgreSQL, "Idéalement, une première expérience GCP.": GCP is nice, "Il y a plus de 10 serveurs Linux à administrer.": Linux is left to the model, "It would be a big plus to know Sigstore.": Sigstore is nice, "Kafka serait un plus. | Compétences requises : Kafka, Linux.": Kafka is must, "Kubernetes is not required for this role.": Kubernetes is left to the model, "La connaissance d'Ansible n'est pas obligatoire mais sera appréciée.": Ansible is nice, "Maîtrise du SQL" marked no is met through the profile's expert PostgreSQL, "Nice to have: | - Kafka | - Terraform | ": Terraform is nice, "Profil souhaité : | - PostgreSQL | ": PostgreSQL is left to the model, "Scrum Master" asks for no degree, "Un plus grand nombre de clusters PostgreSQL.": PostgreSQL is left to the model, "Une certification AWS est un atout.": AWS is left to the model, "Une connaissance de Kafka, Terraform et Ansible serait appréciée.": Kafka is nice, a Bac+5 in the education meets "Diplôme ingénieur ou Master informatique", a Bac+5 in the education meets "école d'ingénieurs ou équivalent", stem: automation and automated are one word, stem: process and processes are one word, stem: product and production are two words
