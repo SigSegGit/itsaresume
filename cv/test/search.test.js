@@ -84,13 +84,14 @@ test('what is kept: one entry per CV, a corrupt or refused storage said', () => 
 });
 
 test('a follow-up is due a week after the sending, never once answered', () => {
-  const kept = search.withStatus(search.withRun(null, 'a', { title: 'Comptable', lang: 'fr', resume: RESUME }, 0), 'a', 'sent', 0);
+  const kept = search.withStatus(search.withRun(null, 'a', { title: 'Comptable', lang: 'fr', resume: RESUME, follow_up: 'Envoyée le {date}.' }, 0), 'a', 'sent', 0);
   const [entry] = kept.applications;
   assert.equal(search.due(entry, 6 * DAY), false);
   assert.equal(search.due(entry, 7 * DAY), true);
   assert.equal(search.due(search.withStatus(kept, 'a', 'interview').applications[0], 30 * DAY), false);
-  assert.match(search.followUp(entry, 'Karim'), /« Comptable », envoyée le 0?1\/01\/1970[\s\S]*Karim$/);
-  assert.match(search.followUp({ ...entry, lang: 'en' }, 'Karim'), /^Hello,/);
+  const noon = { ...entry, sentAt: 12 * 3600_000 };
+  assert.equal(search.followUp(noon), 'Envoyée le 01/01/1970.');
+  assert.equal(search.followUp({ ...noon, lang: 'en' }), 'Envoyée le 1970-01-01.');
 });
 
 const STATUS = { profile: { name: 'Demo', skills: 3 }, router: { up: true }, models: {}, layout: {}, public: true, service: true, invited: true, invite: 'valid', invite_left: 2, invite_quota: 3, can_generate: true };
@@ -177,6 +178,7 @@ test('what may be kept is the visitor’s own finished CV, to them alone', async
   await finished(guest, job.id, 'done');
   const kept = JSON.parse((await guest.get(`/api/jobs/${job.id}/keep`)).text);
   assert.deepEqual([kept.title, kept.score, kept.lang, kept.resume.basics.name, kept.page.name], ['Comptable', 72, 'fr', 'Karim Exemple', 'Karim']);
+  assert.match(kept.follow_up, /« Comptable », envoyée le \{date\}[\s\S]*Karim Exemple$/);
   const other = await app.visit('203.0.113.12', `/?i=${CODE}`);
   assert.equal((await other.get(`/api/jobs/${job.id}/keep`)).status, 404);
 });

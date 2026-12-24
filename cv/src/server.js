@@ -20,7 +20,7 @@ import { LINKEDIN_FILES } from './import.js';
 import { DEFAULT_PROFILE, ID } from './profiles.js';
 import { resolveStyle } from './style.js';
 import { COMMENT_MAX, PRICES } from './feedback.js';
-import { applicationsCsv, followUp, STATUSES, summary, weekly } from './applications.js';
+import { applicationsCsv, followUp, STATUSES, summary, weekly, followUpDraft } from './applications.js';
 import { offerQuality, OFFER_CHARS } from './intake.js';
 import { OFFER_FILES } from './sources.js';
 import { isImageFile } from './image.js';
@@ -673,14 +673,13 @@ export function createApp({ deps, token = randomBytes(24).toString('hex'), publi
         // 2.24a: the CV as ranked data, for the browser's A4 page.
         if (match[3]) {
           if (!job.result?.page) throw new HttpError(404, 'not found');
-          // 6.29: what the visitor may keep on their own device; the server forgets it as before.
-          if (match[3] === 'keep') {
-            if (!job.service || !job.result.profile) throw new HttpError(404, 'not found');
-            const { profile, analysis } = job.result;
-            return send(response, 200, { title: job.title, score: analysis.fit.score, lang: analysis.language, resume: toJsonResume(profile), page: { ...job.result.page, palette: job.style?.palette ?? null } });
-          }
           // 4.x: the page follows the palette the run was made with.
-          return send(response, 200, { ...job.result.page, palette: job.style?.palette ?? null });
+          const page = { ...job.result.page, palette: job.style?.palette ?? null };
+          if (match[3] === 'page') return send(response, 200, page);
+          // 6.29: what the visitor may keep on their own device; the server forgets it as before.
+          if (!job.service || !job.result.profile) throw new HttpError(404, 'not found');
+          const { profile, analysis } = job.result;
+          return send(response, 200, { title: job.title, score: analysis.fit.score, lang: analysis.language, resume: toJsonResume(profile), page, follow_up: followUpDraft({ title: job.title, sent: '{date}' }, profile, analysis.language) });
         }
         if (!match[2]) return send(response, 200, { ...view(job, { detail: true, publicMode }), ...timesOf(job) });
         const type = DOWNLOADS[match[2]];

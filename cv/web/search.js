@@ -37,13 +37,11 @@ globalThis.search = (() => {
   }
   /** Sent a week ago and still no answer. */
   const due = (entry, now = Date.now()) => entry.status === 'sent' && Number.isFinite(entry.sentAt) && now - entry.sentAt >= FOLLOW_UP_DAYS * DAY;
-  /** The follow-up in the offer's language: the title, the date and the name, nothing else. */
-  function followUp(entry, name) {
+  /** The follow-up the server wrote with the CV (src/applications.js, in the offer's language), the day it was sent put in. */
+  function followUp(entry) {
     const sent = new Date(entry.sentAt);
     const [day, month, year] = [String(sent.getDate()).padStart(2, '0'), String(sent.getMonth() + 1).padStart(2, '0'), sent.getFullYear()];
-    return entry.lang === 'en'
-      ? `Hello,\n\nI am following up on my application for the "${entry.title}" position, sent on ${year}-${month}-${day}. I am still very interested: could you tell me where the recruitment process stands?\n\nI remain available for a call at your convenience.\n\nBest regards,\n${name}`
-      : `Bonjour,\n\nJe me permets de revenir vers vous au sujet de ma candidature au poste « ${entry.title} », envoyée le ${day}/${month}/${year}. Le poste m'intéresse toujours : pourriez-vous me dire où en est le processus de recrutement ?\n\nJe reste disponible pour un échange à votre convenance.\n\nBien cordialement,\n${name}`;
+    return String(entry.follow_up ?? '').replace('{date}', entry.lang === 'en' ? `${year}-${month}-${day}` : `${day}/${month}/${year}`);
   }
   /** Compared offers, the best covered first; one that could not be read last. */
   const ranked = (rows) => rows.map((row, at) => ({ ...row, at })).sort((a, b) => (b.fit?.score ?? -1) - (a.fit?.score ?? -1) || a.at - b.at);
@@ -81,7 +79,7 @@ globalThis.search = (() => {
       let reminder = null;
       if (due(entry)) {
         const message = h('textarea', { rows: 9, class: 'message', 'aria-label': t('Message de relance') });
-        message.value = followUp(entry, nameOf());
+        message.value = followUp(entry);
         reminder = h('details', { class: 'follow-up' }, h('summary', { text: t('Sans réponse depuis {v0} jours : relance prête', { v0: Math.floor((Date.now() - entry.sentAt) / DAY) }) }), message);
       }
       return h('li', { class: 'kept' },
