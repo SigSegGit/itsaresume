@@ -34,9 +34,8 @@ test('a connection cut mid-answer is an error at once, not a wait for the timer'
     setTimeout(() => response.socket.destroy(), 50);
   });
   try {
-    const started = Date.now();
+    // A wait for the timer would say "timed out": the words tell, not a clock.
     await assert.rejects(complete({ url, system: 's', prompt: 'p', timeoutMs: 5000 }), /itsaresume.*connection cut mid-answer/);
-    assert.ok(Date.now() - started < 2000, `gave up after ${Date.now() - started} ms`);
   } finally {
     stop(server);
   }

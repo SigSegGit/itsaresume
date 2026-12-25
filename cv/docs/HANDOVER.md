@@ -1,7 +1,7 @@
 <!-- ITSACV-STATE
 NEXT: 6.22
 TITLE: ten strangers through the whole way; the funnel says where they stop, and that is the next step
-WRITTEN-AT: 2026-12-23
+WRITTEN-AT: 2026-12-25
 -->
 
 # Handover — the CV generator (`cv/`)
@@ -139,7 +139,7 @@ finished step (1.1 to 6.21, 6.23 to 6.26) are in `HANDOVER-ARCHIVE.md`.
      `invites.json` by `markOpened`; a preview robot does not count), asked,
      made, opinions; the step where people stop is the next step of this
      section.
-- [ ] **6.27 Someone outside IT is judged on their work** (2026-12-23). The
+- [x] **6.27 Someone outside IT is judged on their work** (2026-12-23). The
   rehearsals of 6.25 on the real site gave a nurse with six years in intensive
   care 30 for that job (accountant 30, salesperson 38): LinkedIn exports three
   skills, and only a skill meets a requirement. Now the reading takes skills
@@ -147,16 +147,16 @@ finished step (1.1 to 6.21, 6.23 to 6.26) are in `HANDOVER-ARCHIVE.md`.
   degree is judged on its subject, a diploma or certificate known by its
   letters, years in words. Measured with the real model on the laptop: 77, 90,
   73, nothing invented. On the real site (2026-12-23): the accountant 94.
-- [ ] **6.28 One refused sentence no longer refuses the CV** (2026-12-23). The
+- [x] **6.28 One refused sentence no longer refuses the CV** (2026-12-23). The
   same rehearsal failed 2 times in 4 for the accountant: a sentence of the
   headline or summary was refused, twice, so no CV; and every invented
   person's first answer was refused, a call and 14 s lost each time. For a
   profile read from a file, `src/own-words.js` takes the refused sentence out
   and falls back on the candidate's own words; the checks are unchanged, and
-  the owner's profile keeps the strict rule. **Left**: once deployed,
-  `rehearse --as … --complete` for the three, the accountant three times, then
-  tick 6.27 and 6.28.
-- [ ] **6.29 A job search, not one CV** (2026-12-24, the owner: "un bon gros
+  the owner's profile keeps the strict rule. On the real site
+  (2026-12-25): 6 CVs asked, 6 made, 46 to 54 s, the accountant 4 times in 4;
+  94, nurse 84, salesperson 75.
+- [x] **6.29 A job search, not one CV** (2026-12-24, the owner: "un bon gros
   feature gap"). For an invited visitor, all kept in their own browser
   (`web/search.js`, localStorage, only once they press "Garder"): their
   profile as a JSON Resume (`toJsonResume`), so the next CV needs no file and
@@ -165,8 +165,9 @@ finished step (1.1 to 6.21, 6.23 to 6.26) are in `HANDOVER-ARCHIVE.md`.
   And "À quelles offres postuler ?": `POST /api/explore` (`src/explore.js`),
   one listing call per offer, the rest by code, no CV credit, 30 per
   invitation. Measured on the three invented people: the right offer 44 to 81,
-  another trade's 21 at most; between offers of one trade it is not measured
-  yet. **Left**: once deployed, play it on the real site, then tick.
+  another trade's 21 at most. On the real site (2026-12-25), the accountant:
+  own offer 86, accounts payable 30, finance director 14, controller 6, nurse
+  6; 4 to 6 s each, no credit used.
 - [ ] **6.4g** (2026-11-19, the owner) **An off-machine copy of the
   premium base, restored once.** Done and deployed: `premium/journal.js`
   (a base a day by `VACUUM INTO`, then a SQLite changeset per 5 minutes

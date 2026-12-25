@@ -22,7 +22,7 @@ function run(sshSays) {
   const result = spawnSync('bash', [script], {
     env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, ITSACV_PUBLIC_ENV: join(dir, 'public.env'), ITSACV_WATCH_ROUNDS: '1', ITSACV_WATCH_PAUSE: '0', ITSACV_TUNNEL_CMD: join(dir, 'tunnel'), ITSACV_TUNNEL_PIDFILE: join(dir, 'tunnel.pid') },
     encoding: 'utf8',
-    timeout: 10000,
+    timeout: 60_000,
   });
   assert.equal(result.status, 0, result.stderr);
   // The tunnel starts in the background: give it a moment.

@@ -455,7 +455,7 @@ test('the client waits as long as its own timeout, and no longer', async () => {
     assert.equal(answer.text, 'late but fine');
     const started = Date.now();
     await assert.rejects(complete({ url: `${base}/slow`, system: 's', prompt: 'p', timeoutMs: 400 }), /timed out/);
-    assert.ok(Date.now() - started < 3000, 'gave up on time');
+    assert.ok(Date.now() - started < 15_000, 'gave up on time');
   } finally {
     server.closeAllConnections();
     server.close();

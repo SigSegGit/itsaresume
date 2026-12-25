@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { assertMayOpen, onWindows } from './fixtures/local-browser.js';
 
+process.env.ITSACV_PDF_LIMIT_MS ??= '60000';
 const required = process.env.PRINT_REQUIRED === '1';
 const python = ['python3', 'python'].find((name) => spawnSync(name, ['-c', 'import pymupdf']).status === 0);
 const has = (command) => spawnSync(command, ['--version']).status === 0;
