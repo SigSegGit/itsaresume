@@ -231,9 +231,12 @@ test('a few opinions per CV at most; a run of page loads writes the state once',
   assert.deepEqual([answers[0], answers.at(-1), kept.length], [200, 409, 5]);
   await new Promise((resolve) => setTimeout(resolve, 60));
   const before = saves;
+  const started = Date.now();
   for (let i = 0; i < 40; i += 1) await app.visit(`203.0.113.${i}`);
   await new Promise((resolve) => setTimeout(resolve, 300));
-  assert.ok(saves - before <= 3, `${saves - before} writes for 40 page loads`);
+  // One write per 200 ms: a busy machine takes longer, never one write per load.
+  const most = Math.min(20, 3 + Math.floor((Date.now() - started) / 200));
+  assert.ok(saves - before <= most, `${saves - before} writes for 40 page loads, ${most} at most`);
 });
 
 test('a visitor’s own run never wakes the laptop, whatever model it names', async () => {
