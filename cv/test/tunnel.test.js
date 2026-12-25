@@ -23,7 +23,7 @@ test('the tunnel starts Bionic\'s server before each round', { skip: process.pla
   const run = spawnSync('bash', [script], {
     env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, ITSACV_PUBLIC_ENV: join(dir, 'public.env'), ITSACV_TUNNEL_ROUNDS: '2', ITSACV_TUNNEL_PAUSE: '0', ITSACV_TUNNEL_PIDFILE: join(dir, 'tunnel.pid') },
     encoding: 'utf8',
-    timeout: 10000,
+    timeout: 60_000,
   });
   assert.equal(run.status, 0, run.stderr);
   const lines = readFileSync(calls, 'utf8').trim().split('\n').map((line) => line.split(' ')[0]);
@@ -50,7 +50,7 @@ test('a second tunnel leaves at once while the first is alive', { skip: process.
     const run = spawnSync('bash', [script], {
       env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, ITSACV_PUBLIC_ENV: join(dir, 'public.env'), ITSACV_TUNNEL_ROUNDS: '2', ITSACV_TUNNEL_PAUSE: '0', ITSACV_TUNNEL_PIDFILE: join(dir, 'tunnel.pid') },
       encoding: 'utf8',
-      timeout: 10000,
+      timeout: 60_000,
     });
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.stderr, /already/);

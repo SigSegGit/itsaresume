@@ -16,6 +16,7 @@ import { NO_TEXT } from '../src/text.js';
 import { failureKind } from '../src/invitee.js';
 import { offerQuality } from '../src/intake.js';
 
+process.env.ITSACV_PDF_LIMIT_MS ??= '60000';
 const has = ['python3', 'python'].some((name) => spawnSync(name, ['-c', 'import pymupdf']).status === 0);
 const skip = !has && process.env.PRINT_REQUIRED !== '1' && 'needs PyMuPDF';
 

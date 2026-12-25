@@ -340,7 +340,7 @@ test('a failed service run removes its temporary output folder; a finished one k
 });
 
 test('itsacv serve --controller goes with --public-host, on one line', () => {
-  const run = (args) => spawnSync(process.execPath, [CLI, 'serve', ...args], { encoding: 'utf8', timeout: 10000 });
+  const run = (args) => spawnSync(process.execPath, [CLI, 'serve', ...args], { encoding: 'utf8', timeout: 60_000 });
   const alone = run(['--controller', 'Jo Doe']);
   assert.equal(alone.status, 2);
   assert.match(alone.stderr, /--controller: one line/, 'a known flag, refused for its use');

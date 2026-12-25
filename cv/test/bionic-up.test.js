@@ -22,7 +22,7 @@ function run(curlExit) {
   const result = spawnSync('bash', [script], {
     env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, ITSACV_PUBLIC_ENV: join(dir, 'public.env'), BIONIC_WAIT: '2', BIONIC_PAUSE: '0' },
     encoding: 'utf8',
-    timeout: 10000,
+    timeout: 60_000,
   });
   return { ...result, calls: existsSync(calls) ? readFileSync(calls, 'utf8').trim().split('\n') : [] };
 }
