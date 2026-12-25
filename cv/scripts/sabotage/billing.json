@@ -217,7 +217,7 @@
     "Client: its own timeout, not fetch's": {
       "file": "src/llm.js",
       "live": "}, timeoutMs);",
-      "dead": "}, timeoutMs * 10);",
+      "dead": "}, timeoutMs * 60);",
       "expect": [
         "the client waits as long as its own timeout, and no longer"
       ]

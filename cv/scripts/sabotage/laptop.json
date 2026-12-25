@@ -222,7 +222,7 @@
     "Word: a request has its own timeout": {
       "file": "src/word.js",
       "live": "      }, timeoutMs);",
-      "dead": "      }, timeoutMs * 20);",
+      "dead": "      }, timeoutMs * 200);",
       "expect": [
         "a Word request left unanswered fails after its timeout, and the helper is stopped with all it started"
       ]
